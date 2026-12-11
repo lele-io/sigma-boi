@@ -8,6 +8,7 @@ import { BOSS_IDS } from "./bosses.js";
 import { POLLS } from "./poll.js";
 import { RACKETS, RARITY, isBossWeapon } from "./rackets.js";
 import { UPDATES } from "./flags.js";
+import { SITES, siteKey, thisSite } from "./sites.js";
 import "./dev.css";
 
 const RELAY = (import.meta.env.VITE_RELAY_URL || "http://localhost:8787").replace(/\/$/, "");
@@ -233,6 +234,24 @@ async function setFlag(k, v) {
     } catch (e) { S.flagNote = e.message === "nokey" ? "No dev key on this device." : "Couldn't save: " + (e.message || e); }
     render();
 }
+// Sites (owner, 2026-12-11): turn each copy of the game on / off (relay flag site_<id>_off). Off = that site shows "not available
+// here" with links to the sites still on; devices with the dev key still get in everywhere.
+function sitesCard() {
+  loadFlagsOnce();
+  const here = thisSite(), off = (x) => !!S.flags[siteKey(x.id)], nOn = SITES.filter((x) => !off(x)).length;
+  return h("div", { class: "card" }, h("h2", {}, "Sites"),
+    h("div", { class: "sub", style: "margin-bottom:8px" }, "Where the game can be played. A site that's off shows \"This page isn't available\" with links to the sites that are on. Your devices with the dev key still get in everywhere."),
+    ...SITES.map((x) => h("div", { class: "row" },
+      h("b", {}, x.name + (x === here ? " (this site)" : "")),
+      h("span", { class: "sub" }, off(x) ? "OFF: players see the not-available page" : "ON: players can play here"),
+      h("button", { class: "", disabled: off(x), onclick: () => { if (nOn === 1 && !confirmOff()) return; setFlag(siteKey(x.id), true); } }, "Off"),
+      h("button", { class: "hot", disabled: !off(x), onclick: () => setFlag(siteKey(x.id), false) }, "On"))),
+    nOn === 0 ? h("div", { class: "sub", style: "color:#e88" }, "Every site is off: nobody without the dev key can play.") : "",
+    h("div", { class: "sub" }, S.flagNote || ""));
+}
+// turning off the last site that's on closes the game for everyone; the note under the card says so instead of a browser dialog
+let lastOffWarned = 0;
+function confirmOff() { if (Date.now() - lastOffWarned < 8000) return true; lastOffWarned = Date.now(); S.flagNote = "That's the last site that's on: press Off again to close the game everywhere."; render(); return false; }
 function flagsCard() {
   loadFlagsOnce(); const set = setFlag;
   // (the Founding Titan switch was removed at the owner's ask; he stays off)
@@ -550,7 +569,7 @@ const CATS = [
   ["updates", "Updates", "Turn recent updates (or parts of them) on / off", () => updatesCard()],
   ["players", "Players", "Give rackets, usernames, devices and bans", () => (S.data ? [giveCard(), namesCard(), manualCard(), devicesCard(), ipCard()] : [h("div", { class: "card sub" }, "Loading players…")])],
   ["passwords", "Passwords", "Set and view account passwords", () => [passwordsCard()]],
-  ["access", "Access", "Which devices may open the game", () => [approvedCard()]],
+  ["access", "Access", "Which devices and sites may open the game", () => [sitesCard(), approvedCard()]],
   ["assets", "Assets", "Boss models and the blocked-page image", () => [modelCard(), imageCard()]],
   ["key", "Dev key", "This device's developer key", () => [keyCard()]],
 ];

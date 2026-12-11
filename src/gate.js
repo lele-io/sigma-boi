@@ -4,6 +4,7 @@
 // Developer page (dev.html): paste a player's device code to admit them. Needs the dev key on this device (no passcode).
 import { RELAY_URL } from "./net.js";
 import { devJwk } from "./devkey.js";
+import { SITES, thisSite, siteIsOff } from "./sites.js";
 import "./gate.css";
 
 const store = {
@@ -80,6 +81,22 @@ function block(msg) {
   }
   const m = el.querySelector("#gbMsg"); if (msg && m) m.textContent = msg;
 }
+// ---- site switch (dev.html → Access → Sites): this site is turned off → a "not available here" page with links to the sites that are on
+function closed() {
+  document.getElementById("gateBlock")?.remove();
+  const el = document.createElement("div"); el.id = "gateBlock";
+  const on = SITES.filter((x) => x !== thisSite() && !siteIsOff(x, FL));
+  el.innerHTML = `<div class="nx"><svg class="nxico" viewBox="0 0 16 16" width="44" height="44" shape-rendering="crispEdges" aria-hidden="true"><path fill="#5f6368" d="M5 2h6v1H5zM4 3h1v4H4zM11 3h1v4h-1zM3 7h10v1H3zM3 8h1v6H3zM12 8h1v6h-1zM3 14h10v1H3zM7 9h2v3H7z"/></svg>
+    <h1>This page isn’t available</h1>
+    <p>Rally Riot isn’t played on <span class="nxurl">${esc(location.host + location.pathname)}</span> any more.</p>
+    ${on.length ? `<p>Play here instead:</p>${on.map((x) => `<p><a class="nxbtn" href="${esc(x.url)}">${esc(x.name)}</a></p>`).join("")}` : "<p>The game is closed right now. Check back later.</p>"}
+    <p class="nxcode">SITE_CLOSED</p></div>`;
+  document.body.classList.add("gated"); document.body.append(el);
+}
+let FL = store.get("rallyriot.flags", null);   // game switches as last seen (flags.js caches them under the same key)
+const fetchFlags = () => fetch(RELAY_URL + "/flags", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const siteOff = () => !isDev() && siteIsOff(thisSite(), FL);
+
 const unblock = () => { document.getElementById("gateBlock")?.remove(); document.body.classList.remove("gated"); };
 
 // Resolves once this device is approved. The blocked page is already on screen by then and never goes away otherwise.
@@ -87,6 +104,11 @@ export function gateBoot() {
   if (import.meta.env.DEV) return Promise.resolve();   // local dev server: no gate
   block();
   return new Promise(async (done) => {
+    // site switch first: no cached switches yet = wait for them; else use the cache and re-check in the background
+    const fresh = fetchFlags();
+    if (!FL) FL = (await fresh) || {};
+    else fresh.then((f) => { if (f) { FL = f; if (siteOff()) closed(); } });
+    if (siteOff()) { closed(); fresh.then((f) => { if (f && !siteIsOff(thisSite(), f)) location.reload(); }); return; }   // never resolves: the game doesn't start
     const cached = store.get("rallyriot.gate", null);
     if (cached) await take(cached);
     if (allowed()) { unblock(); done(); fetchList().then(() => { if (!allowed()) { block("Your access was removed."); setTimeout(() => location.reload(), 1500); } }); return; }

@@ -13,6 +13,7 @@ body.gated > *:not(#gateBlock) { visibility: hidden !important; }
 #gateBlock .nxcode { font-size: 12px; color: #5f6368; text-transform: uppercase; margin: 6px 0 46px; }
 #gateBlock .nxbtn { font: 14px "Segoe UI", system-ui, Arial, sans-serif; padding: 8px 16px; border-radius: 20px; border: 0; background: #1a73e8; color: #fff; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0; }
 #gateBlock .nxbtn:hover { background: #1765cc; }
+#gateBlock a.nxbtn { display: inline-block; text-decoration: none; }
 /* device code: same look as before, but centred along the bottom edge (owner 2026-12-09: on a MacBook it sat in the corner and got
    cut off): kept inside the visible screen (safe-area insets, 100dvh), on one line, never wider than the screen */
 #gateBlock .wfid { position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(100vw - 24px);
