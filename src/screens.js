@@ -4,7 +4,7 @@ import { bossClaimable, claimBoss, shardsOf, SHARDS_FOR, shardIcon } from "./bos
 import { awakenBlock } from "./techguide.js";
 import { h } from "./ui.js";
 import { iconEl } from "./icons.js";
-import { RACKETS, RACKET, RARITY, RARITIES, STAT_KEYS, STAT_LABEL, racketStats, jukeFor, summon, PITY, MAX_RANK, rankName, fuseBoost } from "./rackets.js";
+import { RACKETS, RACKET, RARITY, RARITIES, SINGULAR_ODDS, STAT_KEYS, STAT_LABEL, racketStats, jukeFor, summon, PITY, MAX_RANK, rankName, fuseBoost } from "./rackets.js";
 import { profile, update } from "./save.js";
 import { buySpins } from "./economy.js";
 import { formVariants } from "./bossmodel.js";
@@ -158,7 +158,7 @@ export function openLoadout(host, lobby, onChange) {
       const c = h("button", {
         class: "rcard" + (n ? "" : " locked") + (r.id === sel ? " sel" : "") + (r.id === p.equipped ? " eq" : "") + (RARITY[r.rarity].prism ? " prism" : ""), style: `--rc:${RARITY[r.rarity].color}`,
         onclick: () => { if (!n) return; sel = r.id; fusing = false; sfx.ui(); lobby.setRacket(sel); draw(); },
-      }, racketIcon(r, !!n), h("div", { class: "rn" }, n ? r.name : "???"), r.exclusive && !n ? h("div", { class: "cnt" }, r.exclusive === "pass" ? "PASS" : "BOSS") : null, n > 1 ? h("div", { class: "cnt" }, "×" + n) : null, n && rk ? h("div", { class: "rank" }, rankName(rk)) : null);
+      }, racketIcon(r, !!n), h("div", { class: "rn" }, n ? r.name : "???"), r.exclusive && !n ? h("div", { class: "cnt" }, r.exclusive === "pass" ? "PASS" : "BOSS") : RARITY[r.rarity].singular && !n ? h("div", { class: "cnt" }, "1/" + SINGULAR_ODDS.toLocaleString("en-US")) : null, n > 1 ? h("div", { class: "cnt" }, "×" + n) : null, n && rk ? h("div", { class: "rank" }, rankName(rk)) : null);
       grid.append(c);
     }
   };
@@ -287,7 +287,8 @@ export function openSummon(host, lobby, hud) {
       ? h("table", { class: "sm-rates" }, h("tr", {}, h("th", {}, "Rarity"), h("th", {}, "Scroll")),
         ...Object.entries(SKILL_RATES).map(([r, w]) => h("tr", {}, h("td", {}, h("i", { style: `background:${rcol(r)}` }), RARITY[r].name), h("td", {}, w + "%"))))
       : h("table", { class: "sm-rates" }, h("tr", {}, h("th", {}, "Rarity"), h("th", {}, "Spin"), h("th", {}, "Lucky"), h("th", {}, "Daily")),
-        ...RARITIES.map((r) => { const t = (k) => RARITIES.reduce((a, x) => a + x[k], 0), pc = (k) => (r[k] ? (r[k] / t(k) * 100).toFixed(1) + "%" : "—");
+        ...RARITIES.map((r) => { if (r.singular) return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", { colspan: 3 }, `1 in ${SINGULAR_ODDS.toLocaleString("en-US")} (every spin, no pity)`));
+          const t = (k) => RARITIES.reduce((a, x) => a + x[k], 0), pc = (k) => (r[k] ? (r[k] / t(k) * 100).toFixed(1) + "%" : "—");
           return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", {}, pc("weight")), h("td", {}, pc("lucky")), h("td", {}, pc("daily"))); }));
     const pity = section === "skills" ? null : h("div", { class: "sm-pity" },
       h("div", { class: "sm-ph" }, h("span", {}, "Legendary guarantee"), h("b", {}, `${p.pity} / ${PITY}`)),

@@ -10,7 +10,11 @@ export const RARITIES = [
   { id: "legendary", name: "Legendary", color: "#ffc23d", weight: 2.1, lucky: 14, daily: 4 },
   { id: "mythical", name: "Mythical", color: "#ff3d6e", weight: 1.2, lucky: 4, daily: 2.2 },
   { id: "transcendent", name: "Transcendent", color: "#8ffcff", weight: 0.8, lucky: 1.6, daily: 0.8, prism: true },
+  // (owner, 2026-12-11) one racket, Event Horizon: 1 in SINGULAR_ODDS on ANY racket summon (Spin, Lucky and Daily alike: no lucky
+  // boost), never from pity. Not in the weighted tables (weights 0); summon() rolls it first.
+  { id: "singular", name: "Singular", color: "#c77dff", weight: 0, lucky: 0, daily: 0, singular: true },
 ];
+export const SINGULAR_ODDS = 137500;
 export const RARITY = Object.fromEntries(RARITIES.map((r, i) => [r.id, { ...r, tier: i }]));
 export const STAT_KEYS = ["movement", "dash", "jump", "power", "speed", "reach", "spin"];
 export const STAT_LABEL = { movement: "Movement", dash: "Dash", jump: "Jump", power: "Power", speed: "Speed", reach: "Reach", spin: "Spin" };
@@ -72,11 +76,15 @@ export const RACKETS = [
     exclusive: "pass" },
   R("aurora", "Aurora Paradox", "transcendent", "wing", "#f4f0ff", "#8ffcff", [10, 10, 10, 11, 10, 10, 10], "Every color at once. Every answer at once."),
   R("genesis", "Genesis Prism", "transcendent", "wing", "#1a1030", "#ff9df5", [11, 11, 9, 10, 11, 9, 10], "The first light, split into a weapon."),
+  // Singular (1 in 137,500, see SINGULAR_ODDS): every stat at the 12 cap + its own perk (match.horizonSave)
+  { ...R("horizon", "Event Horizon", "singular", "wing", "#050208", "#c77dff", [12, 12, 12, 12, 12, 12, 12], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
+    perk: { id: "horizon", name: "Event Horizon", text: "once every 10 s, a shot about to land in your court falls into a black hole and is fired straight back." } },
 ];
 // Looks: frame family by rarity (blender/rackets.py), a second color and a paint pattern for the frame shader (assets.js).
 // pattern: solid | gradient | stripes | carbon | flames | stars | split | rings
-export const FAMILY_BY_RARITY = { common: "classic", uncommon: "aero", rare: "blade", epic: "storm", legendary: "seraph", mythical: "celestial", transcendent: "celestial" };
+export const FAMILY_BY_RARITY = { common: "classic", uncommon: "aero", rare: "blade", epic: "storm", legendary: "seraph", mythical: "celestial", transcendent: "celestial", singular: "celestial" };
 const PAINT = {
+  horizon: ["#c77dff", "stars"],
   practice: ["#8a93a3", "rings"], birch: ["#8a5a32", "gradient"], rec: ["#ff9d5c", "stripes"],
   gale: ["#2f9e8a", "gradient"], copper: ["#7a3b1d", "rings"], pebble: ["#4a4f5a", "carbon"],
   tide: ["#5ff0ff", "gradient"], frost: ["#ffffff", "stripes"], thorn: ["#a6ff4d", "carbon"],
@@ -114,6 +122,7 @@ export const JUKE = {
   legendary: { chance: 0.36, dist: 3.0, late: 0.02 },
   mythical:  { chance: 0.45, dist: 3.5, late: 0 },
   transcendent: { chance: 0.5, dist: 3.5, late: 0 },
+  singular: { chance: 0.55, dist: 3.5, late: 0 },
 };
 const JUKE_OVERRIDE = { pickle: { chance: 0.72, dist: 3.5, late: 0 } };   // the paddle swerves most shots
 // rank = fuse rank (0 = R1 .. 4 = R5): every rank adds +3% swerve chance
@@ -163,6 +172,7 @@ export function rollRarity(lucky, pity) {
   return key === "lucky" ? "rare" : key === "daily" ? "uncommon" : "common";
 }
 export function summon(lucky, pity) {
+  if (Math.random() < 1 / SINGULAR_ODDS) return RACKET.horizon;   // same odds on every spin kind, pity ignored
   const rarity = rollRarity(lucky, pity);
   const pool = RACKETS.filter((r) => r.rarity === rarity && !r.exclusive);
   return pool[Math.floor(Math.random() * pool.length)];
