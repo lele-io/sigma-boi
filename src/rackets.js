@@ -76,8 +76,8 @@ export const RACKETS = [
     exclusive: "pass" },
   R("aurora", "Aurora Paradox", "transcendent", "wing", "#f4f0ff", "#8ffcff", [10, 10, 10, 11, 10, 10, 10], "Every color at once. Every answer at once."),
   R("genesis", "Genesis Prism", "transcendent", "wing", "#1a1030", "#ff9df5", [11, 11, 9, 10, 11, 9, 10], "The first light, split into a weapon."),
-  // Singular (1 in 137,500, see SINGULAR_ODDS): every stat at the 12 cap + its own perk (match.horizonSave)
-  { ...R("horizon", "Event Horizon", "singular", "horizon", "#050208", "#c77dff", [12, 12, 12, 12, 12, 12, 12], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
+  // Singular (1 in 137,500, see SINGULAR_ODDS): every stat at 14, the fused maximum (owner: "14 is the max"; Singular skips the 12 base cap) + its own perk (match.horizonSave)
+  { ...R("horizon", "Event Horizon", "singular", "horizon", "#050208", "#c77dff", [14, 14, 14, 14, 14, 14, 14], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
     perk: { id: "horizon", name: "Event Horizon", text: "once every 10 s, a shot about to land in your court falls into a black hole and is fired straight back." } },
 ];
 // Looks: frame family by rarity (blender/rackets.py), a second color and a paint pattern for the frame shader (assets.js).
@@ -148,7 +148,8 @@ export function racketStats(id, rank = 0) {
   const r = RACKET[id] || RACKET.practice;
   const adj = PATCH.adjust[r.id] || {};
   const s = {};
-  for (const k of STAT_KEYS) s[k] = Math.max(1, Math.min(12, r.stats[k] + (adj[k] || 0)));
+  const cap = RARITY[r.rarity]?.singular ? 14 : 12;
+  for (const k of STAT_KEYS) s[k] = Math.max(1, Math.min(cap, r.stats[k] + (adj[k] || 0)));
   rank = Math.max(0, Math.min(MAX_RANK, rank | 0));
   if (rank) for (const k of fuseBoost(id)) s[k] = Math.min(14, s[k] + rank);
   if (rank && isBossWeapon(r)) {
