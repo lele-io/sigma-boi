@@ -6,7 +6,7 @@ import { h } from "./ui.js";
 import { iconEl } from "./icons.js";
 import { RACKETS, RACKET, RARITY, RARITIES, SINGULAR_ODDS, STAT_KEYS, STAT_LABEL, racketStats, jukeFor, summon, PITY, MAX_RANK, rankName, fuseBoost } from "./rackets.js";
 import { profile, update } from "./save.js";
-import { buySpins } from "./economy.js";
+import { buySpins, PRICES } from "./economy.js";
 import { formVariants } from "./bossmodel.js";
 import { SKILLS, SKILL, SKILL_RATES, SKILL_DUPE_YEN, summonSkill, skillGlyph, techRarityColor } from "./skills.js";
 import { item, yenAmt } from "./tickets.js";
@@ -120,6 +120,16 @@ export function racketIcon(r, owned = true) {
 // Three sections: Rackets (equip, and a separate Fuse button like Wuthering Waves' Syntonize), Techniques (equip a skill) and
 // Trails (the shuttle trail your shots leave; owner moved it here from Customize).
 const fuseCost = (id) => { const r = RACKET[id]; return 100 * (RARITY[r.rarity].tier + 1) * (1 + (profile().ranks?.[id] || 0)); };
+// Selling (owner, 2026-12-11): copies of a racket that is already R5 have no use, so they sell for a share of a Spin's price
+// (PRICES.spin) by rarity. Only copies beyond the one you keep, and only for R5 rackets.
+export const SELL_PCT = { common: 0.04, uncommon: 0.08, rare: 0.16, epic: 0.3, legendary: 0.6, mythical: 1, transcendent: 2, singular: 4 };
+export const sellPrice = (id) => Math.round(PRICES.spin * (SELL_PCT[RACKET[id]?.rarity] || 0));
+export const spareCopies = (id, q = profile()) => ((q.ranks?.[id] || 0) >= MAX_RANK ? Math.max(0, (q.inv[id] || 0) - 1) : 0);
+function sellSpares(ids) {
+  let yen = 0, n = 0;
+  update((q) => { for (const id of ids) { const k = spareCopies(id, q); if (!k) continue; q.inv[id] -= k; q.yen += k * sellPrice(id); yen += k * sellPrice(id); n += k; } });
+  return { yen, n };
+}
 export function openLoadout(host, lobby, onChange) {
   const p = profile();
   let sel = p.equipped, section = "rackets", fusing = false, skSel = p.skill || Object.keys(p.skills || {})[0] || null, trSel = cos().trail || "", tiSel = cos().title || "";
@@ -127,10 +137,19 @@ export function openLoadout(host, lobby, onChange) {
   const grid = h("div", { class: "rgrid" });
   const bar = h("div", { class: "tabs" });
   const rank = (id) => profile().ranks?.[id] || 0;
+  let sellArm = 0, sold = "";   // "Sell duplicates" needs a second click within 4 s
   const drawBar = () => {
     bar.innerHTML = "";
     for (const [k, n] of [["rackets", "Rackets"], ["skills", "Techniques"], ["trails", "Trails"], ["titles", "Titles"]])
       bar.append(h("button", { class: section === k ? "on" : "", onclick: () => { section = k; fusing = false; sfx.ui(); draw(); } }, n));
+    if (section !== "rackets") return;
+    const ids = RACKETS.map((r) => r.id).filter((id) => spareCopies(id) > 0);
+    const n = ids.reduce((a, id) => a + spareCopies(id), 0), yen = ids.reduce((a, id) => a + spareCopies(id) * sellPrice(id), 0), armed = Date.now() < sellArm;
+    bar.append(h("button", { class: "sellbtn" + (armed ? " armed" : ""), disabled: !n || null, title: "Sells the extra copies of rackets that are already R5 (you keep one of each)",
+      onclick: () => {
+        if (!armed) { sellArm = Date.now() + 4000; sfx.ui(); drawBar(); setTimeout(() => { if (Date.now() >= sellArm) drawBar(); }, 4100); return; }
+        sellArm = 0; const r = sellSpares(ids); sold = `Sold ${r.n} for ¥${r.yen.toLocaleString("en-US")}`; sfx.summon(1); onChange && onChange(); draw();
+      } }, !n ? sold || "No R5 duplicates to sell" : armed ? `Sell ${n} for ¥${yen.toLocaleString("en-US")}? Click again` : `Sell R5 duplicates (${n}) · ¥${yen.toLocaleString("en-US")}`));
   };
   const drawGrid = () => {
     grid.innerHTML = "";
@@ -208,7 +227,10 @@ export function openLoadout(host, lobby, onChange) {
         h("div", { class: "fuse-arrow" }, "➜"),
         h("div", { class: "fuse-side next" }, racketIcon(r), h("b", {}, max ? "MAX" : rankName(rk + 1)))),
       h("div", { class: "fuse-pips" }, ...Array.from({ length: MAX_RANK + 1 }, (_, i) => h("i", { class: i <= rk ? "on" : "" }))),
-      max ? h("div", { class: "muted" }, "This racket is at its highest rank (R5).")
+      max ? h("div", { class: "col", style: "gap:8px" }, h("div", { class: "muted" }, "This racket is at its highest rank (R5)."),
+          spareCopies(sel) ? h("button", { class: "btn hot", onclick: () => { const q = sellSpares([sel]); sold = `Sold ${q.n} for ¥${q.yen.toLocaleString("en-US")}`; sfx.summon(1); onChange && onChange(); draw(); } },
+            `Sell ${spareCopies(sel)} duplicate${spareCopies(sel) > 1 ? "s" : ""} for ¥${(spareCopies(sel) * sellPrice(sel)).toLocaleString("en-US")}`)
+            : h("div", { class: "muted", style: "font-size:13px" }, `Extra copies sell for ¥${sellPrice(sel).toLocaleString("en-US")} each.`))
         : h("div", { class: "col", style: "gap:6px" },
           ...STAT_KEYS.filter((k) => nxt[k] !== cur[k] || boost.includes(k)).map((k) => h("div", { class: "fuse-row" }, h("span", {}, STAT_LABEL[k]), h("b", {}, `${cur[k]} ➜ `, h("span", { class: "up" }, String(nxt[k]))))),
           h("div", { class: "fuse-row" }, h("span", {}, "Swerve"), h("b", {}, `${Math.round(jukeFor(sel, rk).chance * 100)}% ➜ `, h("span", { class: "up" }, `${Math.round(jukeFor(sel, rk + 1).chance * 100)}%`))),
