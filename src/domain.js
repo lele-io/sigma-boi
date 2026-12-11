@@ -39,10 +39,11 @@ export const THEME = {
   netspace: { top: "#00030a", bot: "#062a4a", floor: "#010812", floor2: "#00f0ff", pat: 2, part: "bits", pc: "#7ff8ff", n: 520, fog: "#04182c", moon: "#e8fbff" },   // Lucy: cyberspace, her moon
   rage:     { top: "#0a0000", bot: "#6a0808", floor: "#140404", floor2: "#ff3b3b", pat: 5, part: "embers", pc: "#ff5a3a", n: 520, fog: "#2a0404" },   // Maine: Berserk
   thriller: { top: "#12051c", bot: "#5a2a6a", floor: "#1a0c22", floor2: "#ff9ad5", pat: 3, part: "ash", pc: "#ffc4e6", n: 420, fog: "#2a1236", moon: "#ffe9f6" },   // Perona: Thriller Bark
+  purgatory: { top: "#07020c", bot: "#4a0c3e", floor: "#0e0610", floor2: "#c23aa0", pat: 5, part: "slashes", pc: "#e07bff", n: 300, fog: "#1c0620", moon: "#ff2a3a" },   // Zoro: Asura's purgatory (owner, 2026-12-11: was the yellow storm world)
   ruins:    { top: "#1a1a1e", bot: "#6a6a70", floor: "#222226", floor2: "#9aa3ad", pat: 5, part: "ash", pc: "#c8c8d0", n: 500, fog: "#3a3a40" },
 };
 export const DOMAIN_OF = {
-  asura: "storm", wheel: "mahoraga", blink: "moon", splitter: "moon", wall: "stone", armored: "stone", thunder: "storm", bolt: "storm", haki: "storm",
+  asura: "purgatory", wheel: "mahoraga", blink: "moon", splitter: "moon", wall: "stone", armored: "stone", thunder: "storm", bolt: "storm", haki: "storm",
   mirage: "court", verdict: "court", meteor: "fire", flame: "fire", phantom: "abyss", demon: "abyss", anti: "abyss",
   cyclone: "wind", zephyr: "wind", rubber: "cartoon", spark: "blackflash", gravity: "space", portal: "space",
   flow: "ocean", valkyrie: "ocean", frost: "ice", domain: "void", infinity: "void", overclock: "cyber", bungee: "circus",

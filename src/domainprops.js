@@ -317,6 +317,7 @@ const sets = {
   netspace: (g, sx) => netspace(g, sx),
   rage: (g, sx) => berserkBlock(g, sx),
   thriller: (g, sx) => thrillerBark(g, sx),
+  purgatory: (g, sx) => purgatory(g, sx),
   mahoraga: (g, sx) => dharmaWheel(g, sx),
   mirror: (g, sx) => lasNoches(g, sx),
   void: (g) => infiniteVoid(g),
@@ -402,6 +403,54 @@ function dharmaWheel(g, sx) {
   void ink;
 }
 
+// Zoro (Asura): a graveyard of swords stuck in the ground, red Wano torii, giant purple slash marks across the sky and the
+// three-headed, six-armed Asura apparition looming behind him, a sword in every hand and one in each mouth (nine swords)
+function katana(len, wrap) {
+  const k = new THREE.Group(), steel = M("#d8dce6", 0.15), gold = M("#c9a24a", 0.2);
+  k.add(at(box(0.13, len, 0.035, steel), 0, len / 2, 0));
+  const tip = cone(0.075, 0.5, steel, 4); tip.position.y = len + 0.25; tip.rotation.y = Math.PI / 4; tip.scale.z = 0.3; k.add(tip);
+  k.add(at(cyl(0.22, 0.22, 0.06, gold, 10), 0, 0, 0));
+  k.add(at(box(0.12, len * 0.28, 0.12, M(wrap)), 0, -len * 0.14, 0));
+  return k;
+}
+function purgatory(g, sx) {
+  const WRAPS = ["#111116", "#f2f0ea", "#b3122a", "#3a1a5a"];
+  around(64, 12.5, 32, (x, z, i) => {   // the sword graveyard: blades buried point-down at odd angles
+    const k = katana(rr(1.6, 3), WRAPS[i % 4]); k.rotation.set(Math.PI + rr(-0.35, 0.35), rr(0, 6), rr(-0.35, 0.35)); k.position.set(x, rr(1.6, 2.6), z); g.add(k);
+  });
+  for (const zz of [-24, 24]) for (const xx of [-14, 14]) {   // red torii
+    const t = new THREE.Group(); t.position.set(xx, 0, zz); const red = M("#b3122a"), blk = M("#141012");
+    for (const px of [-3, 3]) t.add(at(cyl(0.35, 0.42, 9, red, 10), px, 4.5, 0));
+    t.add(at(box(9.4, 0.7, 0.9, blk), 0, 9.3, 0), at(box(8.2, 0.45, 0.6, red), 0, 7.6, 0), at(box(0.5, 1.4, 0.4, red), 0, 8.4, 0));
+    face(t); g.add(t);
+  }
+  for (let i = 0; i < 6; i++) {   // giant crescent slashes in the sky, crossed in pairs
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(rr(14, 22), rr(0.35, 0.7), 6, 48, rr(1.4, 2.2)), GLOW(i % 3 ? "#d36bff" : "#ff3d8a", 0.55));
+    arc.position.set(rr(-40, 40), rr(22, 36), (i % 2 ? 1 : -1) * rr(28, 44)); arc.rotation.set(rr(-0.4, 0.4), rr(-0.6, 0.6), (i % 2 ? 0.8 : -0.8) + rr(-0.3, 0.3));
+    g.add(arc);
+  }
+  // Asura apparition behind the domain owner (faces the court)
+  const A = new THREE.Group(); A.position.set(sx * 40, 0, 0);
+  const shade = M("#1a0a26", 0.25), aura = GLOW("#b04aff", 0.22), eye = M("#ff3a5a", 3);
+  A.add(at(cone(9, 26, shade, 16), 0, 13, 0));   // robe of smoke
+  const auraShell = at(cone(12, 32, aura, 16), 0, 15, 0); A.add(auraShell);
+  for (const [ang, hx] of [[0, 0], [-0.9, -3.2], [0.9, 3.2]]) {   // three heads, each biting a sword
+    const hd = new THREE.Group(); hd.position.set(hx, 27, ang ? -1.5 : 0); hd.rotation.y = ang;
+    hd.add(ball(2.6, shade, 16));
+    for (const ex of [-0.9, 0.9]) hd.add(at(box(0.8, 0.22, 0.2, eye), ex, 0.5, 2.4));
+    for (const hx2 of [-1.3, 1.3]) { const horn = at(cone(0.35, 2.2, shade, 6), hx2, 2.6, 0); horn.rotation.z = -hx2 * 0.3; hd.add(horn); }
+    const bite = katana(6, "#f2f0ea"); bite.scale.set(2.5, 1, 2.5); bite.rotation.z = Math.PI / 2; bite.position.set(3, -0.9, 2.2); hd.add(bite);
+    A.add(hd);
+  }
+  for (const side of [-1, 1]) for (const [y, lift] of [[22, 0.5], [18, 0.95], [14, 1.4]]) {   // six arms, each holding a sword
+    const arm = new THREE.Group(); arm.position.set(side * 5, y, 0.8); arm.rotation.z = side * -lift;
+    arm.add(at(cyl(0.7, 1, 9, shade, 8), 0, 4.5, 0));
+    arm.add(at(ball(1.2, shade, 10), 0, 9.2, 0));
+    const sw = katana(11, side > 0 ? "#3a1a5a" : "#b3122a"); sw.scale.set(3.2, 1, 3.2); sw.position.set(0, 9.2, 0.6); sw.rotation.z = side * 0.25; arm.add(sw);
+    A.add(arm);
+  }
+  face(A); g.add(A);
+}
 function thrillerBark(g, sx) {
   const wall = M("#3a2a44"), roof = M("#1e1426"), win = M("#ffd27a", 1.2), wood = M("#2a1c22"), stone = M("#6a6474"), pink = GLOW("#ff9ad5", 0.55);
   const house = new THREE.Group(); house.position.set(sx * 40, 0, 0);
