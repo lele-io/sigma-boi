@@ -327,7 +327,8 @@ export function openSummon(host, lobby, hud) {
     const pity = section === "skills" ? null : h("div", { class: "sm-pity" },
       h("div", { class: "sm-ph" }, h("span", {}, "Legendary guarantee"), h("b", {}, `${p.pity} / ${PITY}`)),
       h("div", { class: "sm-bar" }, h("i", { style: `width:${Math.min(100, p.pity / PITY * 100)}%` })),
-      h("div", { class: "sm-note" }, `A Legendary racket or better within ${PITY - p.pity} more racket summons. Transcendent (0.8%) never comes from pity.`));
+      h("div", { class: "sm-note" }, `A Legendary racket or better within ${PITY - p.pity} more racket summons. Transcendent (0.8%) never comes from pity.`),
+      h("div", { class: "sm-ph sm-count" }, h("span", {}, "Racket spins"), h("b", {}, (p.spinCount || 0).toLocaleString("en-US"))));
     const shop = buySpins(() => { draw(); hud && hud(); }, section === "skills" ? "skill" : "racket");
     const tab = (k, n) => h("button", { class: section === k ? "on" : "", onclick: () => { section = k; sfx.ui(); draw(); } }, n);
     const cnt = (icon, n, title) => h("span", { class: "sm-cnt", title }, item(icon, 24), h("b", {}, n));
@@ -355,11 +356,12 @@ export function openSummon(host, lobby, hud) {
       p[K.key] = (p[K.key] || 0) - n;
       for (let i = 0; i < n; i++) {
         const r = summon(K.lucky, p.pity);
+        p.spinCount = (p.spinCount || 0) + 1;   // racket spin counter (owner, 2026-12-11: starts at 0 for everyone on that day)
         p.pity = RARITY[r.rarity].tier >= 4 ? 0 : p.pity + 1;
         const isNew = !p.inv[r.id];
         p.inv[r.id] = (p.inv[r.id] || 0) + 1;
         // duplicates refund some Yen (and can be fused in the Loadout)
-        const refund = isNew ? 0 : [20, 40, 80, 160, 400, 1000, 2000][RARITY[r.rarity].tier];
+        const refund = isNew ? 0 : ([20, 40, 80, 160, 400, 1000, 2000, 4000][RARITY[r.rarity].tier] || 0);
         p.yen += refund;
         results.push({ r, isNew, refund });
       }

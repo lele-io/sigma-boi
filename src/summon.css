@@ -40,3 +40,6 @@
 .sm-rates td { padding: 6px 4px; border-top: 1px solid var(--hair); font-variant-numeric: tabular-nums; }
 .sm-rates td i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
 @media (max-width: 1000px) { .sm-body { grid-template-columns: 1fr; } .sm-card { grid-template-columns: 64px 1fr; } .sm-btns { grid-column: 1 / -1; } .sm-ic { width: 64px; height: 64px; } }
+
+/* racket spin counter (screens.js p.spinCount) under the pity note */
+.sm-pity .sm-count { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .12); }
