@@ -214,6 +214,18 @@ function refresh(p) {
     for (const t of [5, 15, 25, 35]) if (p.pass.claimed.includes(t)) grant(p, tierReward(t));
     for (const t of [12, 20, 30, 40, 48, 49]) if (p.pass.claimedGold.includes(t)) grant(p, goldReward(t));
   }
+  // one-time repair (owner, 2026-12-11: a friend finished the pass with Gold and has no "Netrunner" title): tiers claimed before the
+  // Edgerunners rewards went in (Gold 8 / 15 / 25 / 35 / 45 used to be spins or Yen; v2 above missed them) paid the old reward. Every
+  // tier already claimed (all of them after a Redo) now gives its title / trail / technique / racket if the player doesn't own it.
+  if (!p.pass.v3) {
+    p.pass.v3 = 1;
+    const P = p.pass, all = (P.redo || 0) > 0, own = (r) => (r.title ? !!p.cos?.titles?.[r.title] : r.trail ? !!p.cos?.trails?.[r.trail] : r.skill ? !!p.skills?.[r.skill] : r.racket ? (p.inv[r.racket] || 0) > 0 : true);
+    const item = (r) => ({ title: r.title, trail: r.trail, skill: r.skill, racket: r.racket });
+    for (let t = 1; t <= TIERS; t++) {
+      if (all || P.claimed.includes(t)) { const r = tierReward(t); if (!own(r)) grant(p, item(r)); }
+      if (P.gold && (all || P.claimedGold.includes(t))) { const r = goldReward(t); if (!own(r)) grant(p, item(r)); }
+    }
+  }
   if (p.pass.bonus == null) p.pass.bonus = 0;
   // one-time repair (owner bought the Gold track, then lost it in the season reset / wipe): the owner's devices (they hold the dev
   // key) get the current season's Gold track back once
