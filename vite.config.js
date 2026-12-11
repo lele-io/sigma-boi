@@ -1,9 +1,9 @@
 import { defineConfig } from "vite";
 import { resolve } from "node:path";
-// Served at the root of the custom domain 235812.xyz (public/CNAME), so the base is "/".
+// Served at lele-io.github.io/sigma-boi/, so the base is "/sigma-boi/".
 // Two pages: the game (index.html) and the developer page (dev.html).
 export default defineConfig(() => ({
-  base: "/",
+  base: "/sigma-boi/",
   server: { port: 5173 },
   build: {
     rolldownOptions: {
