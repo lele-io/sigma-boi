@@ -8,7 +8,16 @@ import { profile } from "./save.js";
 
 // (owner 2026-12-09) idea board like the old customization one. Older polls were removed on 2026-12-10 (owner: keep only the pass one);
 // their votes stay on the relay but nothing lists them any more. dev.html → Social → Poll shows who rated each idea up / down.
-export const POLLS = [{ id: "pass-theme", q: "Next pass theme?", ideas: true, opts: [] }];
+// (owner 2026-12-11) second idea board "Ideas for new pass (<top pass-theme idea>)": its title follows the pass-theme idea with the
+// best score right now (`titleFrom`). Both cards share the stack's height so neither needs scrolling to.
+export const POLLS = [
+  { id: "pass-theme", q: "Next pass theme?", ideas: true, opts: [] },
+  { id: "pass-ideas", q: "Ideas for new pass", ideas: true, opts: [], titleFrom: "pass-theme" },
+];
+// top idea of each idea poll, for cards whose title follows another poll (titleFrom)
+const tops = {}, topSubs = {};
+function setTop(id, text) { if (tops[id] === text) return; tops[id] = text; (topSubs[id] || []).forEach((f) => f(text)); }
+function onTop(id, f) { (topSubs[id] ||= []).push(f); if (tops[id] !== undefined) f(tops[id]); }
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -59,6 +68,7 @@ function ideasBlock(P, placeholder, tag) {
   const draw = () => {
     list.innerHTML = "";
     const sorted = (ideas || []).slice().sort((a, b) => (b.up - b.down) - (a.up - a.down) || b.at - a.at);
+    if (ideas) setTop(P.id, sorted[0] ? sorted[0].text : "");
     if (!ideas) list.append(h("div", { class: "pfoot" }, "Loading…"));
     else if (!sorted.length) list.append(h("div", { class: "pfoot" }, "Nothing yet. Be the first!"));
     for (const it of sorted) list.append(h("div", { class: "pidea" },
@@ -75,7 +85,9 @@ function ideasBlock(P, placeholder, tag) {
   return el;
 }
 function ideasCard(P) {
-  return h("div", { class: "poll ideas" }, h("div", { class: "ptag" }, "Community poll"), h("div", { class: "pq" }, P.q),
+  const q = h("div", { class: "pq" }, P.q);
+  if (P.titleFrom) onTop(P.titleFrom, (t) => { q.textContent = t ? `${P.q} (${t})` : P.q; });
+  return h("div", { class: "poll ideas" }, h("div", { class: "ptag" }, "Community poll"), q,
     ideasBlock(P, "Type an idea… (Enter to send)"));
 }
 

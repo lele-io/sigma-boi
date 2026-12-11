@@ -160,7 +160,7 @@ function pollCard(POLL, live) {
       h("button", { class: "bad", style: "margin-top:4px", onclick: () => del(x.id) }, "Delete"))))
       : h("div", { class: "sub" }, "None yet."));
   if (POLL.ideas) return h("div", { class: "card" }, title,
-    h("div", { class: "sub", style: "margin-bottom:8px" }, POLL.q),
+    h("div", { class: "sub", style: "margin-bottom:8px" }, POLL.q + (POLL.titleFrom ? ` (+ the top "${(POLLS.find((x) => x.id === POLL.titleFrom) || {}).q}" idea)` : "")),
     h("div", { class: "row" }, h("button", { onclick: load }, "Refresh")),
     ideasEl("Ideas"), h("div", { class: "sub" }, st.note || ""));
   return h("div", { class: "card" }, title,
