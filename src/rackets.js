@@ -125,13 +125,16 @@ export const jukeFor = (id, rank = 0) => {
 export const isBossWeapon = (r) => !!r?.exclusive && r.exclusive !== "pass";
 
 // ---- fusing (like syntonizing in Wuthering Waves): feed a duplicate into a racket to raise its rank R1 -> R5.
-// Every rank adds +1 to the racket's two best stats (can go past 12, up to 14) and +3% swerve.
+// Every rank adds +1 to the racket's two best stats (can go past 12, up to 14) and +3% swerve. (owner, 2026-12-11: "never leave
+// specific stats unchanged") Every rank ALSO lifts the other five stats in turn, worst first: R2 +1 to the weakest, R3 the next,
+// R4 the next, R5 the last two, so by R5 every stat has gone up.
 export const MAX_RANK = 4;
 export const rankName = (n) => "R" + (1 + (n || 0));
-export function fuseBoost(id) {
-  const r = RACKET[id] || RACKET.practice;
-  return [...STAT_KEYS].sort((a, b) => r.stats[b] - r.stats[a] || STAT_KEYS.indexOf(a) - STAT_KEYS.indexOf(b)).slice(0, 2);
-}
+const byBest = (r) => [...STAT_KEYS].sort((a, b) => r.stats[b] - r.stats[a] || STAT_KEYS.indexOf(a) - STAT_KEYS.indexOf(b));
+export function fuseBoost(id) { return byBest(RACKET[id] || RACKET.practice).slice(0, 2); }
+// the other five stats, weakest first, and which of them a rank has lifted (rank 1 -> 1 stat ... rank 4 -> all 5)
+const OTHER_BY_RANK = [0, 1, 2, 3, 5];
+export function fuseOthers(id, rank) { return byBest(RACKET[id] || RACKET.practice).slice(2).reverse().slice(0, OTHER_BY_RANK[rank] || 0); }
 export function racketStats(id, rank = 0) {
   const r = RACKET[id] || RACKET.practice;
   const adj = PATCH.adjust[r.id] || {};
@@ -139,9 +142,11 @@ export function racketStats(id, rank = 0) {
   for (const k of STAT_KEYS) s[k] = Math.max(1, Math.min(12, r.stats[k] + (adj[k] || 0)));
   rank = Math.max(0, Math.min(MAX_RANK, rank | 0));
   if (rank) for (const k of fuseBoost(id)) s[k] = Math.min(14, s[k] + rank);
-  // boss weapons (owner: much harder to get than a Transcendent): every rank also lifts the other stats (+1/+2/+2/+3 at R2..R5),
-  // so a fully fused boss weapon (~83 stat points) ends a little above a fully fused Transcendent (~78)
-  if (rank && isBossWeapon(r)) { const top = fuseBoost(id); for (const k of STAT_KEYS) if (!top.includes(k)) s[k] = Math.min(14, s[k] + Math.round(rank * 0.65)); }
+  if (rank && isBossWeapon(r)) {
+    // boss weapons (owner: much harder to get than a Transcendent): every rank lifts EVERY other stat (+1 per rank), so a fully
+    // fused boss weapon still ends above a fully fused Transcendent
+    const top = fuseBoost(id); for (const k of STAT_KEYS) if (!top.includes(k)) s[k] = Math.min(14, s[k] + rank);
+  } else if (rank) for (const k of fuseOthers(id, rank)) s[k] = Math.min(14, s[k] + 1);
   return s;
 }
 
