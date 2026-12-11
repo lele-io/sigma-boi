@@ -385,6 +385,8 @@ export function rewardArt(r, cls, size) {
   if (k === "title") { const T = TITLES[r.title] || {}; return h("span", { class: cls + " ttart", style: `--tc:${T.color};font-size:${Math.max(10, size / 5)}px` }, T.name || "Title"); }
   const e = h("span", { class: cls }); e.append(item(KIND_ITEM[k], size)); return e;
 }
+// what a technique / racket / trail / title card says under its art (it used to say "Skill" for all of them)
+const cardName = (r) => (r.skill ? SKILL[r.skill]?.name : r.racket ? RACKET[r.racket]?.name : r.trail ? (TRAILS[r.trail]?.name || "") + " trail" : r.title ? "Title" : "") || "Reward";
 const rewardNum = (r) => (r.skill || r.racket || r.trail || r.title ? "" : r.yen && !r.spins && !r.lucky && !r.scrolls && !r.dspins ? r.yen.toLocaleString() : "×" + (r.lucky || r.scrolls || r.dspins || r.spins));
 
 export function openPass(host, onChange) {
@@ -449,9 +451,9 @@ export function openPass(host, onChange) {
         const r = isGold ? goldReward(t) : tierReward(t), stt = status(t, isGold);
         const on = sel.t === t && sel.gold === isGold;
         return h("button", {
-          class: `pp-card ${stt} ${mainKind(r)}` + (isGold ? " g" : "") + (on ? " sel" : ""), title: rewardName(r),
+          class: `pp-card ${stt} ${mainKind(r) === "title" ? "titlerw" : mainKind(r)}` + (isGold ? " g" : "") + (on ? " sel" : ""), title: rewardName(r),
           onclick: () => { sfx.ui(); sel = { t, gold: isGold }; if (stt === "ready") claim(isGold ? { gold: [t] } : { free: [t] }); else draw(); },
-        }, rewardArt(r, "pp-cico", 44), h("div", { class: "pp-cnum" }, rewardNum(r) || "Skill"),
+        }, rewardArt(r, "pp-cico", 44), rewardNum(r) ? h("div", { class: "pp-cnum" }, rewardNum(r)) : h("div", { class: "pp-cname" }, cardName(r)),
           stt === "got" ? h("div", { class: "pp-ok" }, "✓") : stt === "lockd" ? h("div", { class: "pp-lock" }, iconEl("lock")) : null);
       };
       const cols = h("div", { class: "pp-cols" });
