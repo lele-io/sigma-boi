@@ -1,0 +1,21 @@
+/* one-time update pop-up (news.js) */
+.newspop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(6, 2, 12, .6); backdrop-filter: blur(3px); animation: newsfade .3s ease-out both; }
+@keyframes newsfade { from { opacity: 0; } }
+.newscard { position: relative; width: min(760px, 100%); aspect-ratio: 560 / 320; border-radius: 18px; overflow: hidden;
+  background: var(--img) right center / cover no-repeat, #0a0612; border: 2px solid #c77dff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 40px rgba(199, 125, 255, .45), 0 24px 60px rgba(0, 0, 0, .6); animation: newsin .45s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes newsin { from { transform: scale(.85) translateY(20px); opacity: 0; } }
+.newscard::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6, 2, 12, .92) 0%, rgba(6, 2, 12, .75) 42%, rgba(6, 2, 12, 0) 62%); pointer-events: none; }
+.newsbody { position: relative; width: 52%; height: 100%; box-sizing: border-box; padding: 26px 26px 22px; display: flex; flex-direction: column; justify-content: center; gap: 8px; color: #f4eaff; }
+.newstag { font: 800 12px 'RR Body'; letter-spacing: .12em; text-transform: uppercase; color: #c77dff; text-shadow: 0 0 10px rgba(199, 125, 255, .8); }
+.newstitle { font: 44px/1 'RR Display'; color: #fff; text-shadow: 0 0 18px rgba(199, 125, 255, .9), 0 3px 0 #000; }
+.newsbody ul { margin: 6px 0 4px; padding-left: 18px; font: 600 14px/1.4 'RR Body'; color: #e6d8f6; }
+.newsbody li { margin: 3px 0; }
+.newsbtns { display: flex; gap: 10px; margin-top: 8px; }
+.newsx { position: absolute; z-index: 2; top: 10px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .5); color: #fff; font-size: 16px; cursor: pointer; }
+@media (max-width: 640px) {
+  .newscard { aspect-ratio: auto; background-position: center top; background-size: 100% auto; padding-top: 52%; }
+  .newscard::before { background: linear-gradient(180deg, rgba(6, 2, 12, 0) 30%, rgba(6, 2, 12, .95) 55%); }
+  .newsbody { width: 100%; height: auto; padding: 14px 18px 18px; }
+  .newstitle { font-size: 34px; }
+}

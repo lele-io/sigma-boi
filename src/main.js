@@ -7,6 +7,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import "./style.css";
 import { loadAssets } from "./assets.js";
 import { pollCards } from "./poll.js";
+import { showNews } from "./news.js";
 import { Input } from "./input.js";
 import { Match } from "./match.js";
 import { Lobby } from "./lobby.js";
@@ -251,6 +252,7 @@ class Game {
         small("loadout", "w_loadout", "Loadout", "loadout"),
         h("div", { class: "popwrap" }, socialBtn, socialMenu)));
     this.drawTopbar();
+    showNews(() => this.toggleMenu("summon"));   // one-time "what's new" pop-up (news.js)
     // glowing red dot on Clips when someone posted a new clip (cleared when the Clips page opens)
     const lob = lobby, poll = () => {
       if (this.lobby !== lob) return clearInterval(this.clipPoll);
