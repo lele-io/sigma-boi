@@ -139,7 +139,7 @@ const holoCfg = (id, i) => ({ type: "casual", size: 1, level: HOLO[i].level, bos
 // ================================================================ Thousand Gates: weekly roguelike run
 export const GATE_FLOORS = 15;
 const gateFoe = (f) => {   // floor 1..15: bots, a boss every 5th floor, everything scales up
-  const bosses = liveBosses();
+  const bosses = liveBosses().filter((id) => id !== "founder");   // (owner, 2026-12-11) no Founding Titan in the Thousand Gates
   if (f % 5 === 0) return { boss: bosses[Math.min(bosses.length - 1, Math.floor((f / 5 - 1) * bosses.length / 3 + Math.random() * 3))], level: f >= 15 ? 1 : 0.85 };
   return { level: f <= 2 ? 0.4 : f <= 6 ? 0.85 : 1 };   // owner: bots get harder floor by floor (Hard -> Expert -> Nightmare + growing stats)
 };

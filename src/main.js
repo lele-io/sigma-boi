@@ -349,7 +349,7 @@ class Game {
     // (`rolled`: decided once, also when this call comes back after the boss models below have loaded)
     const base = cfg.base || cfg;
     if (cfg.rolled) { /* already decided */ }
-    else if (cfg.type === "casual" && !cfg.boss && !cfg.players && !cfg.trial && !cfg.wall && !cfg.endless && Math.random() < 0.04) { const live = BOSS_IDS.filter(bossLive); cfg = { ...cfg, boss: live[Math.floor(Math.random() * live.length)], bossSurprise: true, base, rolled: true }; }
+    else if (cfg.type === "casual" && !cfg.boss && !cfg.players && !cfg.trial && !cfg.wall && !cfg.endless && cfg.sim?.mode !== "gate" && Math.random() < 0.04) { const live = BOSS_IDS.filter(bossLive); cfg = { ...cfg, boss: live[Math.floor(Math.random() * live.length)], bossSurprise: true, base, rolled: true }; }
     else cfg = { ...cfg, base, rolled: true };
     // boss models load per match now (not on the title screen: menu lag); offline matches wait for theirs (cached after the first time)
     const bodies = cfg.type === "online" ? null : bodyModelsFor(cfg.players, cfg);
