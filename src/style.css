@@ -1060,7 +1060,7 @@ body.hacked #ui::after { content: ""; position: fixed; inset: 0; pointer-events:
 /* (2026-12-11) every card gets an equal share of the height and scrolls its own idea list (the list shrinks first), so all polls stay on
    screen; the stack never scrolls. Short windows get a compact card. */
 .polls { overflow: hidden; }
-.polls > .poll { position: relative; right: auto; top: auto; width: auto; max-height: none; flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.polls > .poll { position: relative; right: auto; top: auto; width: auto; max-height: none; flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .polls > .poll .pideas { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .polls > .poll .plist { overflow-y: auto; flex: 1 1 auto; min-height: 0; max-height: none; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .polls > .poll .pfoot:empty { display: none; }
@@ -1075,6 +1075,19 @@ body.hacked #ui::after { content: ""; position: fixed; inset: 0; pointer-events:
   .polls > .poll .plist { margin-top: 6px; gap: 4px; }
   .polls > .poll .pidea { padding: 4px 7px; }
   .polls > .poll .pfoot { margin-top: 4px; }
+  .polls > .poll .pidea .pi-t { font-size: 12px; line-height: 1.2; }
+  .polls > .poll .pv { padding: 2px 6px; font-size: 11px; }
+}
+/* very short windows: drop the "Community poll" tag and tighten more so the idea lists keep their rows */
+@media (max-height: 700px) {
+  .polls { gap: 6px; padding-top: 4px; }
+  .polls > .poll { padding: 7px 10px; }
+  .polls > .poll .ptag { display: none; }
+  .polls > .poll .pq { font-size: 15px; margin: 0 0 5px; }
+  .polls > .poll .ptext { padding: 4px 8px; }
+  .polls > .poll .psend { padding: 4px 10px; }
+  .polls > .poll .plist { margin-top: 5px; gap: 3px; }
+  .polls > .poll .pidea { padding: 3px 6px; }
 }
 .polls > .poll .plist > * { flex-shrink: 0; }
 #ui.panel-open .polls { opacity: 0; pointer-events: none; }
