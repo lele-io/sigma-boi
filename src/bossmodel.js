@@ -59,7 +59,11 @@ export function needForMatch(players, cfg = {}) {
   boss(cfg.boss); for (const b of cfg.bosses || []) boss(b);
   for (const id of ids) needModel(id);
 }
+let indexDone, indexReady = false; const indexIn = new Promise((r) => (indexDone = r));   // the list of uploaded models is known
 export async function preloadBossModel() {
+  try { await loadIndex(); } finally { indexReady = true; indexDone(); }
+}
+async function loadIndex() {
   for (const [id, f] of Object.entries(FILES)) src.set(id, import.meta.env.BASE_URL + "models/" + f);
   const local = new Set();
   if (import.meta.env.DEV) {
@@ -74,9 +78,26 @@ export async function preloadBossModel() {
     try { const r = await fetch(RELAY_URL + "/bmodel?info", { cache: "no-store" }); if (r.ok) idx = { ironclad: (await r.json()).at }; } catch (e) { idx = {}; }
   }
   for (const [id, at] of Object.entries(idx || {})) if (!local.has(id) && at) src.set(id, RELAY_URL + "/bmodel" + (id === "ironclad" ? "" : "/" + id) + "?v=" + at);   // ?v: cached for good
-  // boss models now (two at a time, so they don't hog the connection); forms wait for a match that needs them
-  const queue = [...src.keys()].filter((id) => !isForm(id) && !models[id]);
-  await Promise.all([0, 1].map(async () => { while (queue.length) await needModel(queue.shift()); }));
+  // (owner: "the menu page is laggy"): boss models are NOT downloaded / parsed while the title is up any more (a dozen multi-MB
+  // models decoded on the menu). A match waits for the ones it needs (`bodyModelsFor`, main.startMatch), portraits load their
+  // boss on demand (portrait.js), and Party preloads them all (`preloadBosses`) since an online match can't wait at its start.
+}
+// every boss model, two at a time (Party: an online match starts for everyone at once, so they should be in before it does)
+let bossQueue = null;
+export function preloadBosses() {
+  if (bossQueue) return bossQueue;
+  return (bossQueue = indexIn.then(() => { const queue = [...src.keys()].filter((id) => !isForm(id) && !models[id]); return Promise.all([0, 1].map(async () => { while (queue.length) await needModel(queue.shift()); })); }));
+}
+// the body models (bosses, Mahoraga, DIO's stand, the wall titans) a match with these players needs before it starts;
+// null when they are all in (or not uploaded), else a promise that settles once they are
+export function bodyModelsFor(players, cfg = {}) {
+  if (!indexReady) return indexIn.then(() => bodyModelsFor(players, cfg));   // Play pressed before the list came in
+  const ids = new Set(), boss = (b) => { if (!b) return; ids.add(b); for (const e of BOSS_EXTRA[b] || []) ids.add(e); };
+  for (const q of players || []) { boss(q.boss); if (q.model) ids.add(q.model); }
+  boss(cfg.boss); for (const b of cfg.bosses || []) boss(b);
+  if (cfg.endless) ids.add("mahoraga");
+  const need = [...ids].filter((id) => !models[id] && src.has(id));
+  return need.length ? Promise.all(need.map(needModel)) : null;
 }
 export const hasBossModel = (id = "ironclad") => !!models[id];
 // a standalone copy of an uploaded model (the Founding Titan's "wall_titan" walkers, titans.js); null if there is none

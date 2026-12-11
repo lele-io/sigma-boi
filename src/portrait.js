@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { makeAvatar } from "./assets.js";
 import { armorUp } from "./skillfx.js";
-import { attachBossModel } from "./bossmodel.js";
+import { attachBossModel, needModel } from "./bossmodel.js";
 import { Rig, poseAthlete } from "./anim.js";
 import { BOSSES } from "./bosses.js";
 import { normalizeLook } from "./looks.js";
@@ -71,11 +71,11 @@ function render(id) {
   return cv.toDataURL("image/png");
 }
 
-// the portrait as a data URL; waits for the renderer and the boss models, then draws on the next animation frame (between game frames)
+// the portrait as a data URL; waits for the renderer and loads this boss's model (bossmodel needModel), then draws on the next animation frame (between game frames)
 export function bossPortrait(id) {
   if (cache.has(id)) return Promise.resolve(cache.get(id));
   if (waiting.has(id)) return waiting.get(id);
-  const p = rendererIn.then(() => new Promise((res) => requestAnimationFrame(() => {
+  const p = rendererIn.then(() => needModel(id)).then(() => new Promise((res) => requestAnimationFrame(() => {
     let url = null;
     try { if (R) url = render(id); } catch (e) { console.warn("portrait", id, e); }
     if (url) cache.set(id, url);

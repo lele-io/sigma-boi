@@ -27,7 +27,7 @@ import { gateBoot } from "./gate.js";
 import { acct, sync, pull, onRemoteProfile, changePassword, logOut } from "./account.js";
 import { openPlayers } from "./players.js";
 import { AWAKEN as AWAKEN_FORMS } from "./skills.js";
-import { preloadBossModel, CREDITS, setFormIds, needForMatch } from "./bossmodel.js";
+import { preloadBossModel, CREDITS, setFormIds, needForMatch, bodyModelsFor, preloadBosses } from "./bossmodel.js";
 import { setPortraitRenderer } from "./portrait.js";
 import { bossClaimable, claimBoss, addShards, SHARDS_FOR, shardCard } from "./bossrewards.js";
 import { techGuide } from "./techguide.js";
@@ -79,6 +79,9 @@ const GradeShader = {
     }`,
 };
 
+
+// full-screen menu pages: the title island behind them is not drawn while one is open (Game.frame)
+const COVER_MENUS = new Set(["sim", "pass", "events", "summon", "loadout"]), LOBBY_FPS = 60;
 
 class Game {
   ready = new Promise((r) => (this.readyNow = r));   // resolves when the title screen is up (core models in)
@@ -139,6 +142,8 @@ class Game {
     if (this.view && this.view !== view) this.view.dispose();   // (same view = Settings changed the graphics: rebuild the passes only)
     this.view = view;
     this.applyGfx();
+    // the title island's shadows only update every few frames (frame()); matches update them every frame
+    this.renderer.shadowMap.autoUpdate = !(view instanceof Lobby); this.renderer.shadowMap.needsUpdate = true;
     const g = gfx();
     this.composer?.dispose?.(); this.composer = null; this.grade = null;
     // Performance mode: no post-processing at all (the renderer tone-maps straight to the screen)
@@ -183,6 +188,15 @@ class Game {
       if (t - (this.drawT || 0) < 1000 / POTATO_FPS - 2) return;
       this.drawT = t;
     } else if (this.potT) { this.potT = 0; potatoScene(this.view.scene); }   // just turned off: show it all again
+    // title screen (owner: "the menu page is laggy"): a full-screen menu page covers the 3D island, so it isn't drawn at all
+    // (the last picture stays on the canvas); otherwise the island is drawn at most LOBBY_FPS times a second (high-refresh
+    // screens drew bloom + shadows 120-144x a second for a slowly breathing character) and its shadows update every 3rd draw
+    if (this.view === this.lobby) {
+      if (this.menu && COVER_MENUS.has(this.menuId) && !this.lobby.summonSeq && !this.ui.classList.contains("cine")) return;
+      if (t - (this.lobbyT || 0) < 1000 / LOBBY_FPS - 2) return;
+      this.lobbyT = t;
+      if ((this.lobbyDraws = (this.lobbyDraws || 0) + 1) % 3 === 0) this.renderer.shadowMap.needsUpdate = true;
+    }
     if (this.bloom) this.bloom.strength = this.view.bloomK ?? 0.4;
     if (this.composer) this.composer.render(); else this.renderer.render(this.view.scene, this.view.camera);
     this.view.postRender?.(this.renderer);
@@ -295,7 +309,7 @@ class Game {
     if (id === "loadout") pn = openLoadout(this.ui, L, () => this.drawTopbar());
     else if (id === "summon") pn = openSummon(this.ui, L, () => this.drawTopbar());
     else if (id === "play") pn = openPlay(this.ui, (cfg) => { pn.close(); this.startMatch(cfg); }, [["Challenge", challengeTab((cfg) => { pn.close(); this.startMatch(cfg); })]]);
-    else if (id === "friends") pn = panel(this.ui, "Party", null, privateTab(this));
+    else if (id === "friends") { pn = panel(this.ui, "Party", null, privateTab(this)); preloadBosses(); }   // online boss matches can't wait at the start
     else if (id === "players") pn = openPlayers(this.ui);
     else if (id === "replays") pn = panel(this.ui, "Clips", null, replaysBody(this));
     else if (id === "sim") pn = openSim(this.ui, (cfg) => { pn.close(); this.startMatch(cfg); }, () => this.drawTopbar(), sub);
@@ -330,9 +344,19 @@ class Game {
     if (!this.RAPIER) { this.toast("Loading…"); this.physics.then(() => this.startMatch(cfg)); return null; }
     const p = profile();
     // a small chance that Ironclad crashes a casual match vs bots (with an entrance cutscene); "Play again" starts from the plain setup
+    // (`rolled`: decided once, also when this call comes back after the boss models below have loaded)
     const base = cfg.base || cfg;
-    if (cfg.type === "casual" && !cfg.boss && !cfg.players && !cfg.trial && !cfg.wall && !cfg.endless && Math.random() < 0.04) { const live = BOSS_IDS.filter(bossLive); cfg = { ...cfg, boss: live[Math.floor(Math.random() * live.length)], bossSurprise: true, base }; }
-    else cfg = { ...cfg, base };
+    if (cfg.rolled) { /* already decided */ }
+    else if (cfg.type === "casual" && !cfg.boss && !cfg.players && !cfg.trial && !cfg.wall && !cfg.endless && Math.random() < 0.04) { const live = BOSS_IDS.filter(bossLive); cfg = { ...cfg, boss: live[Math.floor(Math.random() * live.length)], bossSurprise: true, base, rolled: true }; }
+    else cfg = { ...cfg, base, rolled: true };
+    // boss models load per match now (not on the title screen: menu lag); offline matches wait for theirs (cached after the first time)
+    const bodies = cfg.type === "online" ? null : bodyModelsFor(cfg.players, cfg);
+    if (bodies) {
+      if (this.loadingMatch) return null;
+      this.loadingMatch = true; this.toast("Loading…");
+      Promise.race([bodies, new Promise((r) => setTimeout(r, 20000))]).finally(() => { this.loadingMatch = false; this.startMatch(cfg); });
+      return null;
+    }
     this.pendingClip = null;
     this.clearUI(); this.lobby = null; this.menu = null; this.topbar = null; this.passBtn = null; this.eventsBtn = null; chatVisible(false);
     // in-game chat (press / to type); typing releases the game's held keys so your player stops
