@@ -1057,9 +1057,25 @@ body.hacked #ui::after { content: ""; position: fixed; inset: 0; pointer-events:
   overflow-y: auto; scrollbar-width: none; pointer-events: auto; }   /* the stack scrolls on short windows (cards used to squash their idea lists to 0 px) */
 .polls::-webkit-scrollbar { display: none; }
 /* (2026-12-11) every card gets an equal share of the height (min 170 px) and scrolls its own idea list, so all polls are on screen */
-.polls > .poll { position: relative; right: auto; top: auto; width: auto; max-height: none; flex: 1 1 0; min-height: 170px; display: flex; flex-direction: column; }
+/* (2026-12-11) every card gets an equal share of the height and scrolls its own idea list (the list shrinks first), so all polls stay on
+   screen; the stack never scrolls. Short windows get a compact card. */
+.polls { overflow: hidden; }
+.polls > .poll { position: relative; right: auto; top: auto; width: auto; max-height: none; flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .polls > .poll .pideas { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.polls > .poll .plist { overflow-y: auto; flex: 1 1 auto; min-height: 40px; max-height: none; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.polls > .poll .plist { overflow-y: auto; flex: 1 1 auto; min-height: 0; max-height: none; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.polls > .poll .pfoot:empty { display: none; }
+@media (max-height: 820px) {
+  .polls { gap: 8px; padding: 8px 12px; bottom: 104px; }
+  .polls > .poll { padding: 9px 12px; }
+  .polls > .poll .ptag { font-size: 10px; }
+  .polls > .poll .pq { font-size: 16px; margin: 2px 0 6px; }
+  .polls > .poll .pother { margin-top: 2px; }
+  .polls > .poll .ptext { padding: 6px 9px; font-size: 13px; }
+  .polls > .poll .psend { padding: 6px 11px; font-size: 14px; }
+  .polls > .poll .plist { margin-top: 6px; gap: 4px; }
+  .polls > .poll .pidea { padding: 4px 7px; }
+  .polls > .poll .pfoot { margin-top: 4px; }
+}
 .polls > .poll .plist > * { flex-shrink: 0; }
 #ui.panel-open .polls { opacity: 0; pointer-events: none; }
 /* bfx.js: full-screen color flash (Blox Fruits-style impacts, Haki) */
