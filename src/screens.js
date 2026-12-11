@@ -71,11 +71,23 @@ export function racketIcon(r, owned = true) {
     seraph: `<path d="M8 22 L-3 8 L1 16 L-4 14 L3 26 Z M32 22 L43 8 L39 16 L44 14 L37 26 Z" fill="${F2}" stroke="${A}" stroke-width=".7"/><circle cx="20" cy="20" r="18" fill="none" stroke="${A}" stroke-width=".8"/>`,
     celestial: `<path d="M6 8 A17 17 0 0 0 10 34 A14 14 0 0 1 6 8 Z" fill="${F2}"/><path d="M20 -1 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="${A}"/><ellipse cx="20" cy="20" rx="20" ry="6" fill="none" stroke="${A}" stroke-width=".7" transform="rotate(-25 20 20)"/>`,
   }[r.model] || "";
-  const svg = `<svg viewBox="-5 -3 50 67" width="40" height="54"><defs><linearGradient id="${id}" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="${F}"/><stop offset="1" stop-color="${F2}"/></linearGradient></defs>
+  let svg = `<svg viewBox="-5 -3 50 67" width="40" height="54"><defs><linearGradient id="${id}" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="${F}"/><stop offset="1" stop-color="${F2}"/></linearGradient></defs>
     ${extra}<g fill="none" stroke="url(#${id})" stroke-width="3.6">${head}</g>
     <path d="M14 13h12M12.5 19h15M13 25h14M15 31h10M16 8v26M20 6v29M24 8v26" stroke="#fff" stroke-opacity=".45" stroke-width=".8"/>
     <rect x="18.6" y="36" width="2.8" height="9" fill="${F}"/><circle cx="20" cy="38" r="2.2" fill="${A}"/>
     <rect x="17.3" y="45" width="5.4" height="15" rx="2" fill="#222"/><path d="M17.3 48l5.4 -2M17.3 52l5.4 -2M17.3 56l5.4 -2" stroke="${A}" stroke-width="1.2"/></svg>`;
+  // Event Horizon draws its own icon (no strings / standard handle): black hole head, accretion disk, crescent guards, banded grip
+  if (r.model === "horizon") svg = `<svg viewBox="-5 -3 50 67" width="40" height="54">
+    <ellipse cx="20" cy="18" rx="23" ry="5" fill="#ff9a4a" fill-opacity=".35" transform="rotate(-10 20 18)"/>
+    <circle cx="20" cy="18" r="14.5" fill="none" stroke="#ffb35a" stroke-opacity=".55" stroke-width="3"/>
+    <circle cx="20" cy="18" r="10" fill="#000"/><circle cx="20" cy="18" r="10.4" fill="none" stroke="#fff4e0" stroke-width="1.1"/>
+    <ellipse cx="20" cy="18" rx="21" ry="3" fill="none" stroke="#ffd59a" stroke-width="1.6" transform="rotate(-10 20 18)"/>
+    <path d="M6.5 12 A15 15 0 0 1 33.5 12" stroke="${F}" stroke-width="3.6" fill="none"/><path d="M5 12.5 A16.5 16.5 0 0 1 35 12.5" stroke="${A}" stroke-width="1" fill="none"/>
+    <path d="M6.5 24 A15 15 0 0 0 33.5 24" stroke="${F}" stroke-width="3.6" fill="none"/><path d="M5 23.5 A16.5 16.5 0 0 0 35 23.5" stroke="${A}" stroke-width="1" fill="none"/>
+    <path d="M20 0 l2 3 l-2 3 l-2 -3 Z" fill="${A}"/><circle cx="37" cy="8" r="1.1" fill="#e8d0ff"/><circle cx="4" cy="29" r="1" fill="${A}"/>
+    <ellipse cx="20" cy="36" rx="3.2" ry="1" fill="none" stroke="${A}" stroke-width=".8"/><ellipse cx="20" cy="38.5" rx="2.4" ry=".8" fill="none" stroke="${A}" stroke-width=".8"/>
+    <rect x="17.6" y="41" width="4.8" height="16" rx="2" fill="#120a1c"/><path d="M17.6 44h4.8M17.6 48h4.8M17.6 52h4.8" stroke="${A}" stroke-width="1.1"/>
+    <circle cx="20" cy="59.5" r="2.4" fill="#000"/><ellipse cx="20" cy="59.5" rx="3.8" ry="1.4" fill="none" stroke="${A}" stroke-width=".8"/></svg>`;
   const e = h("div", { class: "ricon" + (owned ? "" : " locked") + (r.pattern === "prism" ? " prism" : "") });
   if (r.model === "gavel") {
     e.innerHTML = `<svg viewBox="-5 -3 50 67" width="40" height="54"><rect x="6" y="4" width="28" height="14" rx="5" fill="${F2}" stroke="${A}" stroke-width="1.2"/><path d="M13 4v14M27 4v14" stroke="${A}" stroke-width="1.6"/><rect x="18" y="18" width="4" height="40" rx="2" fill="${F}"/><circle cx="20" cy="59" r="2.6" fill="${F}"/></svg>`;

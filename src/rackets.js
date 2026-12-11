@@ -77,14 +77,14 @@ export const RACKETS = [
   R("aurora", "Aurora Paradox", "transcendent", "wing", "#f4f0ff", "#8ffcff", [10, 10, 10, 11, 10, 10, 10], "Every color at once. Every answer at once."),
   R("genesis", "Genesis Prism", "transcendent", "wing", "#1a1030", "#ff9df5", [11, 11, 9, 10, 11, 9, 10], "The first light, split into a weapon."),
   // Singular (1 in 137,500, see SINGULAR_ODDS): every stat at the 12 cap + its own perk (match.horizonSave)
-  { ...R("horizon", "Event Horizon", "singular", "wing", "#050208", "#c77dff", [12, 12, 12, 12, 12, 12, 12], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
+  { ...R("horizon", "Event Horizon", "singular", "horizon", "#050208", "#c77dff", [12, 12, 12, 12, 12, 12, 12], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
     perk: { id: "horizon", name: "Event Horizon", text: "once every 10 s, a shot about to land in your court falls into a black hole and is fired straight back." } },
 ];
 // Looks: frame family by rarity (blender/rackets.py), a second color and a paint pattern for the frame shader (assets.js).
 // pattern: solid | gradient | stripes | carbon | flames | stars | split | rings
 export const FAMILY_BY_RARITY = { common: "classic", uncommon: "aero", rare: "blade", epic: "storm", legendary: "seraph", mythical: "celestial", transcendent: "celestial", singular: "celestial" };
 const PAINT = {
-  horizon: ["#c77dff", "stars"],
+  horizon: ["#c77dff", "stars", "horizon"],
   practice: ["#8a93a3", "rings"], birch: ["#8a5a32", "gradient"], rec: ["#ff9d5c", "stripes"],
   gale: ["#2f9e8a", "gradient"], copper: ["#7a3b1d", "rings"], pebble: ["#4a4f5a", "carbon"],
   tide: ["#5ff0ff", "gradient"], frost: ["#ffffff", "stripes"], thorn: ["#a6ff4d", "carbon"],

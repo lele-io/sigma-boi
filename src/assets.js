@@ -459,6 +459,61 @@ function makeCard(r) {
   return wFinish(g, [card], edge.material, r.accent);
 }
 
+// Event Horizon (the Singular racket, owner: "actual stuff and design, not a recolor"): a black hole for a head. Black void
+// where the strings go, a bright photon ring hugging it, a hot accretion disk passing through it almost edge-on (Gargantua
+// look) plus its lensed glow behind, two dark crescent guards with violet edges, shards orbiting the head, a head that floats
+// free of the throat (three hovering rings in the gap) and a grip wound in glowing bands. Butt at the origin, up +Y, head in
+// the XY plane like every racket. Spins / orbits on render (onBeforeRender), so it moves in the lobby and the loadout too.
+function horizonTex() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), C = 128;
+  const gr = g.createRadialGradient(C, C, 40, C, C, 128);
+  gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.08, "rgba(255,250,230,1)"); gr.addColorStop(0.25, "rgba(255,190,90,1)");
+  gr.addColorStop(0.5, "rgba(255,90,140,.9)"); gr.addColorStop(0.75, "rgba(170,80,255,.55)"); gr.addColorStop(1, "rgba(80,20,160,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  g.globalCompositeOperation = "destination-out";   // dark lanes so the spin reads
+  for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, r = 50 + Math.random() * 70; g.strokeStyle = `rgba(0,0,0,${0.25 + Math.random() * 0.4})`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); g.arc(C, C, r, a, a + 0.6 + Math.random() * 1.4); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.center.set(0.5, 0.5); return t;
+}
+function makeHorizon(r) {
+  const g = new THREE.Group(), cy = 0.47, add = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const head = new THREE.Group(); head.position.y = cy; g.add(head);
+  const voidM = new THREE.Mesh(new THREE.CircleGeometry(0.105, 40), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide })); voidM.material.name = "Strings"; head.add(voidM);
+  const photon = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.006, 6, 48), add("#fff4e0", 1)); head.add(photon);
+  const lens = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.175, 48), add("#ffb35a", 0.0)); const tex = horizonTex(); lens.material.map = tex; lens.material.opacity = 0.85; lens.position.z = -0.004; head.add(lens);
+  const disk = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.25, 64), add("#ffffff", 0.95)); disk.material.map = tex.clone(); disk.material.map.needsUpdate = true; disk.rotation.x = Math.PI / 2 - 0.22; head.add(disk);
+  // the frame: two dark crescent guards with glowing violet edges, open at the sides where the disk passes
+  const frameM = wToon(r.frame, 0); frameM.name = "Frame"; const edgeM = wToon(r.accent, 1.6); edgeM.name = "Accent";
+  const crescents = [];
+  for (const [a0, len] of [[0.35, 2.45], [Math.PI + 0.35, 2.45]]) {
+    const c = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.016, 8, 40, len), frameM); c.rotation.z = a0; c.scale.set(1, 1.1, 1.4); head.add(c); crescents.push(c);
+    const e = new THREE.Mesh(new THREE.TorusGeometry(0.183, 0.005, 6, 40, len), edgeM); e.rotation.z = a0; e.scale.set(1, 1.1, 1); head.add(e);
+    for (const t of [0, 1]) { const tip = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.06, 5), edgeM); const ang = a0 + t * len; tip.position.set(Math.cos(ang) * 0.165, Math.sin(ang) * 0.165 * 1.1, 0); tip.rotation.z = ang + (t ? 0 : Math.PI); head.add(tip); }
+  }
+  const crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), edgeM); crown.position.y = 0.205; crown.scale.y = 1.8; head.add(crown);
+  // shards orbiting the head on tilted paths
+  const shards = [];
+  for (let i = 0; i < 4; i++) { const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.011 + i * 0.002, 0), i % 2 ? edgeM : add("#e8d0ff", 1)); head.add(sh); shards.push({ m: sh, r: 0.2 + i * 0.018, sp: 1.6 + i * 0.5, ph: i * 1.7, tilt: 0.5 - i * 0.3 }); }
+  // throat: two thin spines that stop short of the head, three hovering rings in the gap
+  for (const sx of [-1, 1]) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.13, 0.012), frameM); sp.position.set(sx * 0.016, 0.3, 0); sp.rotation.z = sx * -0.12; g.add(sp); }
+  const floaters = [];
+  for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.022 - i * 0.004, 0.003, 6, 20), edgeM); f.rotation.x = Math.PI / 2; f.position.y = 0.335 + i * 0.016; g.add(f); floaters.push(f); }
+  // grip: dark wrap, glowing bands, a black pommel caught in its own little ring
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.021, 0.25, 10), wToon("#120a1c")); grip.position.y = 0.125; grip.material.name = "Grip";
+  for (let k = 0; k < 4; k++) { const band = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0035, 5, 16), edgeM); band.rotation.x = Math.PI / 2; band.position.y = 0.05 + k * 0.055; g.add(band); }
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.02, 0.03, 10), frameM); collar.position.y = 0.255;
+  const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), new THREE.MeshBasicMaterial({ color: 0x000000 })); pommel.position.y = -0.012;
+  const pring = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.003, 6, 24), add("#c77dff", 1)); pring.position.y = -0.012; pring.rotation.x = 1.2;
+  g.add(grip, collar, pommel, pring);
+  const t0 = performance.now();
+  voidM.onBeforeRender = () => {
+    const t = (performance.now() - t0) / 1000;
+    disk.material.map.rotation = -t * 1.4; tex.rotation = t * 0.6; pring.rotation.z = t * 2;
+    photon.material.opacity = 0.8 + 0.2 * Math.sin(t * 5);
+    for (const s of shards) { const a = t * s.sp + s.ph; s.m.position.set(Math.cos(a) * s.r, Math.sin(a) * s.r * s.tilt, Math.sin(a) * s.r * 0.6); s.m.rotation.y = t * 3; }
+    floaters.forEach((f, i) => { f.position.y = 0.335 + i * 0.016 + Math.sin(t * 2.5 + i) * 0.004; });
+  };
+  return wFinish(g, [grip, collar, ...crescents], edgeM, r.accent);
+}
 export function makeRacket(id, model) {
   let r = RACKET[id] || RACKET.practice;
   if (model) r = { ...r, model };
@@ -474,6 +529,7 @@ export function makeRacket(id, model) {
   if (r.model === "mantis") return makeMantis(r);
   if (r.model === "gorilla") return makeGorilla(r);
   if (r.model === "guts") return makeGuts(r);
+  if (r.model === "horizon") return makeHorizon(r);
   const light = new THREE.Color(r.accent).lerp(new THREE.Color("#ffffff"), 0.7);
   const o = cloneWith("racket_" + r.model, {
     Frame: { color: r.frame }, Trim: { color: r.frame2 }, GripTape: { color: r.accent },
