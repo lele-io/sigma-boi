@@ -5,8 +5,21 @@
     <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Rally Riot</title>
+  <!-- link previews (design tip 2): Discord / iMessage / WhatsApp cards. Search engines stay out (noindex above). -->
+  <meta name="description" content="Chaotic badminton in your browser: techniques, awakenings, domain expansions, bosses and The Wall." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Rally Riot" />
+  <meta property="og:title" content="Rally Riot" />
+  <meta property="og:description" content="Chaotic badminton in your browser: techniques, awakenings, domain expansions, bosses and The Wall." />
+  <meta property="og:image" content="https://235812.xyz/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#14110e" />
   <link rel="icon" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="%VITE_RELAY_URL%" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet" />
   <style>
 /* blocked page: copied from One in a Cupidium's #gateBlock (browser-style "This page isn't available") */
@@ -23,7 +36,7 @@ body.gated > *:not(#gateBlock) { visibility: hidden !important; }
    cut off): kept inside the visible screen (safe-area insets, 100dvh), on one line, never wider than the screen */
 #gateBlock .wfid { position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(100vw - 24px);
   white-space: nowrap; overflow: visible; font: 10px Arial, sans-serif; color: #9aa0a6; user-select: all; -webkit-user-select: all; }
-#gateBlock.hasimg .wfid { bottom: max(14px, env(safe-area-inset-bottom)); color: #fff; font: 12px ui-monospace, Consolas, monospace; letter-spacing: .05em; }
+#gateBlock.hasimg .wfid { bottom: max(14px, env(safe-area-inset-bottom)); color: #fff; font: 13px ui-monospace, Consolas, monospace; letter-spacing: .05em; font-variant-numeric: slashed-zero; }
 
 /* custom image (dev page upload or public/blocked.png): full-screen, text hidden, device code stays on top */
 #gateBlock.hasimg { background: #000; overflow: hidden; }

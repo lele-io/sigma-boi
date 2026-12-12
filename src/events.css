@@ -11,8 +11,8 @@
 .ev-tab.on { border-color: var(--ec); background: linear-gradient(100deg, color-mix(in srgb, var(--ec) 40%, transparent), rgba(255, 255, 255, .04) 80%); box-shadow: inset 0 0 22px color-mix(in srgb, var(--ec) 25%, transparent); }
 .ev-tn { font: 18px/1.1 'RR Display'; color: var(--text2); }
 .ev-tab.on .ev-tn { color: var(--chalk); }
-.ev-ts { font: 800 11px 'RR Body'; color: color-mix(in srgb, var(--ec) 80%, #888); letter-spacing: .06em; margin-top: 3px; }
-.ev-te { font: 700 11px 'RR Body'; color: var(--text2); margin-top: 2px; }
+.ev-ts { font: 800 12px 'RR Body'; color: color-mix(in srgb, var(--ec) 80%, #888); letter-spacing: .06em; margin-top: 3px; }
+.ev-te { font: 700 12px 'RR Body'; color: var(--text2); margin-top: 2px; }
 .ev-tab .pp-dot { position: absolute; top: 8px; right: 14px; }
 .ev-body { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-right: 4px; }
 .ev-hero { padding: 18px 22px; border: 1px solid color-mix(in srgb, var(--ec) 45%, transparent);
@@ -45,7 +45,7 @@
 .tr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb35a, var(--ec)); box-shadow: 0 0 10px var(--ec); }
 .tr-node { position: absolute; top: 6px; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; width: 52px; padding: 4px 0; border: 1px solid var(--pline);
   background: #1c1820; color: var(--text2); cursor: default; }
-.tr-node small { font: 800 11px 'RR Body'; }
+.tr-node small { font: 800 12px 'RR Body'; }
 .tr-node.ready { border-color: var(--ec); color: var(--ec); cursor: pointer; box-shadow: 0 0 16px color-mix(in srgb, var(--ec) 60%, transparent); animation: cipulse 1s ease-in-out infinite alternate; --ec: #ff7a5c; }
 .tr-node.got { opacity: .55; color: var(--win); }
 .tr-count { font: 800 13px 'RR Body'; color: var(--text2); white-space: nowrap; }
@@ -57,8 +57,8 @@
 .tr-stg:hover { transform: translateY(-2px); }
 .tr-n { font: 30px/1 'RR Display'; color: var(--text2); }
 .tr-s { font-size: 14px; letter-spacing: 1px; color: rgba(255, 255, 255, .25); }
-.tr-b { position: absolute; top: 6px; left: 8px; font: 800 9px 'RR Body'; letter-spacing: .14em; color: var(--bc); }
-.tr-clear, .tr-new { position: absolute; bottom: 0; left: 0; right: 0; font: 800 10px 'RR Body'; letter-spacing: .18em; padding: 3px 0; }
+.tr-b { position: absolute; top: 6px; left: 8px; font: 800 12px 'RR Body'; letter-spacing: .14em; color: var(--bc); }
+.tr-clear, .tr-new { position: absolute; bottom: 0; left: 0; right: 0; font: 800 12px 'RR Body'; letter-spacing: .18em; padding: 3px 0; }
 /* not cleared: dashed, dim, a NEW tag */
 .tr-stg.todo { border-style: dashed; border-color: color-mix(in srgb, var(--bc) 55%, transparent); }
 .tr-new { color: var(--bc); }
@@ -69,13 +69,13 @@
 .tr-clear { background: color-mix(in srgb, var(--bc) 75%, #000); color: #fff; }
 .tr-stg.perfect .tr-clear { background: linear-gradient(90deg, #ffcf5c, #fff1a8, #ffcf5c); color: #3a2400; }
 .tr-stg.locked { opacity: .35; cursor: pointer; }
-.tr-stg.locked .tr-s { font: 800 10px 'RR Body'; letter-spacing: .15em; }
+.tr-stg.locked .tr-s { font: 800 12px 'RR Body'; letter-spacing: .15em; }
 .tr-stg.sel { outline: 2px solid #fff; outline-offset: -2px; transform: translateY(-3px); box-shadow: 0 0 24px color-mix(in srgb, var(--bc) 50%, transparent); }
 .tr-detail { --bc: #ff7a5c; display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: center; padding: 22px 26px; border: 1px solid color-mix(in srgb, var(--bc) 45%, transparent);
   background: radial-gradient(100% 140% at 100% 0%, color-mix(in srgb, var(--bc) 26%, transparent), transparent 60%), rgba(255, 255, 255, .03);
   clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
 .tr-dnum { font: 800 12px 'RR Body'; letter-spacing: .2em; color: var(--bc); display: flex; gap: 10px; align-items: center; }
-.tr-boss { font: 800 10px 'RR Body'; letter-spacing: .15em; padding: 2px 6px; border: 1px solid var(--bc); color: var(--bc); }
+.tr-boss { font: 800 12px 'RR Body'; letter-spacing: .15em; padding: 2px 6px; border: 1px solid var(--bc); color: var(--bc); }
 .tr-dname { font: clamp(28px, 3vw, 40px)/1.05 'RR Display'; color: var(--chalk); margin: 6px 0; }
 .tr-goals { display: grid; gap: 6px; margin-top: 14px; }
 .tr-goal { display: flex; gap: 10px; align-items: center; font-weight: 800; color: var(--text2); }
@@ -118,7 +118,7 @@
 
 /* finished events */
 .ev-tab .ev-done { position: absolute; right: 10px; bottom: 8px; padding: 1px 7px; border: 2px solid #7dffb0; border-radius: 4px; color: #7dffb0;
-  background: rgba(10, 30, 18, .85); font: 900 11px 'RR Body'; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-4deg); }
+  background: rgba(10, 30, 18, .85); font: 900 12px 'RR Body'; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-4deg); }
 
 /* Token Exchange: Rally Pass cards */
 .shop-it.pass .pass-art { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 12px; font: 900 24px 'RR Display', sans-serif;

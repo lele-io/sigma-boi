@@ -152,7 +152,10 @@ class Game {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(view.scene, view.camera));
       this.bloom = null;
-      if (!g.low) this.composer.addPass((this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.45, 1.15)));
+      if (!g.low) {
+        this.composer.addPass((this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.4, 0.45, 1.15)));
+        const bs = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => bs(Math.max(1, w >> 1), Math.max(1, h >> 1));   // load / speed: bloom at half resolution
+      }
       this.composer.addPass((this.grade = new ShaderPass(GradeShader)));
       this.composer.addPass(new OutputPass());
     }
@@ -258,7 +261,8 @@ class Game {
       if (this.lobby !== lob) return clearInterval(this.clipPoll);
       Promise.all([newClips(), tradeWaiting()]).then(([clips, trades]) => { if (this.lobby !== lob) return; this.clipDot(clips, clips || trades > 0); this.tradeDot(trades); });
     };
-    clearInterval(this.clipPoll); this.clipPoll = setInterval(poll, 90e3); poll();
+    clearInterval(this.clipPoll); this.clipPoll = setInterval(poll, 90e3);
+    (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(poll, { timeout: 4000 });   // (load speed: after the title is up)
   }
   tradeDot(n) { const b = this.tradeBtn; if (!b) return; b.querySelector(".badge")?.remove(); if (n) b.append(h("span", { class: "badge" }, String(n))); }
   clipDot(on, social = on) {

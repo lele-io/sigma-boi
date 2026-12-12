@@ -8,7 +8,7 @@
 .sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--win); box-shadow: 0 0 6px var(--win); flex: none; }
 .sdot.off { background: var(--muted); box-shadow: none; }
 
-#chatDrawer { position: fixed; right: clamp(12px, 2vw, 28px); bottom: 84px; z-index: 31; width: min(400px, calc(100vw - 24px)); height: min(540px, calc(100vh - 250px)); min-height: 300px;
+#chatDrawer { position: fixed; right: clamp(12px, 2vw, 28px); bottom: 84px; z-index: 31; width: min(400px, calc(100vw - 24px)); height: min(540px, calc(100vh - 250px)); height: min(540px, calc(100svh - 250px)); min-height: 300px;
   display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--hair); border-radius: 16px; color: var(--text); box-shadow: 0 16px 40px rgba(10, 8, 6, .4); }
 #chatDrawer[hidden] { display: none; }
 #chatDrawer .chhead { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
@@ -19,14 +19,14 @@
 #chatDrawer .chtabs button { display: inline-flex; align-items: center; gap: 6px; }
 .chhint { font-size: 12px; margin: 2px 0; }
 .chlog { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding-right: 4px; scrollbar-width: thin; }
-.chday { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font: 800 11px 'RR Body'; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.chday { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font: 800 12px 'RR Body'; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 .chday::before, .chday::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
 .chgap { height: 12px; }
 .chline { position: relative; padding: 4px 6px; border-radius: 8px; margin-top: 6px; }
 .chline.cont { margin-top: 0; padding-top: 1px; }
 .chline:hover { background: rgba(255, 255, 255, .04); }
 .chhd { display: flex; align-items: baseline; gap: 8px; }
-.chhd small { font-size: 11px; color: var(--muted); }
+.chhd small { font-size: 12px; color: var(--muted); }
 .chname { border: 0; background: none; padding: 0; color: var(--sun); font: 800 14px 'RR Body'; cursor: pointer; }
 .chname.me { color: var(--teal); cursor: default; }
 .chcol { margin-left: auto; margin-right: 8px; display: flex; align-items: center; gap: 6px; cursor: pointer; font: 700 12px 'RR Body'; color: var(--teal); }
@@ -36,7 +36,7 @@
 .chtx { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .chact { position: absolute; top: 2px; right: 4px; display: none; align-items: center; gap: 4px; background: var(--raised); border-radius: 6px; padding: 1px 4px; }
 .chline:hover .chact { display: flex; }
-.chact small { font-size: 10px; color: var(--muted); margin-right: 2px; }
+.chact small { font-size: 12px; color: var(--muted); margin-right: 2px; }
 .chact button { border: 0; background: none; color: var(--text2); font-size: 13px; padding: 2px 4px; cursor: pointer; }
 .chact button:hover { color: var(--text); }
 .chre { font-size: 12px; color: var(--text2); cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-left: 2px solid var(--hair2); padding-left: 6px; margin-bottom: 2px; }
@@ -48,6 +48,7 @@
 .chsend { display: flex; gap: 8px; }
 .chin { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--hair2); background: var(--bg); color: var(--text); font: 700 14px 'RR Body'; }
 .chin:focus { outline: none; border-color: var(--sun); }
+.chin:focus-visible, #nameGate input:focus-visible, #acctGate input:focus-visible, .chg-in:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }   /* design tip 11: keyboard focus ring */
 .chsend .btn { padding: 8px 16px; font-size: 16px; }
 .chlist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .chrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--raised); text-align: left; color: var(--text); border: 0; font: inherit; }
@@ -59,7 +60,7 @@
 .chlog.dm { gap: 6px; }
 .smsg { align-self: flex-start; max-width: 80%; display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px 12px 12px 4px; background: var(--raised); font-size: 14px; overflow-wrap: anywhere; }
 .smsg.me { align-self: flex-end; border-radius: 12px 12px 4px 12px; background: rgba(95, 214, 196, .16); }
-.smsg small { font-size: 10px; color: var(--muted); }
+.smsg small { font-size: 12px; color: var(--muted); }
 #chatNotifs { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 60; display: grid; gap: 6px; width: min(340px, calc(100vw - 24px)); }
 .chnotif { display: grid; gap: 2px; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--hair2); background: var(--panel); color: var(--text); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); animation: chin .3s var(--ease); transition: opacity .4s, transform .4s; }
 .chnotif b { font: 15px 'RR Display'; color: var(--sun); }
@@ -93,7 +94,7 @@
 .chg-hint { font: 800 12px 'RR Body'; color: #fff; opacity: .55; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); padding-left: 4px; }
 #chatHud.typing .chg-hint { display: none; }
 
-@media (max-width: 720px) { #chatBtn { bottom: auto; top: 140px; } #chatDrawer { bottom: auto; top: 196px; height: calc(100vh - 212px); } }
+@media (max-width: 720px) { #chatBtn { bottom: auto; top: 140px; } #chatDrawer { bottom: auto; top: 196px; height: calc(100vh - 212px); height: calc(100svh - 212px); } }
 
 /* account gate (create / log in) */
 #acctGate { position: fixed; inset: 0; z-index: 80; display: flex; overflow-y: auto; padding: 16px; background: rgba(20, 14, 10, .72); backdrop-filter: blur(4px); }

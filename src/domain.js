@@ -140,6 +140,7 @@ export function startDomain(scene, themeId, x, z, hide, ownerX = x) {
     depthWrite: false, blending: T.part === "cards" || T.part === "butterflies" || T.part === "leaves" || T.part === "ash" ? THREE.NormalBlending : THREE.AdditiveBlending }));
   group.add(pts);
   let t = 0, closing = -1, hidden = false, shatterT = -1;
+  let suck = -1, suckTo = null;
   const api = {
     done: false, theme: themeId, fog: T.fog, color: T.floor2,
     get ending() { return closing >= 0; },
@@ -147,8 +148,17 @@ export function startDomain(scene, themeId, x, z, hide, ownerX = x) {
     split(keep, seam) { for (const m of [sky.material, floor.material]) { m.uniforms.keep.value = keep; m.uniforms.seam.value = seam; } props.split(keep, seam); },
     // lost a clash: the dome cracks and falls apart fast (flicker, then gone)
     shatter() { if (shatterT < 0) { shatterT = 0; closing = 0.5; } },
+    // swallowed by Schwarzschild Throne's black hole (Event Horizon R5): the whole world spins, shrinks and falls into `to`
+    swallow(to) { if (suck < 0 && !api.done) { suck = 0; suckTo = to.clone(); } },
     update(dt) {
       t += dt;
+      if (suck >= 0) {
+        suck += dt; const k = THREE.MathUtils.smoothstep(suck, 0, 1.5), e = k * k;
+        for (const g of [group, props.group]) { g.position.lerpVectors(g.userData.p0 || (g.userData.p0 = g.position.clone()), suckTo, e); g.scale.setScalar(Math.max(0.001, 1 - e)); g.rotation.y += dt * (2 + 14 * k); }
+        sky.material.uniforms.op.value = 1 - k * 0.6;
+        if (suck > 1.5) return api.close(true);
+        props.update(t, 1); return;
+      }
       const grow = closing < 0 ? THREE.MathUtils.smoothstep(t, 0.2, 1.6) : 1 - THREE.MathUtils.smoothstep(closing, 0, 0.8);
       if (closing >= 0) { closing += dt; if (closing > 0.85) return api.close(true); }
       const r = 0.5 + grow * R;

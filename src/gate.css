@@ -17,8 +17,8 @@ body.gated > *:not(#gateBlock) { visibility: hidden !important; }
 /* device code: same look as before, but centred along the bottom edge (owner 2026-12-09: on a MacBook it sat in the corner and got
    cut off): kept inside the visible screen (safe-area insets, 100dvh), on one line, never wider than the screen */
 #gateBlock .wfid { position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(100vw - 24px);
-  white-space: nowrap; overflow: visible; font: 10px Arial, sans-serif; color: #9aa0a6; user-select: all; -webkit-user-select: all; }
-#gateBlock.hasimg .wfid { bottom: max(14px, env(safe-area-inset-bottom)); color: #fff; font: 12px ui-monospace, Consolas, monospace; letter-spacing: .05em; }
+  white-space: nowrap; overflow: visible; font: 12px Arial, sans-serif; color: #9aa0a6; user-select: all; -webkit-user-select: all; }
+#gateBlock.hasimg .wfid { bottom: max(14px, env(safe-area-inset-bottom)); color: #fff; font: 13px ui-monospace, Consolas, monospace; letter-spacing: .05em; font-variant-numeric: slashed-zero; }
 
 /* custom image (dev page upload or public/blocked.png): full-screen, text hidden, device code stays on top */
 #gateBlock.hasimg { background: #000; overflow: hidden; }

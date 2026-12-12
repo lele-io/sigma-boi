@@ -117,7 +117,26 @@ export class MassFX {
     }
     this.glow.add(at, new THREE.Vector3(), HDR(PINK, 2), 0.25, 0.4 + n * 0.12, 1.4 + n * 0.25, 0.9, 0);
   }
+  // Galactic Core shot (R5): a white-gold star core on the shuttle for this flight + a bright spark burst at contact
+  core(at, pct) {
+    this.C = { id: null, k: Math.min(1, pct / 20), t: 0 };
+    for (let i = 0; i < Math.round((12 + pct) * this.K); i++) { const d = new THREE.Vector3().randomDirection();
+      this.glow.add(at.clone(), d.multiplyScalar(2 + Math.random() * 4), Math.random() < 0.6 ? new THREE.Color(2.6, 2.2, 1.6) : HDR(ORANGE, 2.2), 0.35, 0.08, 0.02, 1, 0.9, 2); }
+    this.glow.add(at, new THREE.Vector3(), new THREE.Color(2.6, 2.3, 1.8), 0.2, 0.3 + this.C.k * 0.3, 1 + this.C.k, 0.9, 0);
+  }
   update(dt, sp, sh, hidden) {
+    // Galactic Core: hot core glow + a thin gold spiral of sparks along the flight
+    const C = this.C;
+    if (C) {
+      if (C.id === null) C.id = sh.hitId;
+      if (C.id !== sh.hitId || !sh.flying) this.C = null;
+      else if (!hidden) {
+        C.t += dt;
+        this.glow.add(sp.clone(), new THREE.Vector3(), new THREE.Color(2.4, 2.0, 1.4), 0.12, 0.16 + 0.12 * C.k, 0.05, 0.9, 0);
+        for (let q = 0; q < 2; q++) { const a = C.t * 22 + q * Math.PI, r = 0.12 + 0.06 * C.k;
+          this.glow.add(sp.clone().add(new THREE.Vector3(0, Math.cos(a) * r, Math.sin(a) * r)), new THREE.Vector3(0, 0.15, 0), q ? HDR(ORANGE, 2.2) : new THREE.Color(2.4, 2.2, 1.8), 0.4, 0.05, 0.01, 1, 0.6); }
+      }
+    }
     this.t += dt; const t = this.t, F = this.F, live = F && sh.hitId === F.id && sh.flying && !hidden;
     if (F && sh.hitId !== F.id) this.F = null;
     const n = live ? F.n : 0, k = n / 5;
@@ -134,10 +153,10 @@ export class MassFX {
       // dark galaxy smoke left along the path (with star sparkles inside), more per stack
       for (let s = 0; s < steps; s++) {
         const p = this.lastP.clone().lerp(sp, (s + 1) / steps);
-        for (let q = 0; q < 2; q++) if (Math.random() < 0.55 + 0.09 * n) {
-          const j = new THREE.Vector3().randomDirection().multiplyScalar(0.05 + 0.05 * n);
-          this.smoke.add(p.clone().add(j), j.clone().multiplyScalar(1.2).setY(0.12), new THREE.Color().setHSL(0.73 + Math.random() * 0.06, 0.8, 0.04 + Math.random() * 0.06),
-            1.0 + 0.16 * n, 0.3 + 0.05 * n, 0.9 + 0.16 * n, 0.95, 1.3, 0);
+        if (Math.random() < 0.28 + 0.06 * n) {   // (owner 2026-12-12: less dark fog) one thin puff, fades faster
+          const j = new THREE.Vector3().randomDirection().multiplyScalar(0.04 + 0.03 * n);
+          this.smoke.add(p.clone().add(j), j.clone().multiplyScalar(1.2).setY(0.12), new THREE.Color().setHSL(0.73 + Math.random() * 0.06, 0.8, 0.05 + Math.random() * 0.06),
+            0.6 + 0.08 * n, 0.2 + 0.03 * n, 0.45 + 0.08 * n, 0.55, 1.3, 0);
         }
         for (let q = 0; q < 2; q++) if (Math.random() < 0.3 + 0.12 * n) {
           const j = new THREE.Vector3().randomDirection().multiplyScalar(0.12 + 0.05 * n);

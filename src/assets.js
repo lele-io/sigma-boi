@@ -509,6 +509,9 @@ function makeHorizon(r) {
     const t = (performance.now() - t0) / 1000;
     disk.material.map.rotation = -t * 1.4; tex.rotation = t * 0.6; pring.rotation.z = t * 2;
     photon.material.opacity = 0.8 + 0.2 * Math.sin(t * 5);
+    // Galactic Core (match sets userData.gc 0..1): the hole, its photon ring and disc swell up to 1.6x
+    const u = g.userData; u.gcS = (u.gcS || 0) + ((u.gc || 0) - (u.gcS || 0)) * 0.08; const gk = 1 + u.gcS * 0.6;
+    voidM.scale.setScalar(gk); photon.scale.setScalar(gk); lens.scale.setScalar(gk); disk.scale.setScalar(1 + u.gcS * 0.45);
     for (const s of shards) { const a = t * s.sp + s.ph; s.m.position.set(Math.cos(a) * s.r, Math.sin(a) * s.r * s.tilt, Math.sin(a) * s.r * 0.6); s.m.rotation.y = t * 3; }
     floaters.forEach((f, i) => { f.position.y = 0.335 + i * 0.016 + Math.sin(t * 2.5 + i) * 0.004; });
   };

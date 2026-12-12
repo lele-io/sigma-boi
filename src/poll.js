@@ -133,7 +133,7 @@ function voteCard() {
       return;
     }
     el.append(h("div", { class: "rv-big" }, RANK_POLL.tag),
-      h("button", { class: "btn hot rv-go", onclick: () => { sfx.ui(); openRankVote(() => draw()); } }, "Submit a response"));
+      h("button", { class: "btn hot rv-go", onclick: () => { sfx.ui(); openRankVote(() => draw()); } }, "Vote now"));
   };
   draw();
   return el;

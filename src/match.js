@@ -87,11 +87,14 @@ export const tidalTime = (rank) => TIDAL_TS[Math.max(0, Math.min(TIDAL_TS.length
 // deterministic online) and is re-solved with it, so it still lands where it was aimed, just plunging steeper and faster. Smashes
 // / serves / special shots keep their own flight. Visuals: massfx.js (hit `ms` = stacks).
 const MASS_DV = 1.8, MASS_MAX = 5;
+// owner 2026-12-12: Mass works on every OTHER hit of a rally (the holder's 2nd, 4th, 6th...); at R5 the hits in between are
+// Galactic Core shots: +GC_STEP faster per hit you made this rally, max +GC_MAX (and the black hole on the racket grows with it)
+const GC_STEP = 0.02, GC_MAX = 0.2;
 // Event Horizon R5: DOMAIN EXPANSION · SCHWARZSCHILD THRONE (horizondomain.js). Bar fills from black-hole saves / photon catches / hits;
 // THRONE_DUR s of rally time: black hole every THRONE_BH s, Photon Sphere unlimited (THRONE_PH s apart), foes `dilated` and their shots
 // pulled THRONE_PULL toward the owner. Afterwards every Event Horizon perk is off THRONE_OFF s and the owner is `spent`.
-const THRONE_DUR = 10, THRONE_BH = 2, THRONE_PH = 1, THRONE_PULL = 0.4, THRONE_OFF = 8;
-const THRONE_FILL = { hz: 0.3, ps: 0.25, hit: 0.03 };
+const THRONE_CINE = 3.2, THRONE_DUR = 10, THRONE_BH = 2, THRONE_PH = 1, THRONE_PULL = 0.4, THRONE_OFF = 8;
+const THRONE_FILL = { hz: 0.12, ps: 0.1, hit: 0.03 };   // (owner 2026-12-12: saves / catches were worth too much)
 const PHOTON_R = 1.7, PHOTON_ORBIT = 0.4, PHOTON_SPEED = 1.3, PHOTON_N = 2, PHOTON_GAP = 3;
 const KUMA_CD = 2.5;      // Kumacy (Perona's awakening) swats at most one shot per this many seconds     // Perona's Mini Hollows (ghostSave): one save per this many seconds
 const TITAN_POWER = 0.3;  // wall titans' returns (titanSave): soft swats
@@ -295,7 +298,7 @@ export class Match {
       else p.place(h[0], h[1]);
       p.locked = false;
       p.photonN = 0; p.photonAt = 0;   // Photon Sphere: uses per rally
-      p.massN = 0;                     // Mass: stacks per rally
+      p.massN = 0; p.ehN = 0; p.gcPop = 0;          // Mass: stacks per rally; ehN = Event Horizon holder hits this rally (Mass / Galactic Core take turns)
     }
     const sh = this.shuttle;
     sh.flying = false; sh.lastTeam = null; sh.lastHitter = null; sh.netted = false; sh.s = 0; sh.t = 0; sh.dv = 0;
@@ -321,6 +324,7 @@ export class Match {
     // Overclock (anyone's, online too): counted in real time; the world slows, the user keeps moving (see tick)
     // awakening cutscene: real-time clock; the world crawls while it plays
     if (this.cine) { this.cine.t += dt; this.game.input.endTick(); if (this.cine.t >= this.cine.dur) this.endCine(); }   // (paused: clicks during it don't queue up)
+    if (this.thrCine) { this.thrCine.t += dt; this.game.input.endTick(); if (this.thrCine.t >= this.thrCine.dur) this.endThroneCine(); }
     // (an awakening Sandevistan's slow-down waits through the cutscene, serves and points like the awakening itself)
     const awPause = this.warpPaused();
     if (this.warp && !awPause) {
@@ -338,12 +342,13 @@ export class Match {
     if (this.clash) this.tickClash(dt);
     this.quakeStop = Math.max(0, (this.quakeStop || 0) - dt);
     // awakening cutscenes and domain clashes pause the game completely (owner); the cutscene / clash runs on real time
-    const scale = this.cine || this.clash ? 0 : this.quakeStop > 0 ? QUAKE_SLOW : stop ? 0 : this.warp && !awPause ? WARP : this.slowmo > 0 ? 0.35 : 1;
+    const scale = this.cine || this.clash || this.thrCine ? 0 : this.quakeStop > 0 ? QUAKE_SLOW : stop ? 0 : this.warp && !awPause ? WARP : this.slowmo > 0 ? 0.35 : 1;
     this.acc += Math.min(dt, 0.1) * scale;
     while (this.acc >= TICK) { this.tick(TICK); this.acc -= TICK; }
     this.render(dt, this.acc / TICK);
     if (this.cine) this.renderCine(dt);
     else if (this.clash) this.renderClash(dt);
+    else if (this.thrCine) this.renderThrone(dt);
     if (this.cracks?.length) this.cracks = this.cracks.filter((c) => c.update(dt, this.camera));
   }
 
@@ -421,15 +426,17 @@ export class Match {
     const rs = this.replay.paused ? 0 : this.replay.speed;
     this.replayT = (this.replayT || 0) + Math.min(dt, 0.1) * rs;   // clock() for render-time effects (Tidal Lock well)
     if (this.cine) { this.cine.t += dt * rs; if (this.cine.t >= this.cine.dur) this.endCine(); }
+    if (this.thrCine) { this.thrCine.t += dt * rs; if (this.thrCine.t >= this.thrCine.dur) this.endThroneCine(); }
     if (this.clash && rs) this.tickClash(dt * rs);
     // the game is paused during cutscenes and clashes (nothing recorded): hold the recording while they play in real time
-    this.replay.update(this.cine || this.clash ? 0 : Math.min(dt, 0.1));
+    this.replay.update(this.cine || this.clash || this.thrCine ? 0 : Math.min(dt, 0.1));
     this.rumbling?.update(dt * rs, () => {});   // wall titans stop when the clip is paused and follow its speed
     if (inp.actPressed("menu")) this.requestLeave();
     inp.endTick();
     this.render(dt, 1);
     if (this.cine) this.renderCine(dt);
     else if (this.clash) this.renderClash(dt);
+    else if (this.thrCine) this.renderThrone(dt);
   }
   setReplayView(v) {
     this.game.input.setWantLock(v === "ghost");
@@ -706,9 +713,10 @@ export class Match {
     p.thr = 0; p.thrT = THRONE_DUR; p.thrOff = 0;
     this.rec?.event("thr", p.id);
     const D = this.domain;   // an enemy domain is swallowed (no clash: the black hole wins), an ally's makes way
-    if (D && !D.done) { if (D.owner?.team !== p.team) { D.shatter(); this.fading = [...(this.fading || []), D]; } else D.close(); this.domain = null; }
     const N = startHorizonDomain(this.scene, (on, d) => this.hideArena(on, d), p.pos.x || 1);
+    if (D && !D.done) { if (D.owner?.team !== p.team && D.swallow) { D.swallow(N.bh); this.fading = [...(this.fading || []), D]; this.thrSwallow = D; } else D.close(); this.domain = null; }
     N.owner = p; N.age = 0; this.domain = N;
+    this.startThroneCine(p);
     const at = p.pos.clone().setY(1.2), mine = p === this.local;
     this.fx.shake(mine ? 1.2 : 0.6); if (mine) this.fovKick = Math.max(this.fovKick, 20);
     this.fx.ring(p.pos.clone().setY(0.1), "#c77dff", 14, 1); this.fx.emit(at, "#8a4dff", 160, 10, 1.2, 3, 2); this.fx.emit(at, "#ffd9a0", 60, 6, 0.8);
@@ -716,6 +724,34 @@ export class Match {
     this.ui?.popGlowC?.("DOMAIN EXPANSION · SCHWARZSCHILD THRONE", "#c9a2ff");
     sfx.hzThump?.();
     if (!this.replay) this.debuffFoes(p, "dilated", THRONE_DUR);
+  }
+  // opening cutscene (THRONE_CINE s, game paused like awakenings): close-up of the owner, the hole tearing open above, wide reveal
+  startThroneCine(p) {
+    this.endThroneCine();
+    const el = this.ui?.root ? h("div", { class: "thrcine" }, h("i", { class: "tc-bar" }), h("i", { class: "tc-bar b" }),
+      h("div", { class: "tc-title" }, h("small", {}, "DOMAIN EXPANSION"), h("b", {}, "Schwarzschild Throne"), h("em", {}, p.name))) : null;
+    if (el) this.ui.root.append(el);
+    this.thrCine = { p, t: 0, dur: THRONE_CINE, el, shot: -1 };
+  }
+  endThroneCine() { const C = this.thrCine; if (!C) return; this.thrCine = null; C.el?.remove(); this.fx.shake(0.9); this.ui?.flash(); }
+  renderThrone(dt) {
+    const C = this.thrCine, p = C.p, t = C.t, cam = this.camera, ox = -Math.sign(p.pos.x || 1), D = this.domain;
+    const bh = D?.bh || new THREE.Vector3(0, 30, -60), head = p.pos.clone().setY(p.pos.y + 1.35);
+    const shot = t < 1.1 ? 0 : t < 2.15 ? 1 : 2;
+    if (shot === 0) {   // close, low, in front of the owner, pushing in while the sky darkens
+      const k = t / 1.1, sz = p.pos.z > 0 ? -1 : 1, nx = Math.max(0.4, Math.abs(p.pos.x) - 1.1) * Math.sign(p.pos.x || 1);   // 3/4 front, never across the net
+      cam.position.set(nx, p.pos.y + 0.8, p.pos.z + sz * (2.5 - 0.7 * k)); cam.lookAt(head);
+    } else if (shot === 1) {   // from behind the owner looking up as the hole tears open
+      const k = (t - 1.1) / 1.05, to = bh.clone().sub(head).setY(0).normalize();   // (flat: the camera stays above the floor)
+      cam.position.copy(head).addScaledVector(to, -3 + k * 0.6).setY(Math.max(0.5, head.y - 0.55)); cam.lookAt(head.clone().lerp(bh, 0.2 + 0.45 * k));
+    } else {   // wide: the whole court under the black hole
+      const k = (t - 2.15) / (C.dur - 2.15);
+      cam.position.set(-ox * 15 - ox * 3 * k, 5 + 2 * k, 12 - 2 * k); cam.lookAt(new THREE.Vector3(0, 3 + 4 * k, -6));
+    }
+    cam.fov = shot === 1 ? 70 : 55; cam.updateProjectionMatrix();
+    const sk = this.fx.shakeAmt * 0.5; if (sk > 0.01) cam.position.add(new THREE.Vector3((Math.random() - 0.5) * sk, (Math.random() - 0.5) * sk, 0));
+    if (C.shot !== shot) { if (C.shot >= 0) { this.fx.shake(shot === 2 ? 0.8 : 0.4); sfx.boom?.(); } C.shot = shot; if (C.el) C.el.dataset.shot = String(shot); }
+    this.shuttleObj.visible = false; this.blob.visible = false; this.reticle.visible = false; this.shHalo.visible = false;
   }
   throneEnds(p) {
     p.thrT = 0; p.thrOff = THRONE_OFF;
@@ -892,7 +928,8 @@ export class Match {
     let won = null;
     for (const s of [c.L, c.R]) {
       if (s.p.id === w) { won = s; s.D.split(0, 0); this.domain = s.D; s.D.owner = s.p; s.D.age = 3; }
-      else { s.D.shatter(); this.fading = [...(this.fading || []), s.D]; this.burnout(s.p); }
+      else { const W = [c.L, c.R].find((q) => q.p.id === w)?.D;   // lost to Schwarzschild Throne: sucked into the black hole
+        if (W?.hz && s.D.swallow) s.D.swallow(W.bh); else s.D.shatter(); this.fading = [...(this.fading || []), s.D]; this.burnout(s.p); }
     }
     this.fx.shake(1.4); this.ui?.flash(); sfx.boom();
     const lost = won ? (won === c.L ? c.R : c.L).p : null;
@@ -1280,7 +1317,7 @@ export class Match {
     const cd = horizonCd(p.rank), left = Math.max(0, (p.horizonAt || 0) - this.time), W = this.tidal;
     const mine = W && W.team === p.team && this.time < W.until;
     return { cd, left, tidal: (p.rank | 0) >= 1, well: mine ? W.until - this.time : 0, wellMax: mine ? W.until - W.t0 : 1,
-      mass: (p.rank | 0) >= 3 ? p.massN || 0 : -1, massMax: MASS_MAX, off: Math.max(0, p.thrOff || 0),
+      mass: (p.rank | 0) >= 3 ? p.massN || 0 : -1, massMax: MASS_MAX, massNext: (p.ehN || 0) % 2 === 1, gcPct: Math.round((this.gcOf(p) - 1) * 100), off: Math.max(0, p.thrOff || 0),
       throne: (p.rank | 0) >= 4, thr: p.thr || 0, thrT: Math.max(0, p.thrT || 0), thrDur: THRONE_DUR,
       photon: (p.rank | 0) >= 2, phLeft: PHOTON_N - (p.photonN || 0), phWait: Math.max(0, (p.photonAt || 0) - this.time), phGap: PHOTON_GAP };
   }
@@ -1311,7 +1348,9 @@ export class Match {
     return true;
   }
   // Mass stacks the next shot of p carries (0 = no Mass: not Event Horizon R4+)
-  massOf(p) { return (p.rank | 0) >= 3 && !(p.thrOff > 0) && RACKET[p.racketId]?.perk?.id === "horizon" ? Math.min(MASS_MAX, (p.massN || 0) + 1) : 0; }
+  massOf(p) { return (p.rank | 0) >= 3 && !(p.thrOff > 0) && (p.ehN || 0) % 2 === 1 && RACKET[p.racketId]?.perk?.id === "horizon" ? Math.min(MASS_MAX, (p.massN || 0) + 1) : 0; }
+  // Galactic Core (R5): the shot speed multiplier of p's next hit (1 = none: not R5, or a Mass turn)
+  gcOf(p) { return (p.rank | 0) >= 4 && !(p.thrOff > 0) && (p.ehN || 0) % 2 === 0 && RACKET[p.racketId]?.perk?.id === "horizon" ? 1 + Math.min(GC_MAX, GC_STEP * ((p.ehN || 0) + 1)) : 1; }
   // the spot on p's opponents' court farthest from every opponent (Photon Sphere's sling)
   openSpot(p) {
     const foes = this.players.filter((q) => q.team !== p.team && !q.behind), ox = -p.side;
@@ -1556,6 +1595,7 @@ export class Match {
     if (!serving && A.thunder) { speed *= 1.18; sk = "thunder"; delete A.thunder; }
     if (spark) { speed *= 1.3; sk = "spark"; }
     if (!serving && A.photon) speed *= A.photon;   // Photon Sphere sling (set and cleared by photonSave)
+    const gc = serving || p.wall ? 1 : this.gcOf(p); if (gc > 1) speed *= gc;   // Galactic Core (R5, every other hit)
     if (smash && A.meteor) { speed *= 1.25; sk = "meteor"; delete A.meteor; delete p.buffs.meteor; p.refreshD(); }
     if (smash && A.splitter) { speed *= 1.15; sk = "splitter"; delete A.splitter; }
     if (smash && A.verdict) { speed *= 1.2; sk = "verdict"; delete A.verdict; }
@@ -1699,7 +1739,7 @@ export class Match {
     }
     if (flow && !sk) sk = p.buffs.infinity ? "infinity" : p.buffs.asura ? "asura" : "flow";
     return { by: p.id, j, team: p.team, p: from, v: sol.v, s, t: top, dv, kind: smash ? "smash" : drop || grav || feather ? "drop" : c > 0.4 || sk === "thunder" ? "power" : serving ? "serve" : "hit", c, seq: ++this.hitSeq,
-      pf: !serving && closeness < 0.55 ? 1 : 0, sk, ph, bg: bungee && j ? 1 : 0, ms: dv && ms ? ms : 0 };   // sweet-spot contact (it is also the most accurate one: err grows with closeness)
+      pf: !serving && closeness < 0.55 ? 1 : 0, sk, ph, bg: bungee && j ? 1 : 0, ms: dv && ms ? ms : 0, gc: gc > 1 ? Math.round((gc - 1) * 100) : 0 };   // sweet-spot contact (it is also the most accurate one: err grows with closeness)
   }
 
   // the shuttle starts its swerve: a pastel-yellow puff + peach trail (its own colors, not the team's), and the landing marker moves
@@ -1744,8 +1784,9 @@ export class Match {
     this.ab.onHit(h, p);   // awakening abilities: helper returns, decoys, zones, teleports (awabil.js)
     // Mass stacks (R4+): every hit by the holder adds one (every client, so the HUD and the next shot agree)
     if (p && (p.rank | 0) >= 3 && RACKET[p.racketId]?.perk?.id === "horizon") {
-      const was = p.massN || 0; p.massN = Math.min(MASS_MAX, was + 1);
-      if (p === this.local && p.massN !== was && p.massN >= 2) this.ui?.popGlowC?.(`MASS ×${p.massN}`, "#b98cff");
+      const was = p.massN || 0; p.massN = Math.min(MASS_MAX, was + 1); p.ehN = (p.ehN || 0) + 1;
+      if (p === this.local && h.ms >= 2) this.ui?.popGlowC?.(`MASS ×${h.ms}`, "#b98cff");
+      if (p === this.local && h.gc >= 10 && h.gc > (p.gcPop || 0) && h.gc % 10 === 0) { p.gcPop = h.gc; this.ui?.popGlowC?.(`GALACTIC CORE +${h.gc}%`, "#ffe2b0"); }   // once at +10% and +20% per rally
     }
     this.massFx.onHit(h, h.ms || 0, sh.hitId, new THREE.Vector3(...h.p));
     // Schwarzschild Throne bar (R5): black-hole saves, photon catches and plain hits fill it (every client, deterministic)
@@ -1802,6 +1843,7 @@ export class Match {
     const trail = p && !h.sk && this.opts.players?.find((q) => q.id === p.id)?.trail;
     if (trail) this.fx.setTrail(trail, Math.max(this.fx.trailBoost, 0.9));
     if (h.ms) this.fx.setTrail("#7a3cff", 1 + h.ms * 0.2);   // Mass: heavy violet trail (massfx adds the dark smoke)
+    if (h.gc) { this.fx.setTrail("#ffd08a", 1 + h.gc * 0.04); this.massFx.core(new THREE.Vector3(...h.p), h.gc); }   // Galactic Core: white-gold core trail
     if (h.pf) {
       this.fx.emit(at, "#fff3a8", 18, 3, 0.5, 1, 1); this.fx.ring(at, "#fff3a8", 1.6, 0.3, false);
       if (mine) { sfx.perfect(); if (h.kind !== "smash") this.ui?.pop("PERFECT!", "#fff3a8", true); }
@@ -2037,6 +2079,7 @@ export class Match {
     this.blob.scale.setScalar(1 + Math.min(sp.y, 8) * 0.05);
     this.fx.update(dt, sp, sh.flying && !hidden);
     this.massFx.update(dt, sp, sh, hidden);
+    for (const q of this.players) { const u = q.racketObj?.userData; if (u) u.gc = (q.rank | 0) >= 4 && !(q.thrOff > 0) ? Math.min(1, (q.ehN || 0) / 10) : 0; }   // Galactic Core: racket's hole grows
     const sks = this.skShot, me = this.local, fp = this.firstPerson;
     this.vfx.update(dt, this.players.filter((q) => !(fp && q === me)),
       (q) => (q.kind === "remote" ? q.remoteBuffs || [] : Object.keys(q.buffs)),
@@ -2209,7 +2252,7 @@ export class Match {
   dispose() {
     this.massFx?.dispose();
     this.panels?.dispose(); this.panels = null;
-    this.endCine(); this.domain?.close();
+    this.endCine(); this.endThroneCine(); this.domain?.close();
     if (this.clash) { this.clash.el?.remove(); this.clash.L.D.close(); this.clash.R.D.close(); this.clash = null; }
     for (const d of this.fading || []) d.close();
     const inp = this.game.input; inp.setWantLock(false); inp.onLockChange = null;

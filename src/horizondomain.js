@@ -47,11 +47,11 @@ void main(){
     float ring = exp(-pow((r - rsE * 1.04) / (rsE * 0.018 + 0.0005), 2.0));
     float halo = exp(-pow((r - rsE * 1.2) / (rsE * 0.12 + 0.001), 2.0)) * (0.35 + 0.9 * abs(uv.y) / max(r, 1e-3));
     // the accretion disc seen almost edge-on: a hot band through the middle, brighter on the side spinning toward us
-    float ax = abs(uv.x), y = uv.y + uv.x * 0.08, th = rsE * (0.05 + 0.05 * smoothstep(rsE, rsE * 3.4, ax));
-    float bandD = exp(-pow(y / th, 2.0)) * smoothstep(rsE * 3.6, rsE * 1.5, ax);
+    float ax = abs(uv.x), y = uv.y + uv.x * 0.08, th = rsE * (0.05 + 0.07 * smoothstep(rsE, rsE * 5.0, ax));   // long disc: it reaches across both ends' skies
+    float bandD = exp(-pow(y / th, 2.0)) * smoothstep(rsE * 5.4, rsE * 1.5, ax);
     float streak = 0.55 + 0.45 * fbm(vec3(ax / rsE * 3.0 - t * 1.6 * sign(uv.x), y / rsE * 30.0, 1.0));
     float dop = 1.0 + 0.75 * clamp(-uv.x / (ax + rsE), -1.0, 1.0);
-    float k = smoothstep(rsE * 3.5, rsE * 1.1, ax);
+    float k = smoothstep(rsE * 5.0, rsE * 1.1, ax);
     vec3 hot = mix(mix(vec3(0.55, 0.12, 0.85), vec3(1.0, 0.45, 0.15), k), vec3(1.0, 0.95, 0.85), k * k);
     float live = 1.0 - collapse;
     col += hot * bandD * streak * dop * 3.2 * live;
@@ -95,8 +95,9 @@ async function loadGalaxy() {
 export function startHorizonDomain(scene, hide, ownerX) {
   const s = Math.sign(ownerX) || 1, K = Math.max(0.35, fxK());
   const group = new THREE.Group(); scene.add(group);
-  // the hole hangs in the sky behind the owner's half (the opponents look straight at it), the galaxy over the other side
-  const F = new THREE.Vector3(s * 0.86, 0.42, 0.18).normalize();
+  // the hole hangs over the side of the court (owner: both players must see it), its disc runs along the court's length so
+  // each end sees part of it; the galaxy sits over the other side
+  const F = new THREE.Vector3(s * 0.12, 0.42, -1).normalize();
   const U = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), F).normalize(), V = new THREE.Vector3().crossVectors(F, U).normalize();
   const N = new THREE.Vector3(0.3, 0.5, 0.81).normalize();
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({
@@ -112,7 +113,7 @@ export function startHorizonDomain(scene, hide, ownerX) {
     fragmentShader: FLOOR_FS }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.005; floor.renderOrder = -9; group.add(floor);
   // Milky Way overhead, beyond the opponents' side
-  const gal = new THREE.Group(); gal.position.set(-s * 55, 42, -18); gal.scale.setScalar(48); gal.lookAt(0, 6, 0); gal.rotateX(0.95); group.add(gal);
+  const gal = new THREE.Group(); gal.position.set(-s * 30, 40, 55); gal.scale.setScalar(48); gal.lookAt(0, 6, 0); gal.rotateX(0.95); group.add(gal);
   const galMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { op: { value: 0 }, px: { value: 1 } },
     vertexShader: `attribute vec3 color; varying vec3 vC; uniform float px; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(px * 90.0 / -mv.z, 1.0, 4.0); }`,
     fragmentShader: `varying vec3 vC; uniform float op; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(vC * (1.0 - r) * op, 1.0); }` });
@@ -152,7 +153,7 @@ export function startHorizonDomain(scene, hide, ownerX) {
   let t = 0, closing = -1, hidden = false, shatterT = -1;
   const U_ = sky.material.uniforms;
   const api = {
-    done: false, hz: true, theme: "horizon", fog: "#05030c", color: "#8a4dff",
+    done: false, hz: true, theme: "horizon", bh: BH.clone().multiplyScalar(0.9), fog: "#05030c", color: "#8a4dff",
     get ending() { return closing >= 0; },
     split(keep, seam) { for (const m of [sky.material, floor.material]) { m.uniforms.keep.value = keep; m.uniforms.seam.value = seam; } },
     shatter() { if (shatterT < 0) { shatterT = 0; closing = 0.6; } },
@@ -168,7 +169,7 @@ export function startHorizonDomain(scene, hide, ownerX) {
       }
       const r = 0.5 + grow * R;
       sky.scale.setScalar(r); floor.scale.setScalar(Math.min(r, 80)); U_.rad.value = r;
-      U_.t.value = t; U_.collapse.value = col; U_.flash.value = fl; U_.rs.value = 0.3 * (0.6 + 0.4 * THREE.MathUtils.smoothstep(t, 0.4, 2.2));
+      U_.t.value = t; U_.collapse.value = col; U_.flash.value = fl; U_.rs.value = 0.4 * (0.6 + 0.4 * THREE.MathUtils.smoothstep(t, 0.4, 2.2));
       if (shatterT >= 0) { shatterT += dt; U_.op.value = (Math.sin(shatterT * 90) > 0 ? 1 : 0.2) * Math.max(0, 1 - shatterT * 2.5); }
       else U_.op.value = Math.min(1, grow * 1.4);
       floor.material.uniforms.t.value = t; floor.material.uniforms.op.value = grow;

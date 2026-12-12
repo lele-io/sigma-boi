@@ -66,12 +66,20 @@ export class MatchHUD {
   }
   pop(text, color, small) {
     const p = h("div", { class: "pop" + (small ? " small" : ""), style: `color:${color};text-shadow:0 0 18px ${color}` }, text);
-    $(".pops", this.root).append(p); setTimeout(() => p.remove(), 1100);
+    this.addPop(p);
+  }
+  // design tip 8 (owner 2026-12-12): pops stack in one column and fade out TOGETHER (they used to pile on one spot and fade one
+  // by one: "SMASH!" over "TIDAL LOCK!"). Each new pop restarts the group's clock; at most 3 at once (the oldest leaves).
+  addPop(p) {
+    const box = $(".pops", this.root); if (!box) return;
+    box.classList.remove("out"); clearTimeout(this.popT); clearTimeout(this.popT2);
+    box.append(p); while (box.children.length > 3) box.firstChild.remove();
+    this.popT = setTimeout(() => { box.classList.add("out"); this.popT2 = setTimeout(() => { box.replaceChildren(); box.classList.remove("out"); }, 280); }, 1100);
   }
   // pastel yellow -> peach gradient text (Swerve): an inked copy underneath, the gradient copy on top
   popGlow(text, glow) {
     const p = h("div", { class: "pop grad", style: `text-shadow:0 0 18px ${glow}` }, text, h("span", { class: "g" }, text));
-    $(".pops", this.root).append(p); setTimeout(() => p.remove(), 1100);
+    this.addPop(p);
   }
   // a pop in a skill's own color (white core, colored glow)
   // a debuff just landed on you: a big banner with what it does (stays ~2 s, owner: it used to flash by unreadably)
@@ -83,7 +91,7 @@ export class MatchHUD {
   }
   popGlowC(text, color) {
     const p = h("div", { class: "pop skillpop", style: `color:#fff;text-shadow:0 0 14px ${color},0 0 28px ${color}` }, text);
-    $(".pops", this.root).append(p); setTimeout(() => p.remove(), 1100);
+    this.addPop(p);
   }
   // restart a CSS animation class on an element
   replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
@@ -186,7 +194,7 @@ export class MatchHUD {
     mm.hidden = !(I.mass >= 0);
     if (I.mass >= 0) {   // Mass (R4+): stacks this rally, as pips
       mm.firstChild.style.width = (I.mass / I.massMax) * 100 + "%"; mm.classList.toggle("ready", I.mass >= I.massMax);
-      const v = `Mass ${"●".repeat(I.mass)}${"○".repeat(I.massMax - I.mass)}`;
+      const v = I.massNext ? `Mass ${"●".repeat(I.mass)}${"○".repeat(I.massMax - I.mass)}` : I.gcPct > 0 ? `Galactic Core +${I.gcPct}%` : `Mass next hit`;
       if (mm.dataset.t !== v) { mm.dataset.t = v; mm.querySelector("em").textContent = v; }
     }
     const tm2 = this.thM || (this.thM = $(".meter.throne", this.root));

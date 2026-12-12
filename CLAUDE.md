@@ -679,3 +679,12 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   photon +0.25, hit +0.03, applyHit), bind `throne` H, bots open it when full; `{k:"thr"}` / clip event "thr" → `throneGoes`. 10 s rally time
   (`p.thrT`): black hole cd 2 s, Photon unlimited 1 s apart, foes `dilated` + their aims pulled 40% toward the owner; an enemy domain shatters
   (no clash). After: `thrOff` 8 s perks off + `spent` 3 s. Galaxy = `public/models/galaxy.bin` (int16 xyz + rgb, 120k points, CC BY credited).
+- 2026-12-12 batch 2: Mass works on every OTHER holder hit (`p.ehN` parity, `massOf`); R5 Galactic Core on the hits between (`gcOf`: +2%
+  speed per holder hit this rally, max +20%, hit `gc`, gold core VFX `MassFX.core`, racket hole swells via `racketObj.userData.gc`).
+  Throne bar: black hole +0.12, photon +0.1, hit +0.03. Throne black hole hangs over the court's -z side with a long disc (both ends see it),
+  opening cutscene `thrCine` (THRONE_CINE 3.2 s, pauses the game like awakenings, `renderThrone`, `.thrcine` title card), an enemy
+  domain (or a clash loser vs the Throne) is `swallow()`ed into the hole (domain.js). HUD meters v2 (`--mc` accent per meter, end of
+  style.css), pops stack + fade as a group (`ui.addPop`). Design tips done: og tags + public/og.jpg, nowrap buttons, eased fades,
+  slashed-zero codes, own leaderboard row juts out, Event Horizon colour tokens, focus-visible rings, no text < 12 px, 100svh, warm /
+  tinted shadows. Speed: bloom at half resolution, relay + font preconnect, badge polls after the title (requestIdleCallback).
+  The Wall rally pace (bot test, 2026-12-12): ~0.34 s of play per shot (both sides counted), ~0.37 s with hitstop.

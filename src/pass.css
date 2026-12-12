@@ -105,7 +105,7 @@
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
 .pp-mxp { display: grid; place-items: center; height: 52px; background: rgba(255, 207, 92, .12); border: 1px solid rgba(255, 207, 92, .3); }
 .pp-mxp b { font: 20px/1 'RR Display'; color: var(--pg); }
-.pp-mxp small { font-size: 10px; font-weight: 800; color: var(--text2); }
+.pp-mxp small { font-size: 12px; font-weight: 800; color: var(--text2); }
 .pp-mtext { display: grid; gap: 8px; font-weight: 800; }
 .pp-mbar { height: 5px; background: rgba(255, 255, 255, .08); }
 .pp-mbar i { display: block; height: 100%; background: var(--pg); }
@@ -153,7 +153,7 @@
 .pp-evfin { display: grid; justify-items: center; gap: 6px; padding: 12px 18px; min-width: 190px; border: 1px solid var(--pline); background: rgba(0, 0, 0, .25); text-align: center; }
 .pp-evfin.ready { border-color: var(--ev); box-shadow: 0 0 20px color-mix(in srgb, var(--ev) 40%, transparent); }
 .pp-evfin.got { opacity: .6; }
-.pp-evfl { font: 800 11px 'RR Body'; letter-spacing: .12em; text-transform: uppercase; color: var(--text2); }
+.pp-evfl { font: 800 12px 'RR Body'; letter-spacing: .12em; text-transform: uppercase; color: var(--text2); }
 .pp-evfn { font: 15px 'RR Display'; color: var(--chalk); }
 .pp-evsteps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (max-width: 860px) { .pp-evsteps, .pp-evhead { grid-template-columns: 1fr; } }
@@ -175,7 +175,7 @@
 .cyber .pp-gname { color: #ff2d6e; }
 .cyber .pp-halo { background: radial-gradient(circle, rgba(0, 240, 255, .22), transparent 62%); border-color: rgba(0, 240, 255, .3); }
 .pp-buytier { display: grid; gap: 1px; padding: 6px 12px; font-size: 14px; white-space: nowrap; }
-.pp-buytier small { font: 700 11px 'RR Body'; opacity: .7; }
+.pp-buytier small { font: 700 12px 'RR Body'; opacity: .7; }
 .pp-buytier:disabled { opacity: .45; }
 .pp-pins { display: flex; flex-direction: column; gap: 8px; margin-top: 34px; flex: none; }
 .pp-pins .pp-pin { margin-top: 0; height: auto; min-height: 112px; padding: 8px 0; }
