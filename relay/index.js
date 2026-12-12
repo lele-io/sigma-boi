@@ -138,8 +138,8 @@ export class Poll extends DurableObject {
         await st.put("i:" + id, { id, text, name: String(body.name || "").slice(0, 20), by: voter, at: Date.now(), up: 0, down: 0 });
         return json({ counts: await counts(), ideas: await ideas() });
       }
-      // ranking form (owner 2026-12-11, "PLEASE VOTE! URGENT (kinda)"): {rank: {order: [9 option ids, favorite first], other,
-      // between: [a, b] (where the typed idea would rank, 1-9), q}}. One per voter (sending again replaces it). Only the dev reads it.
+      // ranking form (owner 2026-12-11, "PLEASE VOTE! URGENT (kinda)"): {rank: {order: [top 5 option ids (was all 9 before 2026-12-12), favorite first], other,
+      // between: [a, b] (where the typed idea would rank, 1-5; was 1-9), q}}. One per voter (sending again replaces it). Only the dev reads it.
       if (body.rank && typeof body.rank === "object") {
         const R = body.rank, order = Array.isArray(R.order) ? R.order.map(String).filter((x) => OPT_RE.test(x)).slice(0, 12) : [];
         const other = String(R.other || "").replace(/\s+/g, " ").trim().slice(0, 400), q = String(R.q || "").replace(/\s+/g, " ").trim().slice(0, 400);

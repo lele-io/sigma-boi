@@ -95,7 +95,7 @@ function ideasCard(P) {
 // racket ranking vote instead (RANK_POLL)
 export const pollCards = () => h("div", { class: "polls" }, voteCard());
 
-// "PLEASE VOTE! URGENT (kinda)": players rank the ultra-rare racket ideas 1-9 by dragging names into numbered boxes, then answer
+// "PLEASE VOTE! URGENT (kinda)": players rank their top 5 of the ultra-rare racket ideas (owner 2026-12-12: was 1-9) by dragging names into numbered boxes, then answer
 // "Any other ideas?" (+ where it would rank) and "Any questions?" ("no" counts). One form per voter id, sent to the relay
 // (POST /poll/racket-vote {rank}); only dev.html reads it (Social → Poll → Racket vote).
 export const RANK_POLL = {
@@ -113,6 +113,7 @@ export const RANK_POLL = {
     ["cupidium", "Cupidium / Heartstring's Pledge / Cupid's Arrow"],
   ],
 };
+const RANKS = 5;   // boxes to fill (top 5); the other ideas stay unranked
 const isNo = (t) => /^\s*no\.?\s*$/i.test(t || "");
 // owner 2026-12-12: just the gold "PLEASE VOTE!" line + "Submit a response"; once sent the card collapses for good (no re-opening)
 function voteCard() {
@@ -131,8 +132,8 @@ function voteCard() {
 export function openRankVote(onDone) {
   const key = "rallyriot.poll." + RANK_POLL.id;
   let saved = null; try { saved = JSON.parse(store.get(key) || "null"); } catch (e) {}
-  const slots = Array(9).fill(null);   // option id per box (index 0 = rank 1)
-  if (saved?.order?.length === 9) saved.order.forEach((id, i) => (slots[i] = id));
+  const slots = Array(RANKS).fill(null);   // option id per box (index 0 = rank 1)
+  if (saved?.order?.length) saved.order.slice(0, RANKS).forEach((id, i) => (slots[i] = id));
   const fav = { ...(saved?.names || {}) };   // option id -> index (0-2) of the favorite of its 3 names (dropdown beside it in its box)
   const label = Object.fromEntries(RANK_POLL.opts);
   let picked = null, busy = false, note = "";
@@ -140,7 +141,7 @@ export function openRankVote(onDone) {
   const other = h("textarea", { class: "rv-text", rows: 2, maxlength: 400, placeholder: "Type your idea, or \"no\"" });
   const q = h("textarea", { class: "rv-text", rows: 2, maxlength: 400, placeholder: "Type your question, or \"no\"" });
   const selA = h("select", { class: "rv-sel" }), selB = h("select", { class: "rv-sel" });
-  for (const s of [selA, selB]) { s.append(h("option", { value: "" }, "_")); for (let i = 1; i <= 9; i++) s.append(h("option", { value: String(i) }, String(i))); }
+  for (const s of [selA, selB]) { s.append(h("option", { value: "" }, "_")); for (let i = 1; i <= RANKS; i++) s.append(h("option", { value: String(i) }, String(i))); }
   if (saved) { other.value = saved.other || ""; q.value = saved.q || ""; selA.value = String(saved.between?.[0] || ""); selB.value = String(saved.between?.[1] || ""); }
   for (const t of [other, q]) t.addEventListener("keydown", (e) => e.stopPropagation());
   const pool = h("div", { class: "rv-pool" }), grid = h("div", { class: "rv-slots" });
@@ -152,7 +153,7 @@ export function openRankVote(onDone) {
   const check = () => {
     between.classList.toggle("off", isNo(other.value));
     submit.disabled = busy || !complete();
-    foot.textContent = note || (complete() ? "All done: hit Submit." : !slots.every(Boolean) ? `Place all 9 (${slots.filter(Boolean).length}/9)` : !slots.every((id) => fav[id] >= 0) ? "Pick your favorite name for each racket (dropdowns)." : "Fill in both questions (type or pick \"no\").");
+    foot.textContent = note || (complete() ? "All done: hit Submit." : !slots.every(Boolean) ? `Place your top ${RANKS} (${slots.filter(Boolean).length}/${RANKS})` : !slots.every((id) => fav[id] >= 0) ? "Pick your favorite name for each racket (dropdowns)." : "Fill in both questions (type or pick \"no\").");
   };
   const chip = (id, from) => {
     const c = h("div", { class: "rv-chip" + (picked === id ? " on" : ""), "data-id": id, title: label[id] }, label[id]);
@@ -206,7 +207,7 @@ export function openRankVote(onDone) {
     pool.append(...left.map((id) => chip(id, "pool")));
     if (!left.length) pool.append(h("div", { class: "rv-empty" }, "All placed! Drag one back here to take it out."));
     slots.forEach((id, i) => grid.append(h("div", { class: "rv-slot" + (id ? " full" : "") + (i < 3 ? " top" + (i + 1) : ""), onclick: () => { if (picked) place(picked, i); } },
-      h("b", { class: "rv-n" }, String(i + 1)), id ? chip(id, "slot") : h("span", { class: "rv-hint" }, i === 0 ? "favorite" : i === 8 ? "least favorite" : picked ? "tap to place" : "drop here"),
+      h("b", { class: "rv-n" }, String(i + 1)), id ? chip(id, "slot") : h("span", { class: "rv-hint" }, i === 0 ? "favorite" : i === RANKS - 1 ? "5th favorite" : picked ? "tap to place" : "drop here"),
       id ? favSel(id) : null)));
     check();
   }
@@ -231,8 +232,8 @@ export function openRankVote(onDone) {
     h("div", { class: "rv-tag" }, RANK_POLL.tag),
     h("div", { class: "rv-q" }, RANK_POLL.q),
     h("div", { class: "rv-cols" },
-      h("div", { class: "rv-col" }, h("div", { class: "rv-lbl" }, "Racket ideas (drag into a box)"), pool),
-      h("div", { class: "rv-col" }, h("div", { class: "rv-lbl" }, "Your ranking (1 = favorite) + your favorite name for each"), grid)),
+      h("div", { class: "rv-col" }, h("div", { class: "rv-lbl" }, "Racket ideas (drag your top 5 into the boxes)"), pool),
+      h("div", { class: "rv-col" }, h("div", { class: "rv-lbl" }, "Your top 5 (1 = favorite) + your favorite name for each"), grid)),
     h("div", { class: "rv-field" }, h("div", { class: "rv-lbl" }, "Any other ideas?"), h("div", { class: "rv-row" }, other, noBtn(other)), between),
     h("div", { class: "rv-field" }, h("div", { class: "rv-lbl" }, "Any questions?"), h("div", { class: "rv-row" }, q, noBtn(q))),
     h("div", { class: "rv-end" }, foot, submit));
