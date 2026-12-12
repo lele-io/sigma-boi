@@ -1,6 +1,6 @@
 // Public chat + username registry for Rally Riot. Ported from cupidium-relay's Topic DO (same message protocol).
 //   GET /chat?k=<secret>&n=<name>&d=<doing>  WebSocket for the public chat (everyone online, DMs). Hibernates when quiet.
-//        Client -> relay: {k:"say",x,mid,re?:{mid,n,x}} (re = reply quote), {k:"del",mid} (delete your own),
+//        Client -> relay: {k:"say",x,mid,re?:{mid,n,x},c?:"#rrggbb"} (re = reply quote, c = name color), {k:"del",mid} (delete your own),
 //        {k:"devdel",p,sig} (developer deletes any: p = {act:"chatDel",mid,i,ts}), {k:"dm",to,x,mid}, {k:"st",d}
 //        Relay -> client: hi {me,on,h,dm}, on, off, st, say, del, dm, dmok, slow, bye (replaced by a newer tab)
 //   GET /names?n=<name> -> {taken, i}; POST /names {i, n} -> {ok} | {ok:false, taken:true}  (one device per username)
@@ -135,6 +135,7 @@ export class Chat extends DurableObject {
     a.tk.push(now); ws.serializeAttachment(a);
     const x = chatMask(chatClean(m.x, 200)); if (!x) return;
     const out = { i: a.i, n: a.n, x, t: now, mid: chatClean(m.mid, 12) || crypto.randomUUID().slice(0, 8) };
+    if (typeof m.c === "string" && /^#[0-9a-fA-F]{6}$/.test(m.c)) out.c = m.c.toLowerCase();   // the sender's chosen name color (owner 2026-12-12)
     if (m.k === "say") {
       // a reply carries a short quote of the message it answers
       if (m.re && typeof m.re === "object") { const rm = chatClean(m.re.mid, 12), rn = chatClean(m.re.n, 16), rx = chatMask(chatClean(m.re.x, 60)); if (rm) out.re = { mid: rm, n: rn, x: rx }; }

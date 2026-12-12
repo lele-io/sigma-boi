@@ -29,6 +29,9 @@
 .chhd small { font-size: 11px; color: var(--muted); }
 .chname { border: 0; background: none; padding: 0; color: var(--sun); font: 800 14px 'RR Body'; cursor: pointer; }
 .chname.me { color: var(--teal); cursor: default; }
+.chcol { margin-left: auto; margin-right: 8px; display: flex; align-items: center; gap: 6px; cursor: pointer; font: 700 12px 'RR Body'; color: var(--teal); }
+.chcol input { width: 22px; height: 22px; padding: 0; border: 2px solid rgba(255,255,255,.35); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+.chcol input::-webkit-color-swatch-wrapper { padding: 0; } .chcol input::-webkit-color-swatch { border: 0; border-radius: 50%; }
 .chname:hover { text-decoration: underline; }
 .chtx { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .chact { position: absolute; top: 2px; right: 4px; display: none; align-items: center; gap: 4px; background: var(--raised); border-radius: 6px; padding: 1px 4px; }

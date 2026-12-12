@@ -5,7 +5,7 @@
 // player has done something in the last 15 minutes; hidden for 2 minutes = disconnect. Status updates at most once a minute.
 // Usernames are unique: the relay's /names registry gives each name to one device (profile.id).
 import { h } from "./ui.js";
-import { profile, update } from "./save.js";
+import { profile, update, acctGet, acctSet } from "./save.js";
 import { RELAY_URL } from "./net.js";
 import { sfx } from "./sfx.js";
 import { hasAccount, accountGate, renameAccount, reclaimName, acct } from "./account.js";
@@ -14,11 +14,16 @@ import { devJwk, devSign } from "./devkey.js";
 import { gateQuery, gateToken } from "./ban.js";
 import "./chat.css";
 
-const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
-};
+// chat key (= your chat identity), DMs and mutes follow the ACCOUNT (synced profile), not the device (owner 2026-12-12)
+const store = { get: (k, d) => acctGet(k, d), set: (k, v) => acctSet(k, v) };
 const IDLE = 15 * 60e3, HIDE = 2 * 60e3;
+// name color (owner 2026-12-12): picked in the chat header, saved in profile.settings.chatColor (follows the account), sent with
+// every message (`c`) so everyone sees it; messages without one keep the default colors
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
+const myColor = () => (COLOR_RE.test(profile().settings?.chatColor || "") ? profile().settings.chatColor : "");
+const nameStyle = (m) => (m.c && COLOR_RE.test(m.c) ? `color:${m.c}` : null);
+// yours = sent by this chat identity, or by your account name from another device (older messages had per-device ids)
+const isMe = (m) => m.i === CH.me || (!!profile().name && m.n === profile().name);
 const CH = {
   ws: null, me: null, on: {}, log: [], dm: store.get("rallyriot.chat.dm", {}), mute: store.get("rallyriot.chat.mute", {}),
   view: "pub", peer: null, open: false, unread: 0, reply: null, lastAct: Date.now(), hiddenAt: 0, tries: 0, fails: 0,
@@ -196,11 +201,11 @@ const openDm = (id, n) => { if (!id || id === CH.me) return; thread(id, n); CH.p
 // one public message: optional reply quote (click to jump to the original), name, text, time, reply / delete buttons.
 // cont = same sender as the message above within 7 minutes: no name line (like Discord); its time shows on hover
 function line(m, cont) {
-  const mine = m.i === CH.me, dev = !!devJwk();
+  const mine = isMe(m), dev = !!devJwk();
   const acts = h("span", { class: "chact" }, cont ? h("small", {}, timeOf(m.t)) : null,
     h("button", { title: "Reply", onclick: () => { CH.reply = { mid: m.mid, n: m.n, x: m.x.slice(0, 60) }; render(); drawer.querySelector(".chin")?.focus(); } }, "↩"),
-    mine ? h("button", { title: "Delete", onclick: () => { if (confirm("Delete this message for everyone?") && !sendRaw({ k: "del", mid: m.mid })) toastFn("Chat isn't connected yet"); } }, "🗑")
-      : dev ? h("button", { class: "chdev", title: "Developer: delete for everyone", onclick: async () => {
+    m.i === CH.me ? h("button", { title: "Delete", onclick: () => { if (confirm("Delete this message for everyone?") && !sendRaw({ k: "del", mid: m.mid })) toastFn("Chat isn't connected yet"); } }, "🗑")
+      : dev && !mine ? h("button", { class: "chdev", title: "Developer: delete for everyone", onclick: async () => {
         if (!confirm(`Developer delete: remove ${m.n}'s message for everyone?`)) return;
         let sg; try { sg = await devSign({ act: "chatDel", mid: m.mid, i: m.i, ts: Date.now() }); } catch (e) { return toastFn("Dev key missing on this device"); }
         if (!sendRaw({ k: "devdel", p: sg.p, sig: sg.sig })) toastFn("Chat isn't connected yet");
@@ -208,7 +213,7 @@ function line(m, cont) {
   return h("div", { class: "chline" + (cont ? " cont" : ""), id: "chm-" + m.mid },
     m.re ? h("div", { class: "chre", onclick: () => { const el = document.getElementById("chm-" + m.re.mid); if (!el) return toastFn("That message is too old to show"); el.scrollIntoView({ block: "center" }); el.classList.remove("chflash"); void el.offsetWidth; el.classList.add("chflash"); } },
       "↪ ", h("b", {}, m.re.n), " ", m.re.x) : null,
-    cont ? null : h("div", { class: "chhd" }, h("button", { class: "chname" + (mine ? " me" : ""), title: mine ? "" : "Message " + m.n, onclick: () => openDm(m.i, m.n) }, m.n), h("small", {}, timeOf(m.t))),
+    cont ? null : h("div", { class: "chhd" }, h("button", { class: "chname" + (mine ? " me" : ""), style: nameStyle(m), title: mine ? "" : "Message " + m.n, onclick: () => { if (!mine) openDm(m.i, m.n); } }, m.n), h("small", {}, timeOf(m.t))),
     h("div", { class: "chtx" }, m.x), acts);
 }
 
@@ -216,12 +221,15 @@ function render() {
   if (!drawer || drawer.hidden) return;
   const tab = (v, label, n) => h("button", { class: CH.view === v || (v === "dms" && CH.view === "dm") ? "on" : "", onclick: () => { CH.view = v; sfx.ui(); render(); badge(); } }, label, n ? h("em", {}, String(n)) : null);
   const close = h("button", { class: "x", onclick: () => { sfx.ui(); toggle(false); } }, "✕");
-  const head = [h("div", { class: "chhead" }, h("b", {}, "Chat"), close),
+  const colIn = h("input", { type: "color", value: myColor() || "#3fd0c9", title: "Your name color (everyone sees it)",
+    onchange: (e) => { const c = e.target.value; if (COLOR_RE.test(c)) { update((q) => { (q.settings ||= {}).chatColor = c; }); sfx.ui(); render(); } } });
+  const colPick = h("label", { class: "chcol", title: "Your name color (everyone sees it on your new messages)" }, colIn, h("span", { style: myColor() ? `color:${myColor()}` : null }, "Name color"));
+  const head = [h("div", { class: "chhead" }, h("b", {}, "Chat"), colPick, close),
     h("div", { class: "tabs chtabs" }, tab("pub", "Public", CH.view !== "pub" && CH.unread), tab("who", "Online" + (CH.state === "on" ? " " + onlineN() : "")), tab("dms", "DMs", dmUnread()))];
   const hint = (t, ...more) => h("p", { class: "muted chhint" }, t, ...more);
   drawer.innerHTML = "";
   if (!named()) { put(drawer, ...head, hint("Pick a username to chat."), h("button", { class: "btn hot", onclick: () => { toggle(false); nameGate(); } }, "Pick a username")); return; }
-  if (CH.state === "replaced") { put(drawer, ...head, hint("Chat is open in another tab. Use it there, or reconnect here."), h("button", { class: "btn hot", onclick: () => { CH.replaced = false; CH.fails = 0; CH.tries = 0; CH.state = "off"; chatConnect(); } }, "Use chat here")); return; }
+  if (CH.state === "replaced") { put(drawer, ...head, hint("Chat is open in another tab or on another device. Use it there, or reconnect here."), h("button", { class: "btn hot", onclick: () => { CH.replaced = false; CH.fails = 0; CH.tries = 0; CH.state = "off"; chatConnect(); } }, "Use chat here")); return; }
   const wait = CH.state === "on" ? null : CH.fails >= 3 && !CH.ws
     ? hint("Chat can't connect right now. ", h("a", { href: "#", onclick: (e) => { e.preventDefault(); CH.fails = 0; CH.tries = 0; chatConnect(); } }, "Try again"))
     : hint("Connecting…");
@@ -245,7 +253,7 @@ function render() {
     inp.value = draft;
     const say = () => {
       const x = inp.value.trim().slice(0, 200); if (!x) return;
-      const o = { k: "say", x, mid: Math.random().toString(36).slice(2, 10) }; if (CH.reply) o.re = CH.reply;
+      const o = { k: "say", x, mid: Math.random().toString(36).slice(2, 10) }; if (CH.reply) o.re = CH.reply; if (myColor()) o.c = myColor();
       if (!sendRaw(o)) return toastFn("Chat isn't connected yet");
       inp.value = ""; drawer.dataset.draft = ""; if (CH.reply) { CH.reply = null; render(); }
     };
@@ -347,7 +355,7 @@ export function chatVisible(on) { if (btn) btn.hidden = !on; if (!on && CH.open)
 let hud = null, hudLog = null, hudIn = null, hudFade = null, onTypingFn = () => {};
 const HUD_LINES = 8;
 function hudLine(m) {
-  return h("div", { class: "chg-line" + (m.sys ? " sys" : "") }, m.sys ? null : h("b", { class: m.i === CH.me ? "me" : "" }, m.n + ":"), " ", m.x);
+  return h("div", { class: "chg-line" + (m.sys ? " sys" : "") }, m.sys ? null : h("b", { class: isMe(m) ? "me" : "", style: nameStyle(m) }, m.n + ":"), " ", m.x);
 }
 function hudRender() {
   if (!hud) return;
@@ -386,7 +394,7 @@ export function chatInGame(on, opts = {}) {
   hudIn = h("input", { class: "chg-in", maxlength: 200, placeholder: "Type here to chat (Enter to send, Esc to cancel)", autocomplete: "off", spellcheck: "false" });
   const send = () => {
     const x = hudIn.value.trim().slice(0, 200);
-    if (x && !sendRaw({ k: "say", x, mid: Math.random().toString(36).slice(2, 10) })) toastFn("Chat isn't connected yet");
+    if (x && !sendRaw({ k: "say", x, mid: Math.random().toString(36).slice(2, 10), ...(myColor() ? { c: myColor() } : {}) })) toastFn("Chat isn't connected yet");
     hudType(false);
   };
   hudIn.addEventListener("keydown", (e) => {

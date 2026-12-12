@@ -3,6 +3,7 @@
 // after signing in. Close with the button, the X, Esc or a click outside the card.
 import { h } from "./ui.js";
 import { sfx } from "./sfx.js";
+import { acctGet, acctSet } from "./save.js";
 import { SINGULAR_ODDS } from "./rackets.js";
 import "./news.css";
 
@@ -18,11 +19,11 @@ const NEWS = {
     "Perk: once every 10 s, a shot about to land in your court falls into a black hole and gets fired straight back.",
   ],
 };
-const seen = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } };
+const seen = () => { const v = acctGet(KEY, []); return Array.isArray(v) ? v : []; };   // follows the account
 
 export function showNews(onSummon) {
   if (seen().includes(NEWS.id) || document.querySelector(".newspop")) return;
-  const close = () => { try { localStorage.setItem(KEY, JSON.stringify([...seen(), NEWS.id])); } catch (e) {} el.remove(); removeEventListener("keydown", esc, true); };
+  const close = () => { acctSet(KEY, [...seen(), NEWS.id]); el.remove(); removeEventListener("keydown", esc, true); };
   const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
   const el = h("div", { class: "newspop", onclick: (e) => { if (e.target === el) close(); } },
     h("div", { class: "newscard", style: `--img:url("${import.meta.env.BASE_URL + NEWS.img}")` },

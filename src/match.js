@@ -28,6 +28,7 @@ import { Hollows } from "./hollow.js";
 import { EndlessAdapter } from "./endless.js";
 import { AwAbil, LN } from "./awabil.js";
 import { upd } from "./flags.js";
+import { MassFX } from "./massfx.js";
 const BOSS_AWK = 0.65;
 const G0 = PHYS.g;   // normal shuttle gravity (Fly Me to the Moon lowers it for one match)   // owner: 1 was too often (2 by 2-4), 0.4 too rare; aim ~3-4 awakenings a game
 const SWERVE_COLOR = "#fff0a8", SWERVE_TRAIL = "#ffc09a";   // pastel yellow puff, peach trail (text: yellow->peach gradient)
@@ -80,6 +81,11 @@ export const tidalTime = (rank) => TIDAL_TS[Math.max(0, Math.min(TIDAL_TS.length
 // orbit around them (PHOTON_ORBIT s, the shuttle holds and circles) and slung back PHOTON_SPEED× faster at the most open spot of their
 // court. PHOTON_N per rally (point), at least PHOTON_GAP s apart. Host / offline decides (photonSave); the hit carries `ps` (the orbit) so
 // every client draws the same circle.
+// Mass (Event Horizon R4+, owner 2026-12-12): every hit the holder makes in a rally adds a stack (max MASS_MAX, reset each point).
+// A normal shot carrying n stacks gets n × MASS_DV m/s² of extra pull once past the net (the smash-dive mechanic, `dv`, so it stays
+// deterministic online) and is re-solved with it, so it still lands where it was aimed, just plunging steeper and faster. Smashes
+// / serves / special shots keep their own flight. Visuals: massfx.js (hit `ms` = stacks).
+const MASS_DV = 1.8, MASS_MAX = 5;
 const PHOTON_R = 1.7, PHOTON_ORBIT = 0.4, PHOTON_SPEED = 1.3, PHOTON_N = 2, PHOTON_GAP = 3;
 const KUMA_CD = 2.5;      // Kumacy (Perona's awakening) swats at most one shot per this many seconds     // Perona's Mini Hollows (ghostSave): one save per this many seconds
 const TITAN_POWER = 0.3;  // wall titans' returns (titanSave): soft swats
@@ -176,6 +182,7 @@ export class Match {
     for (const o of [this.landRing, this.landFill]) { o.rotation.x = -Math.PI / 2; o.renderOrder = 6; this.landMark.add(o); }
     this.landMark.position.y = 0.075; this.landMark.visible = false; s.add(this.landMark);
     this.fx = new FX(s);
+    this.massFx = new MassFX(s);
     this.phShadow = upd("oth"); this.vfx = new SkillVFX(s, this.fx); this.hollows = new Hollows(this); this.ab = new AwAbil(this); if (this.opts.endless) this.endless = new EndlessAdapter(this);
 
     this.players = this.opts.players.map((pd, i) => new Player(this, { ...pd, slot: i }));
@@ -282,6 +289,7 @@ export class Match {
       else p.place(h[0], h[1]);
       p.locked = false;
       p.photonN = 0; p.photonAt = 0;   // Photon Sphere: uses per rally
+      p.massN = 0;                     // Mass: stacks per rally
     }
     const sh = this.shuttle;
     sh.flying = false; sh.lastTeam = null; sh.lastHitter = null; sh.netted = false; sh.s = 0; sh.t = 0; sh.dv = 0;
@@ -1231,6 +1239,7 @@ export class Match {
     const cd = horizonCd(p.rank), left = Math.max(0, (p.horizonAt || 0) - this.time), W = this.tidal;
     const mine = W && W.team === p.team && this.time < W.until;
     return { cd, left, tidal: (p.rank | 0) >= 1, well: mine ? W.until - this.time : 0, wellMax: mine ? W.until - W.t0 : 1,
+      mass: (p.rank | 0) >= 3 ? p.massN || 0 : -1, massMax: MASS_MAX,
       photon: (p.rank | 0) >= 2, phLeft: PHOTON_N - (p.photonN || 0), phWait: Math.max(0, (p.photonAt || 0) - this.time), phGap: PHOTON_GAP };
   }
   // Photon Sphere (R3+): catch an opponent's smash passing close by, half-orbit it around you, sling it back faster at the open court
@@ -1259,6 +1268,8 @@ export class Match {
     this.net?.send({ k: "hit", ...hit, rt: Math.round(this.net.rtt * 1000) / 1000 });
     return true;
   }
+  // Mass stacks the next shot of p carries (0 = no Mass: not Event Horizon R4+)
+  massOf(p) { return (p.rank | 0) >= 3 && RACKET[p.racketId]?.perk?.id === "horizon" ? Math.min(MASS_MAX, (p.massN || 0) + 1) : 0; }
   // the spot on p's opponents' court farthest from every opponent (Photon Sphere's sling)
   openSpot(p) {
     const foes = this.players.filter((q) => q.team !== p.team && !q.behind), ox = -p.side;
@@ -1615,7 +1626,10 @@ export class Match {
         }
       }
     }
-    const dv = smash ? SMASH_DIVE : grav ? 45 : 0;
+    let dv = smash ? SMASH_DIVE : grav ? 45 : 0;
+    // Mass (R4+): re-solve the shot with the extra pull past the net, keep it only if it still lands on target
+    const ms = !smash && !serving && !grav && !feather && !netLob && !p.wall ? this.massOf(p) : 0;
+    if (ms) { const alt = solveShot(from, [tx, tz], speed, spin, top, { clear: 0.3, preferHigh, dive: ms * MASS_DV }); if (alt.err < 0.6) { sol = alt; dv = ms * MASS_DV; } }
     const s = spin * Math.sqrt(sol.speedFrac || 1);
     // swerve (code: juke, by racket rarity): sometimes the shot swerves (bending from the moment it's hit) AWAY from the receiver, always inside the court.
     // A roll that can't be used (no room on the open side, swerve won't fit) carries over to the next shot, so the
@@ -1640,7 +1654,7 @@ export class Match {
     }
     if (flow && !sk) sk = p.buffs.infinity ? "infinity" : p.buffs.asura ? "asura" : "flow";
     return { by: p.id, j, team: p.team, p: from, v: sol.v, s, t: top, dv, kind: smash ? "smash" : drop || grav || feather ? "drop" : c > 0.4 || sk === "thunder" ? "power" : serving ? "serve" : "hit", c, seq: ++this.hitSeq,
-      pf: !serving && closeness < 0.55 ? 1 : 0, sk, ph, bg: bungee && j ? 1 : 0 };   // sweet-spot contact (it is also the most accurate one: err grows with closeness)
+      pf: !serving && closeness < 0.55 ? 1 : 0, sk, ph, bg: bungee && j ? 1 : 0, ms: dv && ms ? ms : 0 };   // sweet-spot contact (it is also the most accurate one: err grows with closeness)
   }
 
   // the shuttle starts its swerve: a pastel-yellow puff + peach trail (its own colors, not the team's), and the landing marker moves
@@ -1683,6 +1697,12 @@ export class Match {
       this.rec?.event("tw", p.id, Math.round(this.landing.x * 100) / 100, Math.round(this.landing.z * 100) / 100, Math.round(this.landing.t * 100) / 100);   // clips draw the well
     }
     this.ab.onHit(h, p);   // awakening abilities: helper returns, decoys, zones, teleports (awabil.js)
+    // Mass stacks (R4+): every hit by the holder adds one (every client, so the HUD and the next shot agree)
+    if (p && (p.rank | 0) >= 3 && RACKET[p.racketId]?.perk?.id === "horizon") {
+      const was = p.massN || 0; p.massN = Math.min(MASS_MAX, was + 1);
+      if (p === this.local && p.massN !== was && p.massN >= 2) this.ui?.popGlowC?.(`MASS ×${p.massN}`, "#b98cff");
+    }
+    this.massFx.onHit(h, h.ms || 0, sh.hitId, new THREE.Vector3(...h.p));
     sh.orb = null;
     if (h.ps && p) {   // Photon Sphere: hold + circle first (stepShuttle → photonOrbit), then the slung flight
       sh.orb = { ...h.ps, end: [...h.p], id: sh.hitId }; sh.hold = PHOTON_ORBIT; sh.p = [h.ps.c[0] + h.ps.r * Math.cos(h.ps.a0), h.ps.y0, h.ps.c[1] + h.ps.r * Math.sin(h.ps.a0)];
@@ -1731,6 +1751,7 @@ export class Match {
     // Rally Pass shuttle trail cosmetic (cosmetics.js): the hitter's own trail color, unless a technique colors the shot
     const trail = p && !h.sk && this.opts.players?.find((q) => q.id === p.id)?.trail;
     if (trail) this.fx.setTrail(trail, Math.max(this.fx.trailBoost, 0.9));
+    if (h.ms) this.fx.setTrail("#7a3cff", 1 + h.ms * 0.2);   // Mass: heavy violet trail (massfx adds the dark smoke)
     if (h.pf) {
       this.fx.emit(at, "#fff3a8", 18, 3, 0.5, 1, 1); this.fx.ring(at, "#fff3a8", 1.6, 0.3, false);
       if (mine) { sfx.perfect(); if (h.kind !== "smash") this.ui?.pop("PERFECT!", "#fff3a8", true); }
@@ -1962,6 +1983,7 @@ export class Match {
     this.blob.visible = (sh.flying || this.state === "serve") && (!hidden || this.phShadow) && !this.opts.noMarker;
     this.blob.scale.setScalar(1 + Math.min(sp.y, 8) * 0.05);
     this.fx.update(dt, sp, sh.flying && !hidden);
+    this.massFx.update(dt, sp, sh, hidden);
     const sks = this.skShot, me = this.local, fp = this.firstPerson;
     this.vfx.update(dt, this.players.filter((q) => !(fp && q === me)),
       (q) => (q.kind === "remote" ? q.remoteBuffs || [] : Object.keys(q.buffs)),
@@ -2132,6 +2154,7 @@ export class Match {
   resize(w, h) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
   dispose() {
+    this.massFx?.dispose();
     this.panels?.dispose(); this.panels = null;
     this.endCine(); this.domain?.close();
     if (this.clash) { this.clash.el?.remove(); this.clash.L.D.close(); this.clash.R.D.close(); this.clash = null; }

@@ -1221,6 +1221,9 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 .meter.tidal i { background: linear-gradient(90deg, #6a2fd0, #ffb36b); opacity: .75; }
 .meter.tidal.on { border-color: #ffb36b; box-shadow: 0 0 12px #c77dff; }
 .meter.horizon em, .meter.tidal em, .meter.photon em { font-style: normal; }
+.meter.mass em { font-style: normal; letter-spacing: 1px; }
+.meter.mass i { background: linear-gradient(90deg, #1a0d2e, #8a4dff 70%, #ffb066); opacity: .8; }
+.meter.mass.ready { border-color: #ffb066; box-shadow: 0 0 0 1px #8a4dff, 0 0 16px #8a4dff; }
 .meter.photon i { background: linear-gradient(90deg, #7a5cff, #ffe9a0); opacity: .6; }
 .meter.photon.ready { border-color: #ffe9a0; box-shadow: 0 0 0 1px #ffe9a0, 0 0 14px #c77dff; }
 .meter.photon.ready i { opacity: 1; }

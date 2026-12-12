@@ -39,7 +39,8 @@ export class MatchHUD {
         h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken)))),
         h("div", { class: "meter horizon", hidden: true }, h("i"), h("span", {}, h("em", {}, "Black hole"))),
         h("div", { class: "meter tidal", hidden: true }, h("i"), h("span", {}, h("em", {}, "Tidal Lock"))),
-        h("div", { class: "meter photon", hidden: true }, h("i"), h("span", {}, h("em", {}, "Photon Sphere")))),
+        h("div", { class: "meter photon", hidden: true }, h("i"), h("span", {}, h("em", {}, "Photon Sphere"))),
+        h("div", { class: "meter mass", hidden: true }, h("i"), h("span", {}, h("em", {}, "Mass")))),
       h("div", { class: "offarrow" }, h("span", { class: "tip" }), h("b", {})),
       h("div", { class: "keys" }, keyHint()));
     // leave-match button (click twice); the Game wires it up with onMenu()
@@ -180,6 +181,13 @@ export class MatchHUD {
     hm.firstChild.style.width = (1 - I.left / I.cd) * 100 + "%"; hm.classList.toggle("ready", I.left <= 0);
     const t = I.left > 0 ? `Black hole · ${Math.ceil(I.left)}s` : "Black hole READY";
     if (hm.dataset.t !== t) { hm.dataset.t = t; hm.querySelector("em").textContent = t; }
+    const mm = this.msM || (this.msM = $(".meter.mass", this.root));
+    mm.hidden = !(I.mass >= 0);
+    if (I.mass >= 0) {   // Mass (R4+): stacks this rally, as pips
+      mm.firstChild.style.width = (I.mass / I.massMax) * 100 + "%"; mm.classList.toggle("ready", I.mass >= I.massMax);
+      const v = `Mass ${"●".repeat(I.mass)}${"○".repeat(I.massMax - I.mass)}`;
+      if (mm.dataset.t !== v) { mm.dataset.t = v; mm.querySelector("em").textContent = v; }
+    }
     if (I.photon) {   // Photon Sphere (R3+): charges left this rally, and the wait between the two
       const ready = I.phLeft > 0 && I.phWait <= 0;
       pm.firstChild.style.width = (I.phLeft <= 0 ? 0 : 1 - I.phWait / I.phGap) * 100 + "%"; pm.classList.toggle("ready", ready);

@@ -7,7 +7,7 @@
 // (free-fly spectator camera) or Video (automatic broadcast camera).
 import * as THREE from "three";
 import { RELAY_URL } from "./net.js";
-import { profile } from "./save.js";
+import { profile, acctGet, acctSet, acctDel } from "./save.js";
 import { acctHeaders } from "./account.js";
 import { h } from "./ui.js";
 import { sfx } from "./sfx.js";
@@ -271,13 +271,13 @@ export function replayBar(m, onExit) {
 // red dot on the title screen's Clips button: someone else posted a clip since you last opened the page
 const SEEN = "rallyriot.clipsSeen";
 const MINE_NEW = "rallyriot.clipsMineNew";   // set when you save a clip: the dot shows until you open Clips
-export function markMineNew() { try { localStorage.setItem(MINE_NEW, "1"); } catch {} }
+export function markMineNew() { acctSet(MINE_NEW, "1"); }   // clip dots follow the account
 const postedAt = (c) => c.pAt || c.at || 0;
 export async function newClips() {
-  if (localStorage.getItem(MINE_NEW)) return true;
-  try { const seen = +localStorage.getItem(SEEN) || 0; return (await listClips()).some((c) => c.posted && !c.mine && postedAt(c) > seen); } catch { return false; }
+  if (acctGet(MINE_NEW, "")) return true;
+  try { const seen = +acctGet(SEEN, 0) || 0; return (await listClips()).some((c) => c.posted && !c.mine && postedAt(c) > seen); } catch { return false; }
 }
-function markSeen(clips) { const t = Math.max(Date.now(), ...clips.map(postedAt)); try { localStorage.setItem(SEEN, String(t)); localStorage.removeItem(MINE_NEW); } catch {} }
+function markSeen(clips) { const t = Math.max(Date.now(), ...clips.map(postedAt)); acctSet(SEEN, t); acctDel(MINE_NEW); }
 
 export function replaysBody(game) {
   let tab = "posted", clips = null, err = "";

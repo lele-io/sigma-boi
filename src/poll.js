@@ -4,7 +4,7 @@
 import { RELAY_URL } from "./net.js";
 import { h } from "./ui.js";
 import { sfx } from "./sfx.js";
-import { profile } from "./save.js";
+import { profile, acctGet, acctSet } from "./save.js";
 
 // (owner 2026-12-09) idea board like the old customization one. Older polls were removed on 2026-12-10 (owner: keep only the pass one);
 // their votes stay on the relay but nothing lists them any more. dev.html → Social → Poll shows who rated each idea up / down.
@@ -19,9 +19,10 @@ const tops = {}, topSubs = {};
 function setTop(id, text) { if (tops[id] === text) return; tops[id] = text; (topSubs[id] || []).forEach((f) => f(text)); }
 function onTop(id, f) { (topSubs[id] ||= []).push(f); if (tops[id] !== undefined) f(tops[id]); }
 
+// votes follow the ACCOUNT (synced profile), not the device (owner 2026-12-12): values are kept as the strings this file always used
 const store = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  get(k) { const v = acctGet(k, null); return v == null ? null : typeof v === "string" ? v : JSON.stringify(v); },
+  set(k, v) { acctSet(k, String(v)); },
 };
 function voterId() {
   let id = store.get("rallyriot.voter");

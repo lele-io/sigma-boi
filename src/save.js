@@ -29,3 +29,16 @@ export function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); 
 // an account login replaces the whole profile (this device keeps its own id)
 export function replaceProfile(obj) { const id = profile().id; data = { ...fresh(), ...obj, id }; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} return data; }
 export function update(fn) { fn(profile()); save(); return data; }
+// Account-wide key/value store (owner 2026-12-12: "everything should follow the account, not the device"): kept in the synced
+// profile (`kv`), so votes, chat identity / DMs / mutes, seen news and clip dots move with the account. The first read of a key
+// moves this device's old localStorage value into it.
+export function acctGet(k, d) {
+  const kv = profile().kv;
+  if (kv && Object.prototype.hasOwnProperty.call(kv, k)) return kv[k];
+  let v; try { const raw = localStorage.getItem(k); if (raw != null) { try { v = JSON.parse(raw); } catch (e) { v = raw; } } } catch (e) {}
+  if (v === undefined) return d;
+  update((q) => { (q.kv ||= {})[k] = v; });
+  return v;
+}
+export function acctSet(k, v) { update((q) => { (q.kv ||= {})[k] = v; }); }
+export function acctDel(k) { if (profile().kv && k in profile().kv) update((q) => { delete q.kv[k]; }); }
