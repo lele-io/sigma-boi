@@ -76,6 +76,11 @@ const TIDAL_T = 1.5, TIDAL_PULL = 0.5, TIDAL_SHORT = 0.72, TIDAL_FADE = 0.8;
 // drags EVERY opposing shot made while it is up, R2 included (owner); R3 / R4 / R5 last longer each
 const TIDAL_TS = [TIDAL_T, TIDAL_T, 3, 4.5, 6];
 export const tidalTime = (rank) => TIDAL_TS[Math.max(0, Math.min(TIDAL_TS.length - 1, rank | 0))];
+// Photon Sphere (Event Horizon R3+, owner 2026-12-12): an opponent's smash that comes within PHOTON_R of the holder is caught in a half
+// orbit around them (PHOTON_ORBIT s, the shuttle holds and circles) and slung back PHOTON_SPEED× faster at the most open spot of their
+// court. PHOTON_N per rally (point), at least PHOTON_GAP s apart. Host / offline decides (photonSave); the hit carries `ps` (the orbit) so
+// every client draws the same circle.
+const PHOTON_R = 1.7, PHOTON_ORBIT = 0.4, PHOTON_SPEED = 1.3, PHOTON_N = 2, PHOTON_GAP = 3;
 const KUMA_CD = 2.5;      // Kumacy (Perona's awakening) swats at most one shot per this many seconds     // Perona's Mini Hollows (ghostSave): one save per this many seconds
 const TITAN_POWER = 0.3;  // wall titans' returns (titanSave): soft swats
 const HEAT_R = 2.2;       // m: wall titan heat burst radius (tickHeat)
@@ -276,6 +281,7 @@ export class Match {
       else if (p.team === this.serveTeam && Math.hypot(h[0] - p.side * 6.5 * k, h[1] - this.serveZ()) < 2) p.place(p.side * 3.6 * k, -Math.sign(this.serveZ()) * 2.6 * k);
       else p.place(h[0], h[1]);
       p.locked = false;
+      p.photonN = 0; p.photonAt = 0;   // Photon Sphere: uses per rally
     }
     const sh = this.shuttle;
     sh.flying = false; sh.lastTeam = null; sh.lastHitter = null; sh.netted = false; sh.s = 0; sh.t = 0; sh.dv = 0;
@@ -414,6 +420,7 @@ export class Match {
 
   stepShuttle(dt) {
     const sh = this.shuttle, px = sh.p[0], jt0 = sh.jt || 0;
+    if (sh.orb && sh.orb.id === sh.hitId && sh.hold > 0) this.photonOrbit(sh, dt);
     if (this.ab.flight(sh, dt)) return;   // The World hold / portal + freeze jumps (awabil.js)
     step(sh, dt);
     if (sh.j && jt0 <= sh.j.at && sh.jt > sh.j.at) this.onJuke();
@@ -424,7 +431,7 @@ export class Match {
       this.fx.emit(new THREE.Vector3(...sh.p), "#ffffff", 16, 2.5, 0.4);
       this.ui?.banner("NET!", "#ffffff", 0.9);
     }
-    if (this.wallSave() || this.titanSave() || this.kumaSave() || this.ghostSave() || this.horizonSave() || this.ab.save()) return;
+    if (this.wallSave() || this.titanSave() || this.kumaSave() || this.ghostSave() || this.photonSave() || this.horizonSave() || this.ab.save()) return;
     const out = Math.abs(sh.p[0]) > COURT.arenaX || Math.abs(sh.p[2]) > COURT.arenaZ || sh.p[1] > COURT.ceiling;
     if (this.state !== "rally" || !this.authority) {
       // online clients don't score, but a dead shuttle (landed or out of the arena) must stop: nobody may hit it while
@@ -1223,7 +1230,53 @@ export class Match {
     if (!p || RACKET[p.racketId]?.perk?.id !== "horizon") return null;
     const cd = horizonCd(p.rank), left = Math.max(0, (p.horizonAt || 0) - this.time), W = this.tidal;
     const mine = W && W.team === p.team && this.time < W.until;
-    return { cd, left, tidal: (p.rank | 0) >= 1, well: mine ? W.until - this.time : 0, wellMax: mine ? W.until - W.t0 : 1 };
+    return { cd, left, tidal: (p.rank | 0) >= 1, well: mine ? W.until - this.time : 0, wellMax: mine ? W.until - W.t0 : 1,
+      photon: (p.rank | 0) >= 2, phLeft: PHOTON_N - (p.photonN || 0), phWait: Math.max(0, (p.photonAt || 0) - this.time), phGap: PHOTON_GAP };
+  }
+  // Photon Sphere (R3+): catch an opponent's smash passing close by, half-orbit it around you, sling it back faster at the open court
+  photonSave() {
+    const sh = this.shuttle, L = this.lastHit;
+    if (this.state !== "rally" || !sh.flying || sh.netted || sh.hold > 0 || (this.net && !this.opts.isHost)) return false;
+    if (!L || L.kind !== "smash" || L.team === undefined) return false;
+    const p = this.players.find((q) => RACKET[q.racketId]?.perk?.id === "horizon" && (q.rank | 0) >= 2 && q.team !== sh.lastTeam
+      && sh.p[0] * q.side > 0.3 && (q.photonN || 0) < PHOTON_N && this.time >= (q.photonAt || 0)
+      && sh.p[1] < 3.2 && Math.hypot(sh.p[0] - q.pos.x, sh.p[2] - q.pos.z) < PHOTON_R);
+    if (!p) return false;
+    p.photonN = (p.photonN || 0) + 1; p.photonAt = this.time + PHOTON_GAP;
+    const R2 = (n) => Math.round(n * 1000) / 1000;
+    const cx = p.pos.x, cz = p.pos.z, dx = sh.p[0] - cx, dz = sh.p[2] - cz, r = Math.max(0.9, Math.hypot(dx, dz)), a0 = Math.atan2(dz, dx);
+    const d = dx * sh.v[2] - dz * sh.v[0] >= 0 ? 1 : -1, y0 = sh.p[1], a1 = a0 + d * Math.PI;
+    // where the orbit lets go: the far side of the circle, kept on the holder's own side and inside the arena, at drive height
+    const ex = THREE.MathUtils.clamp(cx + r * Math.cos(a1), p.side > 0 ? 0.5 : -COURT.arenaX + 0.5, p.side > 0 ? COURT.arenaX - 0.5 : -0.5);
+    const ez = THREE.MathUtils.clamp(cz + r * Math.sin(a1), -COURT.arenaZ + 0.5, COURT.arenaZ - 0.5);
+    sh.p = [ex, THREE.MathUtils.clamp(y0, 1, 2), ez]; this.prevShuttle.set(...sh.p);
+    const A = p.arm, had = A.photon; A.photon = PHOTON_SPEED;
+    const pw = p.swing.power; p.swing.power = 0.6;
+    const hit = this.computeShot(p, this.openSpot(p), false, 0);
+    p.swing.power = pw; if (had) A.photon = had; else delete A.photon;
+    hit.base = sh.hitId; hit.ps = { c: [R2(cx), R2(cz)], r: R2(r), a0: R2(a0), d, y0: R2(y0) };
+    this.applyHit(hit);
+    this.net?.send({ k: "hit", ...hit, rt: Math.round(this.net.rtt * 1000) / 1000 });
+    return true;
+  }
+  // the spot on p's opponents' court farthest from every opponent (Photon Sphere's sling)
+  openSpot(p) {
+    const foes = this.players.filter((q) => q.team !== p.team && !q.behind), ox = -p.side;
+    let best = [ox * (COURT.halfL - 1), 0], bd = -1;
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+      const x = ox * (1.6 + (COURT.halfL - 2.3) * i / 4), z = (-COURT.halfW + 0.7) + (2 * COURT.halfW - 1.4) * j / 4;
+      const dmin = foes.length ? Math.min(...foes.map((q) => Math.hypot(q.pos.x - x, q.pos.z - z))) : 0;
+      if (dmin > bd) { bd = dmin; best = [x, z]; }
+    }
+    return best;
+  }
+  // while the orbit holds: move the shuttle round the circle (blended onto the release point so the flight starts exactly at h.p)
+  photonOrbit(sh, dt) {
+    const O = sh.orb, k = Math.min(1, 1 - (sh.hold - dt) / PHOTON_ORBIT);
+    if (k >= 1) { sh.p = [...O.end]; return; }
+    const arc = (t) => { const a = O.a0 + O.d * Math.PI * t; return [O.c[0] + O.r * Math.cos(a), O.y0 + (O.end[1] - O.y0) * t, O.c[1] + O.r * Math.sin(a)]; };
+    const a = arc(k), e = arc(1);
+    sh.p = a.map((v, i) => v + (O.end[i] - e[i]) * k);
   }
   horizonSave() {
     const sh = this.shuttle;
@@ -1446,6 +1499,7 @@ export class Match {
     if (!serving && A.flame) { speed *= 1.25; sk = "flame"; delete A.flame; }   // Flame Magic: Leo Rugiens
     if (!serving && A.thunder) { speed *= 1.18; sk = "thunder"; delete A.thunder; }
     if (spark) { speed *= 1.3; sk = "spark"; }
+    if (!serving && A.photon) speed *= A.photon;   // Photon Sphere sling (set and cleared by photonSave)
     if (smash && A.meteor) { speed *= 1.25; sk = "meteor"; delete A.meteor; delete p.buffs.meteor; p.refreshD(); }
     if (smash && A.splitter) { speed *= 1.15; sk = "splitter"; delete A.splitter; }
     if (smash && A.verdict) { speed *= 1.2; sk = "verdict"; delete A.verdict; }
@@ -1629,6 +1683,14 @@ export class Match {
       this.rec?.event("tw", p.id, Math.round(this.landing.x * 100) / 100, Math.round(this.landing.z * 100) / 100, Math.round(this.landing.t * 100) / 100);   // clips draw the well
     }
     this.ab.onHit(h, p);   // awakening abilities: helper returns, decoys, zones, teleports (awabil.js)
+    sh.orb = null;
+    if (h.ps && p) {   // Photon Sphere: hold + circle first (stepShuttle → photonOrbit), then the slung flight
+      sh.orb = { ...h.ps, end: [...h.p], id: sh.hitId }; sh.hold = PHOTON_ORBIT; sh.p = [h.ps.c[0] + h.ps.r * Math.cos(h.ps.a0), h.ps.y0, h.ps.c[1] + h.ps.r * Math.sin(h.ps.a0)];
+      this.prevShuttle.set(...sh.p); this.landing.t += PHOTON_ORBIT;
+      const at = new THREE.Vector3(h.ps.c[0], 1.2, h.ps.c[1]);
+      this.fx.ring(at, "#ffe9a0", h.ps.r * 2.4, 0.5); this.fx.emit(at, "#ffe9a0", 26, 3, 0.5); this.fx.emit(at, "#c77dff", 16, 2, 0.5);
+      if (p.team === this.local?.team) this.ui?.popGlowC?.("PHOTON SPHERE!", "#ffe9a0");
+    }
     // Awakening bar: every hit fills it, PERFECTs and smashes more
     if (h.kind !== "serve") this.gainAwk(p, 0.06 + (h.pf ? 0.04 : 0) + (h.kind === "smash" ? 0.03 : 0));
     if (this.state === "serve") { this.state = "rally"; this.stateT = 0; this.ui?.serve(false); if (this.server) this.server.locked = false; }

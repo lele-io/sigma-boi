@@ -38,7 +38,8 @@ export class MatchHUD {
         h("div", { class: "meter skill", hidden: true }, h("i"), h("span", {}, h("em", {}), h("kbd", {}, keyName(binds().skill)))),
         h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken)))),
         h("div", { class: "meter horizon", hidden: true }, h("i"), h("span", {}, h("em", {}, "Black hole"))),
-        h("div", { class: "meter tidal", hidden: true }, h("i"), h("span", {}, h("em", {}, "Tidal Lock")))),
+        h("div", { class: "meter tidal", hidden: true }, h("i"), h("span", {}, h("em", {}, "Tidal Lock"))),
+        h("div", { class: "meter photon", hidden: true }, h("i"), h("span", {}, h("em", {}, "Photon Sphere")))),
       h("div", { class: "offarrow" }, h("span", { class: "tip" }), h("b", {})),
       h("div", { class: "keys" }, keyHint()));
     // leave-match button (click twice); the Game wires it up with onMenu()
@@ -173,11 +174,18 @@ export class MatchHUD {
   // Event Horizon racket: black hole cooldown + Tidal Lock well (R2+); numbers come from match.horizonInfo
   horizonHud(p, mt) {
     const I = mt?.horizonInfo?.(p), hm = this.hzM || (this.hzM = $(".meter.horizon", this.root)), tm = this.twM || (this.twM = $(".meter.tidal", this.root));
-    hm.hidden = !I; tm.hidden = !I?.tidal;
+    const pm = this.phM || (this.phM = $(".meter.photon", this.root));
+    hm.hidden = !I; tm.hidden = !I?.tidal; pm.hidden = !I?.photon;
     if (!I) return;
     hm.firstChild.style.width = (1 - I.left / I.cd) * 100 + "%"; hm.classList.toggle("ready", I.left <= 0);
     const t = I.left > 0 ? `Black hole · ${Math.ceil(I.left)}s` : "Black hole READY";
     if (hm.dataset.t !== t) { hm.dataset.t = t; hm.querySelector("em").textContent = t; }
+    if (I.photon) {   // Photon Sphere (R3+): charges left this rally, and the wait between the two
+      const ready = I.phLeft > 0 && I.phWait <= 0;
+      pm.firstChild.style.width = (I.phLeft <= 0 ? 0 : 1 - I.phWait / I.phGap) * 100 + "%"; pm.classList.toggle("ready", ready);
+      const v = I.phLeft <= 0 ? "Photon Sphere · used up (next point)" : I.phWait > 0 ? `Photon Sphere · ${Math.ceil(I.phWait)}s` : `Photon Sphere READY · ${I.phLeft}/2`;
+      if (pm.dataset.t !== v) { pm.dataset.t = v; pm.querySelector("em").textContent = v; }
+    }
     if (!I.tidal) return;
     const on = I.well > 0;
     tm.firstChild.style.width = (on ? I.well / I.wellMax : 0) * 100 + "%"; tm.classList.toggle("on", on);
