@@ -2021,7 +2021,8 @@ export class Match {
       }
     }
     return {
-      mx, mz, jump: input.actPressed("jump"), dash: input.actPressed("dash"),
+      mx, mz, jump: input.act("jump") || input.actPressed("jump"),   // (owner: holding jump keeps jumping, again on every landing)
+      dash: input.actPressed("dash"),
       swing: input.act("swing") || input.actPressed("swing"), tap: input.actPressed("swing"), assist: true, aim: this.aim, skill: input.actPressed("skill"), awaken: input.actPressed("awaken"), throne: input.actPressed("throne"),
       face: [fx, fz], // always face where the camera looks
     };
