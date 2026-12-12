@@ -16,7 +16,7 @@ export function typing(e) {
 
 export class Input {
   constructor(el) {
-    this.el = el;
+    this.el = el; this.lockFails = 0;
     this.keys = new Set();
     this.edge = new Set();
     this.mouse = { x: 0, y: 0, down: false, moved: false };
@@ -54,7 +54,7 @@ export class Input {
       this.swallowClick = false; // a leftover flag (e.g. a right-click bind makes no "click") must not eat a later click
       if (e.target !== el) return;
       // clicking the game while the cursor is free grabs the camera again (that click doesn't swing)
-      if (e.button === 0 && this.wantLock && !this.locked && !this.altHeld && !this.lockFailed) { this.lock(); return; }
+      if (e.button === 0 && this.wantLock && !this.locked && !this.altHeld && this.lockFails < 3) { this.lock(); return; }
       if (e.button === 0) this.mouse.down = true;
       press("Mouse" + e.button);
     });
@@ -62,12 +62,15 @@ export class Input {
     addEventListener("click", (e) => { if (this.swallowClick) { this.swallowClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
     addEventListener("auxclick", (e) => { if (this.swallowClick) { this.swallowClick = false; e.stopPropagation(); } }, true);
     addEventListener("mouseup", (e) => { if (e.button === 0) this.mouse.down = false; this.keys.delete("Mouse" + e.button); });
-    document.addEventListener("pointerlockchange", () => this.onLockChange?.(this.locked));
+    document.addEventListener("pointerlockchange", () => { if (this.locked) this.lockFails = 0; this.onLockChange?.(this.locked); });
     el.addEventListener("wheel", (e) => { this.look.wheel += e.deltaY; e.preventDefault(); }, { passive: false });
     el.addEventListener("contextmenu", (e) => e.preventDefault());
   }
   get locked() { return document.pointerLockElement === this.el; }
-  lock() { if (this.locked) return; try { const r = this.el.requestPointerLock?.(); r?.catch?.(() => { this.lockFailed = true; }); } catch (_) { this.lockFailed = true; } }
+  // a refused lock (e.g. too soon after leaving one) used to switch locking off for good; now only 3 refusals in a row do
+  // (a browser that never allows it), and any successful lock resets the count
+  get lockFailed() { return this.lockFails >= 3; }
+  lock() { if (this.locked) return; const fail = () => { this.lockFails = (this.lockFails || 0) + 1; }; try { const r = this.el.requestPointerLock?.(); r?.catch?.(fail); } catch (_) { fail(); } }
   unlock() { if (this.locked) document.exitPointerLock(); }
   setWantLock(on) { this.wantLock = on; if (on && !this.altHeld) this.lock(); else if (!on) this.unlock(); }
   down(code) { return this.enabled && this.keys.has(code) && !typing(); }

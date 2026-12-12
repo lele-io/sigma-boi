@@ -2255,7 +2255,9 @@ export class Match {
     this.endCine(); this.endThroneCine(); this.domain?.close();
     if (this.clash) { this.clash.el?.remove(); this.clash.L.D.close(); this.clash.R.D.close(); this.clash = null; }
     for (const d of this.fading || []) d.close();
-    const inp = this.game.input; inp.setWantLock(false); inp.onLockChange = null;
+    // R-R restart (Game.restartMatch): keep the mouse locked into the new match. Unlocking here made Chrome refuse the new
+    // match's lock request (it blocks re-locking for ~1 s after an exit) and the cursor stayed free for good (owner, 2026-12-12)
+    const inp = this.game.input; if (!this.game.restarting) inp.setWantLock(false); inp.onLockChange = null;
     document.body.classList.remove("hacked");
     removeEventListener("keydown", this.onKeyDown); document.removeEventListener("visibilitychange", this.onHidden);
     this.pauseEl?.remove();
