@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
+    # only the main repo has the Cloudflare token; the mirrors (235812, sigma-boi) skip this instead of failing
+    if: github.repository == 'lele-io/antigua-and-barbuda'
     runs-on: ubuntu-latest
     defaults:
       run:
