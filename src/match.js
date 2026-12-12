@@ -188,7 +188,7 @@ export class Match {
 
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
     // orbit camera state: start behind our player looking at the net
-    this.cam = { yaw: this.viewSide < 0 ? 0 : Math.PI, pitch: 0.3, dist: THREE.MathUtils.clamp(+profile().settings?.camDist || 9, 3, 30) };   // zoom is remembered (owner 2026-12-12) this.shoulder = 0;
+    this.cam = { yaw: this.viewSide < 0 ? 0 : Math.PI, pitch: 0.3, dist: THREE.MathUtils.clamp(+profile().settings?.camDist || 9, 3, 30) }; this.shoulder = 0;   // zoom is remembered (owner 2026-12-12)
     this.camLook = new THREE.Vector3(this.viewSide * 5, 1.5, 0);
     this.camera.position.set(this.viewSide * 15, 6, 0); this.camera.lookAt(this.camLook);
     this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
