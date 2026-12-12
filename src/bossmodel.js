@@ -28,6 +28,7 @@ export const CREDITS = ["Hisoka model: \"Hisoka HxH\" by CriticalMammal (sketchf
   "Frieza model: \"Frieza\" by ChrisLee (sketchfab.com/chrisleeX), CC BY 4.0, rigged for the game",
   "Murakumogiri (Whitebeard's bisento): from \"One Piece - WhiteBeard\" by VorLucky (sketchfab.com/bladeeee), CC BY 4.0",
   "Founding Titan: \"Eren Founding Titan\" by self-study (Sketchfab), CC BY 4.0, reduced for the game",
+  "Schwarzschild Throne galaxy: \"Our Milky Way galaxy\" by aditya299792 (Sketchfab), CC BY 4.0, point cloud reduced to 120k stars",
   "Awakening weapons: \"Zenitsu's Katana - demon slayer\" by htetwaiphyo5328, \"Attack on titan Odm Blade\" by AyazMousavi, \"Gryphon\" by DuduOliveira (Sketchfab), CC BY 4.0"];
 // (animation clips ride on the wrapper's userData.clips: the lion's walk / pounce, Mikasa's flight - abmodels.js plays them)
 const loadGlb = async (buf) => { const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, ""); const w = prepare(g.scene); w.userData.clips = g.animations || []; return w; };

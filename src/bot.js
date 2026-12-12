@@ -104,6 +104,8 @@ export class BotBrain {
       }
     } else { this.plan = null; this.wantSmash = false; }
 
+    // Event Horizon R5: open Schwarzschild Throne as soon as it is full, while a shot comes at us
+    if ((p.thr || 0) >= 1 && !(p.thrT > 0) && m.state === "rally" && sh.flying && sh.lastTeam !== p.team) inp.throne = true;
     // techniques (bosses): fire it while a shot comes at us (next-shot ones then shape the return), awaken as soon as the bar is full
     if (p.skill && m.state === "rally" && !p.buffs.confiscated) {
       if (p.awk >= 1 && !p.buffs.awaken && sh.flying && sh.lastTeam !== p.team) inp.awaken = true;

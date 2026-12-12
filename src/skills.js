@@ -107,6 +107,8 @@ export const DEBUFF = {
   hacked: { name: "Short Circuit", color: "#00f0ff", dur: 3, fx: "30% slower, 15% less reach, glitched view" },   // Quickhack (Rally Pass)
   cleaved: { name: "Cleaved", color: "#c8102e", dur: 4, fx: "20% slower, 20% less reach" },          // Sukuna
   // awakening abilities (awabil.js, 2026-12-09 update): court zones and awakening effects
+  dilated: { name: "Time Dilated", color: "#8a4dff", dur: 10, fx: "25% slower, shots 15% weaker, your returns bend toward the black hole" },   // Event Horizon R5 domain
+  spent: { name: "Spent", color: "#6b5a85", dur: 3, fx: "30% slower (after Schwarzschild Throne)" },
   zslow: { name: "Bogged Down", color: "#b08a5a", dur: 0.2, fx: "40% slower (standing in a crater / tornado / decay)" },
   zcut: { name: "Slashed", color: "#ff1a3a", dur: 0.2, fx: "20% weaker shots, 15% slower (standing on a slash line)" },
   cracked: { name: "Cracked Racket", color: "#b0102a", dur: 10, fx: "10% weaker shots" },

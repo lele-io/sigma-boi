@@ -203,6 +203,8 @@ export class ReplayDriver {
       const p = m.players.find((q) => q.id === e[2]); if (!p) return;
       if (e[3]) p.skill = e[3];
       m.awakenGoes(p);
+    } else if (e[1] === "thr") {   // Event Horizon R5 domain
+      const p = m.players.find((q) => q.id === e[2]); if (p) m.throneGoes(p);
     } else if (e[1] === "h") {
       const smash = e[3] === "smash";
       if (smash) sfx.smash(); else sfx.hit(e[4] || 0.4, 0);

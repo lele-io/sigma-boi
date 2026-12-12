@@ -670,3 +670,12 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   - Recording: headless Chrome with the real GPU (`--use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist`) records ~10× faster than
     swiftshader. ALWAYS stub `requestPointerLock` in recorders (Chrome on Windows traps the owner's real mouse otherwise).
   - Convene name card: the racket's sway fades out and it turns a slow full 360° every 8 s while the card is up.
+- 2026-12-12 (owner: "everything should follow the account, not the device"): `save.js` `acctGet/acctSet/acctDel` keep values in the synced
+  profile (`profile.kv`), migrating the old localStorage key on first read. Used for votes (poll.js), chat key / DMs / mutes (chat.js), seen news,
+  clip dots. Chat: messages under your account name count as yours on any device; name color picker in the chat header (`settings.chatColor`),
+  sent as `c` with every "say" (relay validates `#rrggbb`).
+- Event Horizon R4 Mass (`massOf`, `MASS_DV`, `massfx.js` MassFX: dark galaxy-smoke trail with stars, net ripple, impact crater + debris) and R5
+  Domain Expansion Schwarzschild Throne (`horizondomain.js` startHorizonDomain, same API as startDomain + `hz`): bar `p.thr` (black hole +0.3,
+  photon +0.25, hit +0.03, applyHit), bind `throne` H, bots open it when full; `{k:"thr"}` / clip event "thr" → `throneGoes`. 10 s rally time
+  (`p.thrT`): black hole cd 2 s, Photon unlimited 1 s apart, foes `dilated` + their aims pulled 40% toward the owner; an enemy domain shatters
+  (no clash). After: `thrOff` 8 s perks off + `spent` 3 s. Galaxy = `public/models/galaxy.bin` (int16 xyz + rgb, 120k points, CC BY credited).

@@ -197,6 +197,8 @@ export class Player {
     if (b.berserk) { d.shot *= 1.15; d.reach *= 1.1; d.jump *= 1.12; }  // Berserk implant (Rally Pass)
     // awakening abilities (awabil.js): zones and awakening effects
     if (b.zslow) d.move *= 0.6;
+    if (b.dilated) { d.move *= 0.75; d.shot *= 0.85; }                 // Event Horizon R5: Schwarzschild Throne (foes)
+    if (b.spent) d.move *= 0.7;                                         // ...and its owner afterwards
     if (b.zcut) { d.shot *= 0.8; d.move *= 0.85; }
     if (b.cracked) d.shot *= 0.9;
     if (b.fainted) { d.move *= 0.05; d.jump = 0; d.reach *= 0.4; d.dashCd *= 20; }

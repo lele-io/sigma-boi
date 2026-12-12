@@ -40,7 +40,8 @@ export class MatchHUD {
         h("div", { class: "meter horizon", hidden: true }, h("i"), h("span", {}, h("em", {}, "Black hole"))),
         h("div", { class: "meter tidal", hidden: true }, h("i"), h("span", {}, h("em", {}, "Tidal Lock"))),
         h("div", { class: "meter photon", hidden: true }, h("i"), h("span", {}, h("em", {}, "Photon Sphere"))),
-        h("div", { class: "meter mass", hidden: true }, h("i"), h("span", {}, h("em", {}, "Mass")))),
+        h("div", { class: "meter mass", hidden: true }, h("i"), h("span", {}, h("em", {}, "Mass"))),
+        h("div", { class: "meter throne", hidden: true }, h("i"), h("span", {}, h("em", {}, "Schwarzschild Throne")))),
       h("div", { class: "offarrow" }, h("span", { class: "tip" }), h("b", {})),
       h("div", { class: "keys" }, keyHint()));
     // leave-match button (click twice); the Game wires it up with onMenu()
@@ -188,10 +189,18 @@ export class MatchHUD {
       const v = `Mass ${"●".repeat(I.mass)}${"○".repeat(I.massMax - I.mass)}`;
       if (mm.dataset.t !== v) { mm.dataset.t = v; mm.querySelector("em").textContent = v; }
     }
+    const tm2 = this.thM || (this.thM = $(".meter.throne", this.root));
+    tm2.hidden = !I.throne;
+    if (I.throne) {   // Schwarzschild Throne (R5): fill bar, then the domain's time left, then the perks-off wait
+      const on = I.thrT > 0, w = on ? I.thrT / I.thrDur : I.off > 0 ? 0 : I.thr;
+      tm2.firstChild.style.width = w * 100 + "%"; tm2.classList.toggle("ready", !on && I.thr >= 1 && I.off <= 0); tm2.classList.toggle("on", on);
+      const v = on ? `Throne · ${Math.ceil(I.thrT)}s` : I.off > 0 ? `Perks off · ${Math.ceil(I.off)}s` : I.thr >= 1 ? `THRONE READY · ${keyName(binds().throne)}` : `Throne ${Math.floor(I.thr * 100)}%`;
+      if (tm2.dataset.t !== v) { tm2.dataset.t = v; tm2.querySelector("em").textContent = v; }
+    }
     if (I.photon) {   // Photon Sphere (R3+): charges left this rally, and the wait between the two
       const ready = I.phLeft > 0 && I.phWait <= 0;
       pm.firstChild.style.width = (I.phLeft <= 0 ? 0 : 1 - I.phWait / I.phGap) * 100 + "%"; pm.classList.toggle("ready", ready);
-      const v = I.phLeft <= 0 ? "Photon Sphere · used up (next point)" : I.phWait > 0 ? `Photon Sphere · ${Math.ceil(I.phWait)}s` : `Photon Sphere READY · ${I.phLeft}/2`;
+      const v = I.phLeft <= 0 ? "Photon · used up" : I.phWait > 0 ? `Photon · ${Math.ceil(I.phWait)}s` : `Photon READY · ${I.phLeft}/2`;
       if (pm.dataset.t !== v) { pm.dataset.t = v; pm.querySelector("em").textContent = v; }
     }
     if (!I.tidal) return;

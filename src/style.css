@@ -260,7 +260,10 @@ details summary { cursor: pointer; margin-top: 12px; font-weight: 700; color: va
 .servehint .sv-tag.mine { animation: svpulse 1s ease-in-out infinite; }
 @keyframes svpulse { 50% { transform: scale(1.07); } }
 .servehint { position: absolute; bottom: 96px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 18px; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 10px rgba(0, 0, 0, .5); transition: opacity .3s var(--ease); }
-.meters { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; }
+.meters { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; width: max-content; max-width: 96vw; }
+/* many meters (Event Horizon R5 shows 7): they shrink instead of running off the right edge */
+.meters > .meter { flex: 0 1 180px; min-width: 0; }
+.meters > .meter span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meter { position: relative; width: 180px; height: 28px; border-radius: 10px; background: var(--panel); border: 1px solid var(--hair); overflow: hidden; }
 .meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(251, 246, 234, .28); }
 .meter i.full { background: var(--clay); }
@@ -1223,6 +1226,9 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 .meter.horizon em, .meter.tidal em, .meter.photon em { font-style: normal; }
 .meter.mass em { font-style: normal; letter-spacing: 1px; }
 .meter.mass i { background: linear-gradient(90deg, #1a0d2e, #8a4dff 70%, #ffb066); opacity: .8; }
+.meter.throne i { background: linear-gradient(90deg, #05030c, #3b1670 40%, #c77dff 80%, #ffe2b0); }
+.meter.throne.ready, .meter.throne.on { border-color: #ffe2b0; box-shadow: 0 0 0 1px #8a4dff, 0 0 18px #8a4dff; }
+.meter.throne.on em { color: #ffe2b0; }
 .meter.mass.ready { border-color: #ffb066; box-shadow: 0 0 0 1px #8a4dff, 0 0 16px #8a4dff; }
 .meter.photon i { background: linear-gradient(90deg, #7a5cff, #ffe9a0); opacity: .6; }
 .meter.photon.ready { border-color: #ffe9a0; box-shadow: 0 0 0 1px #ffe9a0, 0 0 14px #c77dff; }
