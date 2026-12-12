@@ -287,6 +287,9 @@ export function recordMatch(m) {
     refresh(p);
     out.tierFrom = tierOfXp(p.pass.xp);
     out.xp = 60 + (m.won ? 50 : 0) + (m.level >= 0.95 ? 100 : m.level >= 0.85 ? 60 : m.level >= 0.4 ? 30 : 0) + (m.online ? 40 : 0) + (m.boss ? 80 : 0);
+    // play XP (owner, 2026-12-11: "a 2600-shot rally on The Wall gave ~800k Yen and only 36 XP"): The Wall pays 0.5 per shot of the
+    // rally (2600 -> +1300 before PASS_XP_K, ~2 tiers); every other match pays 1 per hit you made (max 250) + 4 per point you won
+    out.xp += m.wall ? Math.round((m.longest || 0) * 0.5) : Math.min(250, m.hits || 0) + (m.myPoints || 0) * 4;
     out.xp = Math.round(out.xp * Math.max(0.2, m.xpK || 1) * PASS_XP_K);   // Virtual Crisis modifiers scale XP like Yen
     out.done = bump(p, (id, C) => (C.ev ? 0 : C.inc(m)));
     p.pass.xp += out.xp;   // no cap: XP past the last tier earns bonus rewards

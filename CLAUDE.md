@@ -626,3 +626,29 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
 - End screens (owner, 2026-12-10): result card comes up 0.45 s after the match (was 1.2 s). The Wall's card shows the rally length (`N` shot rally) instead of 0 – 1.
   Endless has its own card (`.endrun`: points scored, best, score, adaptations = `EndlessAdapter.adapts`, New run / Menu), shown at once when you leave; the menu key is ignored once
   a match is over (a second M used to drop you on the title with the result card still coming). Restart bind `restart` (R, press twice, offline only: `match.requestRestart` -> `Game.restartMatch`).
+- 2026-12-11 batch:
+  - Clips: `Recorder.pack` also keeps players' model/size/hands/fv/trail/omni + clip `arena`/`endless`; `watchReplay` awaits
+    `bodyModelsFor` (20 s race) before building the Match, so boss .glb / wall_titan / Mahoraga show in clips (old clips without the fields
+    still play). Rumbling titans tick with `dt * rs` in `updateReplay` (pause / speed apply). Hit event `h` has a 6th field = hz → replay
+    draws `m.blackHole`.
+  - Personal titles (`cosmetics.js` `NAMED` username → title ids, granted in `drawTopbar` via `grantNamed`): Memehog = "Lao Shi"
+    (`fx: "laoshi"` → `.tfx-laoshi` animated gold/rose/jade gradient text + border). `personal` titles are hidden in the Loadout unless owned.
+  - Event Horizon fuse ranks: black hole cooldown `horizonCd(rank)` = 10 / 9.5 / 8.75 / 7.75 / 6.5 s (R1..R5). R2+ Tidal Lock: a smash by a
+    horizon racket at rank ≥ 1 calls `tidalWell` (swirling floor well at the predicted landing, lasts flight + TIDAL_T 1.5 s); the
+    opponents' next `computeShot` is pulled (aim depth ×TIDAL_SHORT 0.72, sideways 50% toward the well), "TIDAL LOCK!". Every client makes it
+    in applyHit (deterministic). R3/R4/R5 ideas are not built (see the owner's next-session list).
+  - Event Horizon convene (`convene.js` `HorizonConvene` / `playHorizonConvene`): own WebGL renderer + bloom on a fixed overlay, timeline `T`
+    (1.6 s silent black → violet streak + stars → court of light → golden orrery rings with shuttles → black hole opens, swallows all →
+    eclipse with the racket outline + 3 heartbeats → white flash → racket hero → name card: letters orbit in, last N stretches + snaps with
+    `sfx.hzThump`, stats redshifted/wobbling then normal). Driven by `this.t` only (`manual: true` + `step(dt)` for recording). Sounds
+    `sfx.hz*`. screens.js `reveal`: singular pulls play it instead of the shrine cutscene and it is never skipped (Skip all / big batches
+    play every unseen one first).
+  - Title poll: community POLLS are dev-only now (dev.html → Social → Poll still lists them). Title shows the racket ranking vote
+    (`poll.js` `RANK_POLL` id "racket-vote", `voteCard` + modal `openRankVote`: pointer-drag names into boxes 1-9 (tap-to-place fallback),
+    "Any other ideas?" + "I rank this in between ranking _ and _", "Any questions?", "No" buttons; Submit only when complete). Relay Poll DO
+    `body.rank` → `k:<voter>`, returned only in the dev-signed answers (`ranks`). dev.html `rankVoteCard`: average ranks, submitters, click =
+    full form.
+  - Pass XP from play (`recordMatch`): The Wall +0.5 per shot of the rally; other matches +1 per hit (max 250) + 4 per point won (before
+    PASS_XP_K 0.6).
+  - The Wall stages (`bot.js` `wallStage`: 1500 / 2000 / then every +1000): each lifts the speed cap +0.15 (from 1.6, max 2.6) and adds 30%
+    chance per stage (max 90%) the return goes to `hardestAim`; banner "THE WALL GROWS STRONGER" once per stage.

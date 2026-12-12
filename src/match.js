@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { getModel } from "./assets.js";
 import { Player, TIER_COLORS, chargeTier } from "./player.js";
-import { BotBrain, tierFor } from "./bot.js";
+import { BotBrain, tierFor, wallStage } from "./bot.js";
 import { FX, softGlow } from "./fx.js";
 import { buildEnv } from "./env.js";
 import { sfx } from "./sfx.js";
@@ -64,7 +64,14 @@ const WARP = 0.3;        // Overclock: the world runs at 30% speed while the use
 const BOSS_INTRO = 6.2;  // s: Ironclad's entrance cutscene
 const TITAN_SPEED = 0.7;  // and slower than a normal shot
 const GHOST_CD = 1;       // Perona's Mini Hollows (ghostSave): one save per second (owner: 2.5 s, 1.5 s, "always", now 1 s)
-const HORIZON_CD = 10;   // Event Horizon racket perk (horizonSave): one black-hole return per this many seconds
+const HORIZON_CD = 10;   // Event Horizon racket perk (horizonSave): one black-hole return per this many seconds (R1)
+// owner, 2026-12-11: the cooldown shrinks with the fuse rank, a hair at R2, then more each rank (R1..R5 = rank 0..4)
+const HORIZON_CDS = [HORIZON_CD, 9.5, 8.75, 7.75, 6.5];
+export const horizonCd = (rank) => HORIZON_CDS[Math.max(0, Math.min(4, rank | 0))];
+// Tidal Lock (Event Horizon R2+): a smash leaves a gravity well where it will land; the opponents' next hit (while it lasts:
+// the smash's flight + TIDAL_T) is dragged toward it: aimed TIDAL_PULL of the way to the well's line across the court and
+// TIDAL_SHORT as deep. Made in applyHit on every client (deterministic), used up in computeShot by the hitter's client.
+const TIDAL_T = 1.5, TIDAL_PULL = 0.5, TIDAL_SHORT = 0.72;
 const KUMA_CD = 2.5;      // Kumacy (Perona's awakening) swats at most one shot per this many seconds     // Perona's Mini Hollows (ghostSave): one save per this many seconds
 const TITAN_POWER = 0.3;  // wall titans' returns (titanSave): soft swats
 const HEAT_R = 2.2;       // m: wall titan heat burst radius (tickHeat)
@@ -388,7 +395,7 @@ export class Match {
     if (this.clash && rs) this.tickClash(dt * rs);
     // the game is paused during cutscenes and clashes (nothing recorded): hold the recording while they play in real time
     this.replay.update(this.cine || this.clash ? 0 : Math.min(dt, 0.1));
-    this.rumbling?.update(dt, () => {});
+    this.rumbling?.update(dt * rs, () => {});   // wall titans stop when the clip is paused and follow its speed
     if (inp.actPressed("menu")) this.requestLeave();
     inp.endTick();
     this.render(dt, 1);
@@ -1213,7 +1220,7 @@ export class Match {
     if (Math.abs(sh.p[0]) > COURT.halfL + 0.05 || Math.abs(sh.p[2]) > COURT.halfW + 0.05) return false;   // going out: let it
     const p = this.players.find((q) => RACKET[q.racketId]?.perk?.id === "horizon" && q.team !== sh.lastTeam && sh.p[0] * q.side > 0.3 && this.time >= (q.horizonAt || 0));
     if (!p) return false;
-    p.horizonAt = this.time + HORIZON_CD;
+    p.horizonAt = this.time + horizonCd(p.rank);
     sh.p[1] = 0.7; this.prevShuttle.set(...sh.p);
     const pw = p.swing.power; p.swing.power = 0.55;
     const aim = this.brains.get(p)?.aim || [-p.side * (3 + Math.random() * (COURT.halfL - 4)), (Math.random() * 2 - 1) * (COURT.halfW - 1.2)];
@@ -1223,6 +1230,31 @@ export class Match {
     this.applyHit(hit);
     this.net?.send({ k: "hit", ...hit, rt: Math.round(this.net.rtt * 1000) / 1000 });
     return true;
+  }
+  // Tidal Lock well (Event Horizon R2+): a swirling dark pool on the floor where the smash will land (render-time, follows this.time
+  // so pausing freezes it); fades once the opponents' return used it or it ran out
+  tidalWell(p, L) {
+    this.tidal?.g && this.scene.remove(this.tidal.g);
+    const g = new THREE.Group(); g.position.set(L.x, 0.035, L.z);
+    const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.05, 40), mat(0x07020c, 0.82));
+    const rim = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.18, 48), mat(0xc77dff, 0.9)); rim.material.blending = THREE.AdditiveBlending;
+    const arms = new THREE.Group();
+    for (let i = 0; i < 3; i++) {   // three spiral arms (thin rings cut into arcs) winding into the middle
+      const a = new THREE.Mesh(new THREE.RingGeometry(0.25 + i * 0.22, 0.32 + i * 0.22, 32, 1, i * 2.1, 2.6), mat(i === 1 ? 0xffb36b : 0x9a5cff, 0.75));
+      a.material.blending = THREE.AdditiveBlending; arms.add(a);
+    }
+    for (const o of [pool, rim, arms]) o.rotation.x = -Math.PI / 2;
+    g.add(pool, rim, arms); this.scene.add(g);
+    const W = this.tidal = { team: p.team, x: L.x, z: L.z, until: this.time + L.t + TIDAL_T, g, t0: this.time };
+    pool.onBeforeRender = () => {
+      const t = this.time - W.t0, gone = W.used ? Math.max(0, 1 - (this.time - (W.usedAt ??= this.time)) / 0.35) : this.time > W.until ? Math.max(0, 1 - (this.time - W.until) / 0.35) : 1;
+      const k = Math.min(1, t / 0.2) * gone;
+      g.scale.setScalar(0.4 + 0.6 * k); arms.rotation.z = t * 4; rim.material.opacity = 0.9 * k * (0.75 + 0.25 * Math.sin(t * 12)); pool.material.opacity = 0.82 * k;
+      for (const a of arms.children) a.material.opacity = 0.75 * k;
+      if (k <= 0 && t > 0.25) { this.scene.remove(g); g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); if (this.tidal === W) this.tidal = null; }
+    };
+    this.fx.ring(new THREE.Vector3(L.x, 0.05, L.z), "#c77dff", 2.2, 0.4);
   }
   // a small black hole at the catch point: dark core, purple accretion ring, swells then collapses (render-time animation)
   blackHole(at) {
@@ -1315,6 +1347,12 @@ export class Match {
 
   // the shot + awakening abilities (awabil.js): Mugetsu solves it under a lower net, others reshape the hit
   computeShot(p, aim, serving, closeness) {
+    const W = this.tidal;
+    if (W && !serving && !W.used && p.team !== W.team && this.time < W.until && aim) {   // Tidal Lock: the well drags this return
+      W.used = true;
+      aim = [aim[0] * TIDAL_SHORT, aim[1] + (W.z - aim[1]) * TIDAL_PULL];
+      if (W.team === this.local?.team) this.ui?.popGlowC?.("TIDAL LOCK!", "#c77dff");
+    }
     const ln = !serving && this.ab.netCut(p), nh = COURT.netH;
     if (ln) COURT.netH = nh * LN;
     try { return this.ab.shot(p, this.computeShot0(p, aim, serving, closeness), serving); } finally { COURT.netH = nh; }
@@ -1356,7 +1394,16 @@ export class Match {
     if (p.behind && !serving) speed *= TITAN_SPEED;   // wall titans' swats (titanSave)
     // The Wall starts gentle and speeds up as the rally grows (owner: a bit easier): 0.75 -> 1.15 over the first ~57 shots, then
     // keeps creeping up very slowly (owner: at a 500 rally it felt the same): +0.0005 per shot, so ~1.37 at 500, capped at 1.6
-    if (p.wall) { const r = this.stats.rally; speed *= Math.min(1.6, 0.75 + Math.min(r, 57) * 0.007 + Math.max(0, r - 57) * 0.0005); }
+    // Stages (bot.js wallStage: 1500 / 2000 / 3000 / 4000 ...): each one lifts that cap by 0.15 (1.75, 1.9, 2.05 ... at most 2.6)
+    if (p.wall) {
+      const r = this.stats.rally, st = wallStage(r);
+      speed *= Math.min(1.6 + 0.15 * st, 2.6, 0.75 + Math.min(r, 57) * 0.007 + Math.max(0, r - 57) * 0.0005);
+      if (st > (this.wallStageShown || 0)) {   // announce each new stage once
+        this.wallStageShown = st;
+        this.ui?.banner("THE WALL GROWS STRONGER", "#ff9d5c", 2.2, `Stage ${st} · ${r} shots · faster returns, sharper aim`);
+        this.fx.shake(0.4); sfx.smash?.();
+      }
+    }
     if (!serving && A.flame) { speed *= 1.25; sk = "flame"; delete A.flame; }   // Flame Magic: Leo Rugiens
     if (!serving && A.thunder) { speed *= 1.18; sk = "thunder"; delete A.thunder; }
     if (spark) { speed *= 1.3; sk = "spark"; }
@@ -1522,7 +1569,7 @@ export class Match {
     sh.p = [...h.p]; sh.v = [...h.v]; sh.s = h.s; sh.t = h.t; sh.dv = h.dv || 0; sh.j = h.j || null; sh.jt = 0;
     sh.flying = true; sh.lastTeam = h.team; sh.lastHitter = h.by; sh.netted = false;
     sh.hitId = (h.base ?? sh.hitId) + 1; this.lastHit = h; this.lastHitFlight = sh.hitId;
-    this.rec?.event("h", h.by, h.kind, Math.round((h.c || 0) * 100) / 100, h.pf ? 1 : 0);
+    this.rec?.event("h", h.by, h.kind, Math.round((h.c || 0) * 100) / 100, h.pf ? 1 : 0, h.hz ? 1 : 0);   // hz: Event Horizon black hole (replays draw it)
     // Gura Gura no Mi: the air cracks like glass where it was hit and the game stops while the crack spreads (every client)
     if (h.sk === "quake") this.quakeCrack(p, new THREE.Vector3(...h.p));
     if (h.km && p) this.hollows.kumaHit(p, new THREE.Vector3(...h.p));
@@ -1538,6 +1585,7 @@ export class Match {
     const sim = simulate({ p: [...h.p], v: [...h.v], s: h.s, t: h.t, dv: h.dv || 0, j: seeAll ? h.j || null : null, jt: 0 }, 6);
     this.landing = { x: sim.end.p[0], z: sim.end.p[2], t: sim.time, smash: h.kind === "smash", team: h.team, id: sim.hitNet ? -1 : sh.hitId };
     this.endless?.onHit(h, this.landing);
+    if (p && h.kind === "smash" && (p.rank | 0) >= 1 && RACKET[p.racketId]?.perk?.id === "horizon" && !sim.hitNet) this.tidalWell(p, this.landing);
     this.ab.onHit(h, p);   // awakening abilities: helper returns, decoys, zones, teleports (awabil.js)
     // Awakening bar: every hit fills it, PERFECTs and smashes more
     if (h.kind !== "serve") this.gainAwk(p, 0.06 + (h.pf ? 0.04 : 0) + (h.kind === "smash" ? 0.03 : 0));

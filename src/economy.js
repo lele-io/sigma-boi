@@ -84,7 +84,7 @@ export function matchRewards(r, cfg) {
   const mine = r.myPoints ?? 0, theirs = (r.score?.[0] ?? 0) + (r.score?.[1] ?? 0) - mine;
   const res = recordMatch({
     won: !!r.won, level: cfg.type === "online" ? null : cfg.wall ? 0.3 : cfg.level ?? 0.3, online: cfg.type === "online", size: cfg.size || 1,
-    hits: r.stats.hits, smashes: r.stats.smashes, longest: r.stats.longest, myPoints: mine, margin: mine - theirs,
+    hits: r.stats.hits, smashes: r.stats.smashes, longest: r.stats.longest, myPoints: mine, margin: mine - theirs, wall: !!cfg.wall,
     perfects: r.stats.perfects || 0, swerves: r.stats.swerves || 0, skills: r.stats.skills || 0, dashes: r.stats.dashes || 0, boss: !!cfg.boss,
     rarity: RARITY[(RACKET[cfg.racket || profile().equipped] || RACKET.practice).rarity].tier, xpK: cfg.rewardK || 1,
   });

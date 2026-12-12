@@ -48,8 +48,9 @@ export class Recorder {
   async pack(cfg, names) {
     const m = this.m, n = this.frames.length, w = n ? this.frames[0].length : 0, cols = [];
     for (let c = 0; c < w; c++) { const col = new Array(n); let prev = 0; for (let i = 0; i < n; i++) { const v = this.frames[i][c]; col[i] = v - prev; prev = v; } cols.push(col); }
-    const players = m.opts.players.map(({ id, name, team, racket, rank, look, skill, boss, wall }) => ({ id, name, team, racket, rank, look, skill, boss, wall }));
-    const body = { v: 1, hz: REC_HZ, n, cols, ev: this.ev, players, names, size: m.opts.teamSize, points: m.pointsToWin, courtK: m.courtK, oneRally: !!m.opts.oneRally };
+    // (model / size / hands: Mahoraga and other model bodies; fv: transformation look; arena: forced arenas like Endless / moon / cyber)
+    const players = m.opts.players.map(({ id, name, team, racket, rank, look, skill, boss, wall, model, size, hands, fv, trail, omni }) => ({ id, name, team, racket, rank, look, skill, boss, wall, model, size, hands, fv, trail, omni }));
+    const body = { v: 1, hz: REC_HZ, n, cols, ev: this.ev, players, names, size: m.opts.teamSize, points: m.pointsToWin, courtK: m.courtK, oneRally: !!m.opts.oneRally, arena: m.opts.arena, endless: !!m.opts.endless };
     const data = await gzip(JSON.stringify(body));
     const meta = { names, score: [...m.score], dur: Math.round(n / REC_HZ), mode: modeLabel(cfg) };
     if (cfg?.wall) meta.rally = this.ev.filter((e) => e[1] === "h").length;   // The Wall: the clip card shows the rally length, not a score
@@ -206,6 +207,7 @@ export class ReplayDriver {
       const smash = e[3] === "smash";
       if (smash) sfx.smash(); else sfx.hit(e[4] || 0.4, 0);
       if (e[5]) sfx.perfect();
+      if (e[6]) m.blackHole(at);   // Event Horizon catch (hit carried hz)
       m.fx.emit(at, smash ? "#ff6b4a" : "#ffffff", smash ? 30 : 12, smash ? 6 : 3, 0.4);
     } else if (e[1] === "p") {
       const team = e[2], reason = e[3], col = team === 0 ? "#7dffb0" : "#ff7d9b";

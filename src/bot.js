@@ -86,6 +86,8 @@ export class BotBrain {
         if (pl.y > 2.35 && p.onGround && tLeft < tUp + 0.05 && tLeft > tUp - 0.12 && dist < 1.6 && (this.smashRoll || this.level > 0.6)) inp.jump = true;
         // Nightmare: just before contact, re-aim at the hardest spot for the receiver as they stand now
         if (this.tier.hardest && tLeft < 0.32 && this.hardFor !== sh.hitId) { this.hardFor = sh.hitId; this.hardestAim(pl); }
+        // The Wall from stage 1 (1500 shots): more and more of its returns go to the hardest spot (rolled once per shot)
+        else if (this.wall && tLeft < 0.32 && this.hardFor !== sh.hitId) { this.hardFor = sh.hitId; if (Math.random() < Math.min(0.9, wallStage(this.m.stats.rally) * WALL_HARD)) this.hardestAim(pl); }
         // power swing: smash high balls (how often depends on skill), charge in advance
         this.wantSmash = ((pl.y > 2.1 || this.smashOnly) && this.smashRoll) || !!p.arm.verdict || !!p.arm.splitter;
         inp.maxPower = this.wall ? Math.min(0.45, this.power) : this.wantSmash ? 1 : this.power; // a bot that didn't plan a smash can't stumble into one by over-charging
@@ -227,5 +229,10 @@ export class BotBrain {
     this.aim = [best.x + ox * (Math.random() - 0.3) * e, best.z + (Math.random() - 0.5) * e];
   }
 }
+// The Wall's stages (owner, 2026-12-11: "at 1500 it gets stronger, at 2000 even stronger, then every 1k"): 0 below 1500 shots,
+// 1 from 1500, 2 from 2000, 3 from 3000, 4 from 4000 ... Each stage raises its speed cap (match.computeShot) and how often it
+// aims at the hardest spot for you (WALL_HARD per stage, like Nightmare's re-aim)
+export const wallStage = (r) => (r < 1500 ? 0 : r < 2000 ? 1 : 2 + Math.floor((r - 2000) / 1000));
+const WALL_HARD = 0.3;
 // enemy Nightmare bots play with these stat multipliers (main.botPlayers)
 export const NIGHTMARE_MUL = { move: 1.12, reach: 1.1, shot: 1.06, dashCd: 0.85 };

@@ -20,7 +20,21 @@ export const TITLES = {
   psycho: { name: "Cyberpsycho", color: "#ff1f3d" },
   gonk: { name: "Gonk Survivor", color: "#ffb35a" },
   moon: { name: "See You on the Moon", color: "#e8ecff" },
+  // personal titles (owner gives them to one player by name, `NAMED`): never in the Pass, hidden in the Loadout unless owned.
+  // fx = animated look (style.css `.tfx-<fx>`) instead of one flat color
+  laoshi: { name: "Lao Shi", color: "#ffd36b", fx: "laoshi", personal: true },
 };
+// username (lower case) -> personal titles that account gets (owner, 2026-12-11: Memehog = "Lao Shi")
+const NAMED = { memehog: ["laoshi"] };
+// gives a player their personal titles (called when the top bar draws: after boot, logins and renames); true if something new
+export function grantNamed(p) {
+  const ids = NAMED[String(p.name || "").trim().toLowerCase()] || [];
+  let got = false;
+  for (const id of ids) if (!p.cos?.titles?.[id]) { giveCos(p, "title", id); if (p.cos.title !== id) p.cos.title = id; got = true; }
+  return got;
+}
+// class + style for a title chip: flashy titles get their fx class
+export const titleCls = (T) => (T?.fx ? " tfx-" + T.fx : "");
 export const cos = (p = profile()) => p.cos || { trails: {}, titles: {}, trail: "", title: "" };
 export function giveCos(p, kind, id) {
   p.cos = p.cos || { trails: {}, titles: {}, trail: "", title: "" };

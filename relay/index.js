@@ -9,6 +9,7 @@
 //   GET /poll/<id> -> {counts: {option: n}}; POST /poll/<id> {voter, v, text?, name?} -> same (one vote per voter id, can change;
 //   v = an option id [a-z0-9]{1,12}; v "other" may carry a typed answer, max 300 chars)
 //   POST /poll/<id>/answers {p, sig} (dev-signed {t:"pollread", at, id}) -> {counts, answers: [{text, name, at}]} for dev.html
+//   POST /poll/<id> {voter, name, rank: {order, other, between, q}} -> {ok}: ranking form, read back only in answers (ranks)
 //   GET /chat, /names -> public chat + usernames (chat.js)
 //   POST /gate, /gate/unlock, /gate/dev -> password gate + device bans (gate.js). Game sockets (/ws, /chat) and name
 //   claims need the device id + gate token (?dv=&t=, or {i, t} in the /names body): banned or locked devices are refused.
@@ -119,7 +120,9 @@ export class Poll extends DurableObject {
         const [, idea, voter] = k.split(":");
         raters.push({ idea, r: r === 1 ? 1 : -1, name: nm.get(voter) || "" });
       }
-      return json({ counts: await counts(), answers: list, voters, raters, ideas: allIdeas });
+      // ranking polls ("racket-vote"): each voter's full form, "k:<voter>" (newest first)
+      const ranks = [...(await st.list({ prefix: "k:" })).values()].sort((a, b) => b.at - a.at);
+      return json({ counts: await counts(), answers: list, voters, raters, ideas: allIdeas, ranks });
     }
     if (req.method === "POST") {
       let body; try { body = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
@@ -134,6 +137,17 @@ export class Poll extends DurableObject {
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         await st.put("i:" + id, { id, text, name: String(body.name || "").slice(0, 20), by: voter, at: Date.now(), up: 0, down: 0 });
         return json({ counts: await counts(), ideas: await ideas() });
+      }
+      // ranking form (owner 2026-12-11, "PLEASE VOTE! URGENT (kinda)"): {rank: {order: [9 option ids, favorite first], other,
+      // between: [a, b] (where the typed idea would rank, 1-9), q}}. One per voter (sending again replaces it). Only the dev reads it.
+      if (body.rank && typeof body.rank === "object") {
+        const R = body.rank, order = Array.isArray(R.order) ? R.order.map(String).filter((x) => OPT_RE.test(x)).slice(0, 12) : [];
+        const other = String(R.other || "").replace(/\s+/g, " ").trim().slice(0, 400), q = String(R.q || "").replace(/\s+/g, " ").trim().slice(0, 400);
+        const between = Array.isArray(R.between) ? R.between.slice(0, 2).map((n) => Math.max(0, Math.min(10, n | 0))) : [];
+        if (order.length < 2 || new Set(order).size !== order.length || !other || !q) return json({ error: "incomplete" }, 400);
+        const name = String(body.name || "").slice(0, 20), prev = await st.get("k:" + voter);
+        await st.put("k:" + voter, { name, order, other, between, q, at: Date.now(), first: prev?.first || Date.now() });
+        return json({ ok: true });
       }
       if (typeof body.rate === "string") {   // rate an idea: r = 1 (like) / -1 (dislike) / 0 (clear)
         const it = await st.get("i:" + body.rate); if (!it) return json({ error: "gone", ideas: await ideas() }, 404);

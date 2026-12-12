@@ -11,9 +11,10 @@ import { formVariants } from "./bossmodel.js";
 import { SKILLS, SKILL, SKILL_RATES, SKILL_DUPE_YEN, summonSkill, skillGlyph, techRarityColor } from "./skills.js";
 import { item, yenAmt } from "./tickets.js";
 import { questEvent } from "./pass.js";
-import { TRAILS, TITLES, cos } from "./cosmetics.js";
+import { TRAILS, TITLES, cos, titleCls } from "./cosmetics.js";
 import { binds, keyName } from "./keybinds.js";
 import { sfx } from "./sfx.js";
+import { playHorizonConvene } from "./convene.js";
 import "./summon.css";
 import { HAIR, OUTFIT, HAT, FACE, EYES, BROWS, MOUTH, BUILD, EYEWEAR, NECK, WRIST, SKIN_TONES, PALETTE, EYE_COLORS, DEFAULT_LOOK, normalizeLook, randomLook } from "./looks.js";
 
@@ -157,8 +158,9 @@ export function openLoadout(host, lobby, onChange) {
       const c = cos();
       for (const [id, T] of [["", { name: "No title", color: "#9a93a8" }], ...Object.entries(TITLES)]) {
         const own = !id || !!c.titles[id];
+        if (T.personal && !own) continue;   // someone's personal title: only its owner sees it
         grid.append(h("button", { class: "rcard ticard" + (own ? "" : " locked") + (id === tiSel ? " sel" : "") + (id === (c.title || "") ? " eq" : ""), style: `--tc:${T.color}`,
-          onclick: () => { tiSel = id; sfx.ui(); draw(); } }, h("span", { class: "ttart" }, T.name), own ? null : h("div", { class: "cnt" }, "PASS")));
+          onclick: () => { tiSel = id; sfx.ui(); draw(); } }, h("span", { class: "ttart" + titleCls(T) }, T.name), own ? null : h("div", { class: "cnt" }, "PASS")));
       }
       return;
     }
@@ -246,7 +248,7 @@ export function openLoadout(host, lobby, onChange) {
     if (section === "titles") {
       const c = cos(), T = TITLES[tiSel] || { name: "No title", color: "#9a93a8" }, own = !tiSel || !!c.titles[tiSel], eq = (c.title || "") === tiSel;
       detail.append(
-        h("div", { class: "dhead" }, h("div", {}, h("div", { class: "dname", style: `color:${T.color}` }, T.name), h("span", { class: "chip" }, "Name title")),
+        h("div", { class: "dhead" }, h("div", {}, h("div", { class: "dname" + titleCls(T), style: `color:${T.color}` }, T.name), h("span", { class: "chip" }, "Name title")),
           eq ? h("span", { class: "chip" }, "Equipped") : h("button", { class: "btn hot", disabled: !own, onclick: () => { update((q) => { q.cos = { ...cos(q), title: tiSel }; }); sfx.ui(); onChange && onChange(); draw(); } }, own ? "Equip" : "Locked")),
         h("div", { class: "muted", style: "margin:8px 0" }, "Shown under your name on your player card and on your in-match name tag."),
         own ? "" : h("div", { class: "muted", style: "font-size:13px" }, "Unlock it in the Rally Pass (Edgerunners season)."));
@@ -407,7 +409,15 @@ function reveal(host, lobby, results, done) {
   let i = 0;
   const box = h("div", { class: "reveal" }); host.append(box); host.classList.add("cine");
   const finish = () => { box.remove(); host.classList.remove("cine"); done(); };
-  const summary = () => {
+  // Singular pulls (Event Horizon) get their own convene (convene.js) and it is never skipped (owner 2026-12-11: "if you press
+  // 'skip all' then u still see the entire animation"): Skip all / the big-batch summary first play every one not shown yet
+  const shownHz = new Set();
+  const hzCard = (x) => ({ name: x.r.name.toUpperCase(), stats: statBars(x.r.id), badge: rarityBadge(x.r.rarity), sub: `1 in ${SINGULAR_ODDS.toLocaleString()}`,
+    status: x.isNew ? h("div", { class: "new big" }, "New racket") : h("div", { class: "muted" }, `Duplicate · +${x.refund} Yen · can be fused`) });
+  const convene = (x) => { shownHz.add(x); lobby.endSummon(); box.innerHTML = ""; return playHorizonConvene({ racketId: x.r.id, card: hzCard(x) }); };
+  const convenes = async () => { for (const x of results) if (RARITY[x.r.rarity].singular && !shownHz.has(x)) await convene(x); };
+  const summary = async () => {
+    await convenes();
     box.innerHTML = "";
     box.append(h("div", { class: "card", style: "max-width:680px;max-height:calc(100vh - 48px);overflow:auto" }, h("h2", {}, `Summon results · ${results.length}`),
       ...summaryGrid(results),
@@ -416,13 +426,15 @@ function reveal(host, lobby, results, done) {
   // a big batch (Spin all): one cutscene for the best pull, then the summary
   if (results.length > 10) {
     const best = results.reduce((a, x) => (RARITY[x.r.rarity].tier > RARITY[a.r.rarity].tier ? x : a), results[0]);
+    if (RARITY[best.r.rarity].singular) { summary(); return; }
     box.append(h("div", { class: "row", style: "position:absolute;bottom:24px;left:0;right:0" }, h("button", { class: "btn hot", onclick: () => { sfx.ui(); lobby.skipSummon(); } }, "Skip animation")));
     lobby.playSummon(best.r, () => { sfx.summon(RARITY[best.r.rarity].tier); lobby.endSummon(); summary(); });
     return;
   }
   const next = () => {
     if (i >= results.length) return results.length > 1 ? summary() : finish();
-    const { r, isNew, refund } = results[i++];
+    const x = results[i++], { r, isNew, refund } = x;
+    if (RARITY[r.rarity].singular && !shownHz.has(x)) { convene(x).then(next); return; }
     box.innerHTML = "";
     const skip = results.length > 1 ? h("button", { class: "btn", onclick: () => { lobby.endSummon(); summary(); } }, "Skip all") : null;
     const skipAnim = h("button", { class: "btn hot", onclick: () => { sfx.ui(); lobby.skipSummon(); } }, "Skip animation");

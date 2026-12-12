@@ -91,8 +91,145 @@ function ideasCard(P) {
     ideasBlock(P, "Type an idea… (Enter to send)"));
 }
 
-// every poll in POLLS, stacked (title screen)
-export const pollCards = () => h("div", { class: "polls" }, ...POLLS.map((P) => pollCard(P)));
+// title screen (owner 2026-12-11): the community polls (POLLS) are off the public screen and only on dev.html; the title shows the
+// racket ranking vote instead (RANK_POLL)
+export const pollCards = () => h("div", { class: "polls" }, voteCard());
+
+// "PLEASE VOTE! URGENT (kinda)": players rank the ultra-rare racket ideas 1-9 by dragging names into numbered boxes, then answer
+// "Any other ideas?" (+ where it would rank) and "Any questions?" ("no" counts). One form per voter id, sent to the relay
+// (POST /poll/racket-vote {rank}); only dev.html reads it (Social → Poll → Racket vote).
+export const RANK_POLL = {
+  id: "racket-vote", tag: "PLEASE VOTE! URGENT (kinda)",
+  q: "rank these racket ideas in order of your favorite ones. one of these rackets will eventually become the rarest racket with the same rarity as golden miku (1/1,562,500).",
+  opts: [
+    ["supernova", "Supernova / Requiem of a Dying Star / Last Light's Encore"],
+    ["leviathan", "Leviathan / Abyssal Hymn / Leviathan's Lullaby"],
+    ["storm", "Stormcaller / Stormbearer's Oath / Thousandfold Thunder"],
+    ["zero", "Absolute Zero / Frozen Second / Rime-Bound Stillness"],
+    ["magma", "Magma Heart / Emberforged Heart / Molten Requiem"],
+    ["sovereign", "The Sovereign / Sovereign's Verdict / Crown of Unspoken Law"],
+    ["phoenix", "Phoenix / Ashborn Aria / Phoenix's Second Dawn"],
+    ["clock", "Grand Clockwork / Twelfth Chime / Midnight Clockwork"],
+    ["cupidium", "Cupidium / Heartstring's Pledge / Cupid's Arrow"],
+  ],
+};
+const isNo = (t) => /^\s*no\.?\s*$/i.test(t || "");
+function voteCard() {
+  const key = "rallyriot.poll." + RANK_POLL.id;
+  const el = h("div", { class: "poll rvote" });
+  const draw = () => {
+    const done = !!store.get(key);
+    el.innerHTML = "";
+    el.append(h("div", { class: "ptag rv-tag" }, RANK_POLL.tag),
+      h("div", { class: "pq" }, "Rank the racket ideas: one becomes the rarest racket in the game."),
+      h("button", { class: "btn hot rv-go", onclick: () => { sfx.ui(); openRankVote(() => draw()); } }, done ? "Change my vote" : "VOTE"),
+      h("div", { class: "pfoot" }, done ? "Vote sent · thanks!" : "Takes about a minute."));
+  };
+  draw();
+  return el;
+}
+// the ranking form (modal). Drag a name into a numbered box (a filled box swaps); tap a name then a box works too (touch).
+export function openRankVote(onDone) {
+  const key = "rallyriot.poll." + RANK_POLL.id;
+  let saved = null; try { saved = JSON.parse(store.get(key) || "null"); } catch (e) {}
+  const slots = Array(9).fill(null);   // option id per box (index 0 = rank 1)
+  if (saved?.order?.length === 9) saved.order.forEach((id, i) => (slots[i] = id));
+  const label = Object.fromEntries(RANK_POLL.opts);
+  let picked = null, busy = false, note = "";
+  const ov = h("div", { class: "rv-ov" }), box = h("div", { class: "rv-box" });
+  const other = h("textarea", { class: "rv-text", rows: 2, maxlength: 400, placeholder: "Type your idea, or \"no\"" });
+  const q = h("textarea", { class: "rv-text", rows: 2, maxlength: 400, placeholder: "Type your question, or \"no\"" });
+  const selA = h("select", { class: "rv-sel" }), selB = h("select", { class: "rv-sel" });
+  for (const s of [selA, selB]) { s.append(h("option", { value: "" }, "_")); for (let i = 1; i <= 9; i++) s.append(h("option", { value: String(i) }, String(i))); }
+  if (saved) { other.value = saved.other || ""; q.value = saved.q || ""; selA.value = String(saved.between?.[0] || ""); selB.value = String(saved.between?.[1] || ""); }
+  for (const t of [other, q]) t.addEventListener("keydown", (e) => e.stopPropagation());
+  const pool = h("div", { class: "rv-pool" }), grid = h("div", { class: "rv-slots" });
+  const submit = h("button", { class: "btn hot rv-submit" }, "Submit");
+  const foot = h("div", { class: "rv-note" });
+  const noBtn = (t) => h("button", { class: "rv-no", onclick: () => { t.value = "no"; sfx.ui(); check(); } }, "No");
+  const between = h("div", { class: "rv-between" }, "I rank this in between ranking ", selA, " and ", selB);
+  const complete = () => slots.every(Boolean) && other.value.trim() && q.value.trim() && (isNo(other.value) || (selA.value && selB.value));
+  const check = () => {
+    between.classList.toggle("off", isNo(other.value));
+    submit.disabled = busy || !complete();
+    foot.textContent = note || (complete() ? "All done: hit Submit." : !slots.every(Boolean) ? `Place all 9 (${slots.filter(Boolean).length}/9)` : "Fill in both questions (type or pick \"no\").");
+  };
+  const chip = (id, from) => {
+    const c = h("div", { class: "rv-chip" + (picked === id ? " on" : ""), "data-id": id }, ...label[id].split(" / ").map((n, i) => h("span", { class: i ? "alt" : "main" }, n)));
+    c.addEventListener("pointerdown", (e) => startDrag(e, id, from, c));
+    return c;
+  };
+  const place = (id, to) => {   // to = box index; a filled box sends its name back where this one came from
+    const from = slots.indexOf(id), had = slots[to];
+    if (from >= 0) slots[from] = had;   // (from the pool: the old name just falls back into the pool)
+    slots[to] = id; picked = null; sfx.ui(); draw();
+  };
+  const unplace = (id) => { const i = slots.indexOf(id); if (i >= 0) slots[i] = null; picked = null; draw(); };
+  // pointer drag (mouse + touch): a ghost follows the pointer; dropping on a box places it, on the pool takes it out; a click
+  // without moving picks the name (then click a box)
+  let drag = null;
+  function startDrag(e, id, from, el0) {
+    e.preventDefault();
+    const r = el0.getBoundingClientRect();
+    drag = { id, from, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, ghost: null, w: r.width };
+    const move = (ev) => {
+      if (!drag.ghost && Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) > 6) {
+        drag.ghost = el0.cloneNode(true); drag.ghost.classList.add("rv-ghost"); drag.ghost.style.width = drag.w + "px"; document.body.append(drag.ghost); el0.classList.add("rv-lift");
+      }
+      if (drag.ghost) {
+        drag.ghost.style.left = ev.clientX - drag.dx + "px"; drag.ghost.style.top = ev.clientY - drag.dy + "px";
+        for (const s of grid.children) s.classList.toggle("hov", inside(s, ev));
+      }
+    };
+    const up = (ev) => {
+      removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+      const d = drag; drag = null;
+      if (!d.ghost) { picked = picked === id ? null : id; sfx.ui(); draw(); return; }
+      d.ghost.remove();
+      const hit = [...grid.children].findIndex((s) => inside(s, ev));
+      if (hit >= 0) place(id, hit); else if (inside(pool, ev) && from === "slot") unplace(id); else draw();
+    };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  }
+  const inside = (n, ev) => { const r = n.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom; };
+  function draw() {
+    pool.innerHTML = ""; grid.innerHTML = "";
+    const left = RANK_POLL.opts.map(([id]) => id).filter((id) => !slots.includes(id));
+    pool.append(...left.map((id) => chip(id, "pool")));
+    if (!left.length) pool.append(h("div", { class: "rv-empty" }, "All placed! Drag one back here to take it out."));
+    slots.forEach((id, i) => grid.append(h("div", { class: "rv-slot" + (id ? " full" : "") + (i < 3 ? " top" + (i + 1) : ""), onclick: () => { if (picked) place(picked, i); } },
+      h("b", { class: "rv-n" }, String(i + 1)), id ? chip(id, "slot") : h("span", { class: "rv-hint" }, i === 0 ? "favorite" : i === 8 ? "least favorite" : picked ? "tap to place" : "drop here"))));
+    check();
+  }
+  const close = () => { ov.remove(); removeEventListener("keydown", esc, true); };
+  const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  addEventListener("keydown", esc, true);
+  submit.onclick = async () => {
+    if (!complete() || busy) return;
+    busy = true; note = "Sending…"; check();
+    const rank = { order: [...slots], other: other.value.trim(), between: isNo(other.value) ? [] : [+selA.value, +selB.value], q: q.value.trim() };
+    try {
+      const r = await fetch(`${RELAY_URL}/poll/${RANK_POLL.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voter: voterId(), name: profile().name, rank }) });
+      if (!r.ok) throw new Error("relay " + r.status);
+      store.set(key, JSON.stringify(rank)); sfx.summon?.(1);
+      box.innerHTML = ""; box.append(h("div", { class: "rv-thanks" }, h("b", {}, "THANK YOU!"), h("div", {}, "Your ranking was sent."), h("button", { class: "btn hot", onclick: () => { close(); onDone?.(); } }, "Close")));
+    } catch (e) { busy = false; note = "Couldn't reach the server, try again."; check(); note = ""; }
+  };
+  other.addEventListener("input", check); q.addEventListener("input", check); selA.onchange = check; selB.onchange = check;
+  box.append(
+    h("button", { class: "rv-x", title: "Close", onclick: close }, "×"),
+    h("div", { class: "rv-tag" }, RANK_POLL.tag),
+    h("div", { class: "rv-q" }, RANK_POLL.q),
+    h("div", { class: "rv-cols" },
+      h("div", { class: "rv-col" }, h("div", { class: "rv-lbl" }, "Racket ideas (drag into a box)"), pool),
+      h("div", { class: "rv-col" }, h("div", { class: "rv-lbl" }, "Your ranking (1 = favorite)"), grid)),
+    h("div", { class: "rv-field" }, h("div", { class: "rv-lbl" }, "Any other ideas?"), h("div", { class: "rv-row" }, other, noBtn(other)), between),
+    h("div", { class: "rv-field" }, h("div", { class: "rv-lbl" }, "Any questions?"), h("div", { class: "rv-row" }, q, noBtn(q))),
+    h("div", { class: "rv-end" }, foot, submit));
+  ov.append(box); ov.addEventListener("pointerdown", (e) => { if (e.target === ov) close(); });
+  document.body.append(ov);
+  draw();
+}
 export function pollCard(P = POLLS[0]) {
   if (P.ideas) return ideasCard(P);
   const key = "rallyriot.poll." + P.id;

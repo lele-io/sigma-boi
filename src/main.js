@@ -40,7 +40,7 @@ import { bossPlayer, bossDef, BOSS_IDS, bossLive } from "./bosses.js";
 import { openEvents, eventsClaimable, recordTrial, TRIAL, starText } from "./events.js";
 import { SKILL, skillGlyph } from "./skills.js";
 import { gfx, pixelRatio, potatoScene, POTATO_FPS } from "./gfx.js";
-import { trailColor, titleOf } from "./cosmetics.js";
+import { trailColor, titleOf, grantNamed, titleCls } from "./cosmetics.js";
 import { applyCfgMods, simResult, openSim, simClaimable, rewardTiles } from "./modes.js";
 import { challengeTab } from "./challenge.js";
 import { openTrade, tradeWaiting } from "./trade.js";
@@ -266,6 +266,7 @@ class Game {
   }
 
   drawTopbar() {
+    if (grantNamed(profile())) update(() => {});   // personal titles (cosmetics.js NAMED): saved + synced to the account
     // red dot on the Pass button while a pass tier is waiting to be claimed
     if (this.passBtn) { const n = claimable(); this.passBtn.querySelector(".badge")?.remove(); if (n) this.passBtn.append(h("span", { class: "badge" }, String(n))); }
     if (this.simBtn) { const n = simClaimable(); this.simBtn.querySelector(".badge")?.remove(); if (n) this.simBtn.append(h("span", { class: "badge" }, String(n))); }
@@ -292,7 +293,7 @@ class Game {
     const ib = (ic, t, title, id) => h("button", { class: "ibtn", title, onclick: () => { sfx.ui(); this.toggleMenu(id); } }, ...icon2(ic, t), h("span", {}, title));
     this.topbar.append(h("div", { class: "quick" }, ib("custom", "t_brush", "Customize", "customize"), ib("book", "t_bolt", "Techniques", "techs"), ib("help", "t_help", "How to play", "howto"), ib("gear", "t_gear", "Settings", "controls")));
     this.topbar.append(h("div", { class: "pcard" },
-      h("div", { class: "me" }, racketIcon(r), h("div", {}, name, titleOf() ? h("div", { class: "ptitle", style: `--tc:${titleOf().color}` }, titleOf().name) : null, h("div", { class: "eqr" }, r.name, rarityBadge(r.rarity)))),
+      h("div", { class: "me" }, racketIcon(r), h("div", {}, name, titleOf() ? h("div", { class: "ptitle" + titleCls(titleOf()), style: `--tc:${titleOf().color}` }, titleOf().name) : null, h("div", { class: "eqr" }, r.name, rarityBadge(r.rarity)))),
       h("div", { class: "wallet" },
         h("span", { class: "cur yen", title: "Yen Crystals" }, item("yen", 20), h("b", {}, p.yen.toLocaleString())),
         h("span", { class: "cur spin", title: "Spins" }, item("spin", 20), h("b", {}, p.spins)),
@@ -530,12 +531,16 @@ class Game {
   async watchReplay(id, view = "video") {
     const clip = typeof id === "object" ? id : await loadClip(id);
     await this.physics; needForMatch(clip.players || [], {});   // (an unpacked clip object plays without the relay: tests)
+    // body models (bosses, the Founding Titan's wall titans, Mahoraga) must be in BEFORE the Match is built, like startMatch does,
+    // or the clip falls back to the built-in stand-ins
+    const bodies = bodyModelsFor(clip.players || [], { endless: clip.endless });
+    if (bodies) { this.toast("Loading…"); await Promise.race([bodies, new Promise((r) => setTimeout(r, 20000))]); }
     this.menu?.close();
     this.clearUI(); this.lobby = null; this.menu = null; this.topbar = null; this.passBtn = null; this.eventsBtn = null; this.pendingClip = null; chatVisible(false);
     const hud = new MatchHUD(this.ui, clip.names, false);
     const m = new Match(this, {
       teamSize: clip.size, localId: null, pointsToWin: clip.points, ui: hud, players: clip.players.map((pd) => ({ ...pd, kind: "remote" })),
-      spectate: true, names: clip.names, myName: profile().name, pace: 1, bossIntro: false, courtK: clip.courtK || 1, oneRally: !!clip.oneRally,
+      spectate: true, names: clip.names, myName: profile().name, pace: 1, bossIntro: false, courtK: clip.courtK || 1, oneRally: !!clip.oneRally, arena: clip.arena, endless: !!clip.endless,
       replay: { clip, view }, onEnd: () => {},
     });
     const d = m.dispose.bind(m); m.dispose = () => { hud.dispose(); d(); };

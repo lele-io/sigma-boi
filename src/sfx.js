@@ -34,6 +34,15 @@ export const sfx = {
   perfect() { tone(1568, 1568, 0.18, 0.09, "sine"); tone(2093, 2093, 0.28, 0.08, "sine", 0.05); noise(0.04, 7000, 3, 0.3, "highpass"); },
   matchPoint() { tone(150, 60, 0.4, 0.4, "sine"); tone(392, 392, 0.12, 0.12, "square", 0.12); tone(523, 523, 0.3, 0.12, "square", 0.26); },
   scoreTick(good) { tone(good ? 1046 : 330, good ? 1568 : 300, 0.12, 0.08, "triangle", 0.35); },
+  // Event Horizon convene (convene.js): rising whoosh, orrery chimes, the hole opening, the infall drone, heartbeats, the flash and
+  // the name card's thump
+  hzRise(d = 1.6) { tone(90, 420, d, 0.12, "sine"); noise(d, 2400, 0.6, 0.12, "highpass"); },
+  hzChime(i = 0) { const b = [784, 988, 1175][i % 3]; tone(b, b, 1.4, 0.07, "sine"); tone(b * 1.5, b * 1.5, 1.1, 0.04, "sine", 0.04); tone(b * 2.01, b * 2, 0.9, 0.025, "triangle", 0.08); },
+  hzOpen() { tone(240, 40, 1.2, 0.45, "sine"); noise(1.2, 220, 0.7, 0.6, "lowpass"); tone(60, 30, 1.6, 0.35, "sawtooth"); },
+  hzDrone(d = 2) { tone(55, 38, d, 0.3, "sawtooth"); tone(82, 60, d, 0.2, "square"); noise(d, 140, 0.5, 0.7, "lowpass"); tone(180, 2400, d, 0.05, "sine"); },
+  hzBeat(i = 0) { tone(70, 34, 0.35, 0.6 + i * 0.12, "sine"); noise(0.14, 120, 1, 0.5 + i * 0.1, "lowpass"); },
+  hzFlash() { noise(1.4, 5000, 0.4, 0.4, "highpass"); tone(1568, 3136, 0.5, 0.12, "sine"); [0, 4, 7, 12].forEach((k, i) => tone(523.25 * Math.pow(2, k / 12), 523.25 * Math.pow(2, k / 12), 1.6, 0.07, "triangle", 0.1 + i * 0.06)); },
+  hzThump() { tone(110, 30, 0.5, 0.9, "sine"); noise(0.3, 180, 0.8, 1.1, "lowpass"); tone(1975, 1975, 0.6, 0.05, "sine", 0.03); },
   smash() { noise(0.25, 900, 0.7, 1.6); tone(220, 50, 0.35, 0.6, "sawtooth"); },
   swing() { noise(0.12, 1200, 0.6, 0.15, "highpass"); },
   dash() { noise(0.18, 600, 0.5, 0.35, "lowpass"); },

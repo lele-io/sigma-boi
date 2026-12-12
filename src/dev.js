@@ -5,7 +5,7 @@ import { h } from "./ui.js";
 import { devJwk, setDevKey, clearDevKey, devSign } from "./devkey.js";
 import { approvedList, deviceId, deviceCode, cleanId } from "./gate.js";
 import { BOSS_IDS } from "./bosses.js";
-import { POLLS } from "./poll.js";
+import { POLLS, RANK_POLL } from "./poll.js";
 import { RACKETS, RARITY, isBossWeapon } from "./rackets.js";
 import { UPDATES } from "./flags.js";
 import { SITES, siteKey, thisSite } from "./sites.js";
@@ -125,7 +125,47 @@ async function bimgPost(body, payload) {
   if (!r.ok || !j.ok) throw new Error(r.status === 404 ? "The relay doesn't have /bimg yet — redeploy it." : j.error || "relay said " + r.status);
 }
 // the title-screen poll + past polls: vote counts, who voted what, typed "Other" answers and ideas (relay POST /poll/<id>/answers, dev-signed)
-function pollCards() { return POLLS.map((P0) => pollCard(P0, true)); }
+// (2026-12-11: POLLS are no longer on the title screen, dev only; the title shows the racket ranking vote, rankVoteCard)
+function pollCards() { return POLLS.map((P0) => pollCard(P0, false)); }
+// racket ranking vote: who submitted (newest first) + the average rank of each idea; click a name to see their whole form
+function rankVoteCard() {
+  S.polls ||= {}; const st = (S.polls[RANK_POLL.id] ||= {});
+  const load = async () => {
+    st.note = "Loading…"; render();
+    try {
+      const m = await devSign({ t: "pollread", at: Date.now(), id: RANK_POLL.id });
+      const r = await fetch(RELAY + "/poll/" + RANK_POLL.id + "/answers", { method: "POST", body: JSON.stringify(m) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "relay said " + r.status);
+      st.data = j; st.note = j.ranks ? "" : "The relay doesn't return rankings yet: redeploy it.";
+    } catch (e) { st.note = e.message === "nokey" ? "No dev key on this device." : "Couldn't load: " + (e.message || e); }
+    render();
+  };
+  if (!st.data && !st.note) load();
+  const ranks = (st.data && st.data.ranks) || [], label = Object.fromEntries(RANK_POLL.opts);
+  const avg = RANK_POLL.opts.map(([id]) => {
+    const L = ranks.map((x) => x.order.indexOf(id) + 1).filter((n) => n > 0);
+    return { id, n: L.length, avg: L.length ? L.reduce((a, b) => a + b, 0) / L.length : 99, firsts: ranks.filter((x) => x.order[0] === id).length };
+  }).sort((a, b) => a.avg - b.avg);
+  const sel = ranks.find((x) => x.at + ":" + x.name === st.sel);
+  const field = (q, a) => h("div", { class: "pan", style: "margin-top:8px" }, h("div", { class: "sub" }, q), h("div", { style: "white-space:pre-wrap;margin-top:4px" }, a));
+  return h("div", { class: "card" }, h("h2", {}, "Racket vote · on the title screen"),
+    h("div", { class: "sub", style: "margin-bottom:8px" }, `"${RANK_POLL.tag}" · ${ranks.length} submission${ranks.length === 1 ? "" : "s"}`),
+    h("div", { class: "row" }, h("button", { onclick: load }, "Refresh")),
+    ranks.length ? h("div", { style: "margin-top:10px" }, h("div", { class: "sub", style: "margin-bottom:4px" }, "Average rank (lower = more loved)"),
+      ...avg.map((a, i) => h("div", { class: "row", style: "gap:8px;margin:2px 0" }, h("b", { style: "width:22px" }, String(i + 1)),
+        h("span", { style: "flex:1" }, label[a.id]), h("span", { class: "chip" }, a.n ? "avg " + a.avg.toFixed(2) : "-"), h("span", { class: "chip ok" }, `#1 × ${a.firsts}`)))) : "",
+    h("div", { class: "sub", style: "margin:12px 0 4px" }, "Who submitted (click one)"),
+    ranks.length ? h("div", { class: "row", style: "flex-wrap:wrap;gap:6px" }, ...ranks.map((x) => h("button", {
+      class: st.sel === x.at + ":" + x.name ? "hot" : "", title: new Date(x.at).toLocaleString(),
+      onclick: () => { st.sel = st.sel === x.at + ":" + x.name ? null : x.at + ":" + x.name; render(); } }, x.name || "anonymous"))) : h("div", { class: "sub" }, "Nobody yet."),
+    sel ? h("div", { class: "pans", style: "margin-top:12px" },
+      h("div", { class: "pan" }, h("b", {}, sel.name || "anonymous"), h("span", { class: "sub" }, " · " + new Date(sel.at).toLocaleString())),
+      field(RANK_POLL.q, h("ol", { style: "margin:4px 0 0 18px;padding:0" }, ...sel.order.map((id) => h("li", {}, label[id] || id)))),
+      field("Any other ideas?", sel.other + (sel.between?.length === 2 ? `\nI rank this in between ranking ${sel.between[0]} and ${sel.between[1]}` : "")),
+      field("Any questions?", sel.q)) : "",
+    h("div", { class: "sub" }, st.note || ""));
+}
 function pollCard(POLL, live) {
   S.polls ||= {}; const st = (S.polls[POLL.id] ||= {});
   const load = async () => {
@@ -575,7 +615,7 @@ const CATS = [
 ];
 // Social (owner): a row of buttons, each opens one page (remembered in rallyriot.devsocial)
 const SOCIAL = [
-  ["poll", "Poll", "Title-screen poll: ideas, who rated them", () => pollCards()],
+  ["poll", "Poll", "Title-screen racket vote (who submitted, their answers) + the old community polls (dev only)", () => [rankVoteCard(), ...pollCards()]],
   ["clips", "Clips", "Every saved match replay", () => [clipsCard()]],
   ["names", "Usernames", "Who joined, newest first", () => (S.data ? [namesCard()] : [h("div", { class: "card sub" }, "Loading…")])],
 ];
