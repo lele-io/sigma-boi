@@ -71,7 +71,11 @@ export const horizonCd = (rank) => HORIZON_CDS[Math.max(0, Math.min(4, rank | 0)
 // Tidal Lock (Event Horizon R2+): a smash leaves a gravity well where it will land; the opponents' next hit (while it lasts:
 // the smash's flight + TIDAL_T) is dragged toward it: aimed TIDAL_PULL of the way to the well's line across the court and
 // TIDAL_SHORT as deep. Made in applyHit on every client (deterministic), used up in computeShot by the hitter's client.
-const TIDAL_T = 1.5, TIDAL_PULL = 0.5, TIDAL_SHORT = 0.72, TIDAL_FADE = 1.4;
+const TIDAL_T = 1.5, TIDAL_PULL = 0.5, TIDAL_SHORT = 0.72, TIDAL_FADE = 0.8;
+// how long the well stays up after the smash lands, by fuse rank (index = p.rank, 0 = R1). R2 grabs ONE return; from R3 the well
+// stays for its whole time and drags EVERY opposing shot made while it is up (owner: R3 / R4 / R5 last longer each)
+const TIDAL_TS = [TIDAL_T, TIDAL_T, 3, 4.5, 6];
+export const tidalTime = (rank) => TIDAL_TS[Math.max(0, Math.min(TIDAL_TS.length - 1, rank | 0))];
 const KUMA_CD = 2.5;      // Kumacy (Perona's awakening) swats at most one shot per this many seconds     // Perona's Mini Hollows (ghostSave): one save per this many seconds
 const TITAN_POWER = 0.3;  // wall titans' returns (titanSave): soft swats
 const HEAT_R = 2.2;       // m: wall titan heat burst radius (tickHeat)
@@ -1237,7 +1241,7 @@ export class Match {
   // game time for render-time effects: a replay's own clock (stops when the clip is paused, follows its speed), else match time
   clock() { return this.replay ? this.replayT || 0 : this.time; }
   tidalWell(p, L) {
-    this.tidal?.g && this.scene.remove(this.tidal.g);
+    if (this.tidal?.g) this.scene.remove(this.tidal.g, this.tidal.teth);
     const g = new THREE.Group(); g.position.set(L.x, 0.035, L.z);
     const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
     const pool = new THREE.Mesh(new THREE.CircleGeometry(1.45, 48), mat(0x07020c, 0.85));
@@ -1252,17 +1256,33 @@ export class Match {
     }
     for (const o of [pool, rim, arms]) o.rotation.x = -Math.PI / 2;
     g.add(pool, rim, arms, col); this.scene.add(g);
-    const W = this.tidal = { team: p.team, x: L.x, z: L.z, until: this.clock() + L.t + TIDAL_T, g, t0: this.clock() };
+    // tether: a violet beam from the well to the shuttle while the dragged return is in the air (owner: the well was gone too fast)
+    const teth = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1, 8, 1, true), mat(0xd9a8ff, 0)); teth.material.blending = THREE.AdditiveBlending;
+    teth.material.color.multiplyScalar(2.2); teth.visible = false; this.scene.add(teth);
+    const up = new THREE.Vector3(0, 1, 0), a0 = new THREE.Vector3(), a1 = new THREE.Vector3();
+    const W = this.tidal = { team: p.team, x: L.x, z: L.z, until: this.clock() + L.t + tidalTime(p.rank), multi: (p.rank | 0) >= 2, g, teth, t0: this.clock() };
     pool.onBeforeRender = () => {
       // when it grabs a shot it flares (swells ×1.4, brighter column) and lingers TIDAL_FADE s; unused, it fades over 0.6 s
-      const t = this.clock() - W.t0, u = W.used ? this.clock() - (W.usedAt ??= this.clock()) : -1;
-      const gone = u >= 0 ? Math.max(0, 1 - u / TIDAL_FADE) : this.clock() > W.until ? Math.max(0, 1 - (this.clock() - W.until) / 0.6) : 1;
+      const t = this.clock() - W.t0, now = this.clock(), u = W.grabAt != null ? now - W.grabAt : -1;
+      // the grabbed shot is "held" while it flies toward the well owner's half (sign of travel; works in clips too, which have no hit ids)
+      const sh = this.shuttle, own = -Math.sign(W.x) || 1, dx = sh.p[0] - (W.px ?? sh.p[0]); W.px = sh.p[0];
+      if (W.hold) { if (sh.flying && u < 3 && (dx * own > 0 || u < 0.1)) W.holdEnd = now; else W.hold = false; }
+      let gone;
+      if (!W.multi && W.used) gone = W.hold ? 1 : Math.max(0, 1 - (now - (W.holdEnd ?? W.grabAt)) / TIDAL_FADE);   // R2: one grab, then fades
+      else { const end = Math.max(W.until, W.hold ? now : W.holdEnd ?? 0); gone = now > end ? Math.max(0, 1 - (now - end) / 0.6) : 1; }   // R3+: stays its full time
+      const tk = W.hold ? 1 : 0;
+      teth.visible = tk > 0 && sh.flying;
+      if (teth.visible) {
+        a0.set(W.x, 0.1, W.z); a1.set(sh.p[0], sh.p[1], sh.p[2]); const len = a0.distanceTo(a1);
+        teth.position.copy(a0).add(a1).multiplyScalar(0.5); teth.scale.set(1, Math.max(0.01, len), 1);
+        teth.quaternion.setFromUnitVectors(up, a1.sub(a0).normalize()); teth.material.opacity = 0.75 + 0.25 * Math.sin(t * 30);
+      }
       const flare = u >= 0 ? Math.max(0, 1 - u / 0.6) : 0;
       const k = Math.min(1, t / 0.2) * gone;
       g.scale.setScalar((0.4 + 0.6 * k) * (1 + 0.4 * flare)); arms.rotation.z = t * 4; rim.material.opacity = 0.9 * k * (0.75 + 0.25 * Math.sin(t * 12)); pool.material.opacity = 0.82 * k;
       for (const a of arms.children) a.material.opacity = 0.85 * k;
       col.material.opacity = (0.22 + 0.4 * flare) * k * (0.7 + 0.3 * Math.sin(t * 8)); col.rotation.y = t; col.scale.y = 1 + 1.2 * flare;
-      if (k <= 0 && t > 0.25) { this.scene.remove(g); g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); if (this.tidal === W) this.tidal = null; }
+      if (k <= 0 && t > 0.25) { this.scene.remove(g, teth); g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); teth.geometry.dispose(); teth.material.dispose(); if (this.tidal === W) this.tidal = null; }
     };
     this.fx.ring(new THREE.Vector3(L.x, 0.05, L.z), "#c77dff", 3, 0.5);
   }
@@ -1276,9 +1296,9 @@ export class Match {
     ring.material.color.multiplyScalar(2.6); halo.material.color.multiplyScalar(1.7);   // HDR: more bloom
     const t0 = performance.now();
     core.onBeforeRender = () => {
-      const t = (performance.now() - t0) / 1000, s = t < 0.15 ? t / 0.15 : t < 1.1 ? 1 : Math.max(0, 1 - (t - 1.1) / 0.45);
+      const t = (performance.now() - t0) / 1000, s = t < 0.15 ? t / 0.15 : t < 0.85 ? 1 : Math.max(0, 1 - (t - 0.85) / 0.35);
       g.scale.setScalar(Math.max(0.001, s * (1 + 0.06 * Math.sin(t * 14)))); ring.rotation.z += 0.25; halo.material.opacity = 0.45 * s;
-      if (t > 1.6) { this.scene.remove(g); for (const m of [core, ring, halo]) { m.geometry.dispose(); m.material.dispose(); } }
+      if (t > 1.2) { this.scene.remove(g); for (const m of [core, ring, halo]) { m.geometry.dispose(); m.material.dispose(); } }
     };
     this.fx.ring(at, "#c77dff", 3.2, 0.5); this.fx.emit(at, "#c77dff", 26, 5, 0.5, 1, 0);
   }
@@ -1360,7 +1380,7 @@ export class Match {
   computeShot(p, aim, serving, closeness) {
     const W = this.tidal;
     if (W && !serving && !W.used && p.team !== W.team && this.time < W.until && aim) {   // Tidal Lock: the well drags this return
-      W.used = true;
+      W.used = !W.multi; W.grabAt = this.clock(); W.hold = true; W.px = undefined;
       const wp = new THREE.Vector3(W.x, 0.3, W.z); this.fx.ring(wp, "#c77dff", 3.4, 0.45); this.fx.emit(wp, "#c77dff", 30, 4, 0.6, 1, 0);   // the well grabs the shot
       aim = [aim[0] * TIDAL_SHORT, aim[1] + (W.z - aim[1]) * TIDAL_PULL];
       if (W.team === this.local?.team) this.ui?.popGlowC?.("TIDAL LOCK!", "#c77dff");

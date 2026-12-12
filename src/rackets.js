@@ -78,7 +78,7 @@ export const RACKETS = [
   R("genesis", "Genesis Prism", "transcendent", "wing", "#1a1030", "#ff9df5", [11, 11, 9, 10, 11, 9, 10], "The first light, split into a weapon."),
   // Singular (1 in 137,500, see SINGULAR_ODDS): every stat at 14, the fused maximum (owner: "14 is the max"; Singular skips the 12 base cap) + its own perk (match.horizonSave)
   { ...R("horizon", "Event Horizon", "singular", "horizon", "#050208", "#c77dff", [14, 14, 14, 14, 14, 14, 14], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
-    perk: { id: "horizon", name: "Event Horizon", text: "once every 10 s (9 s at R2, 8 R3, 7 R4, 6.5 R5), a shot about to land in your court falls into a black hole and is fired straight back. R2+ Tidal Lock: your smashes leave a gravity well where they land; the next return is dragged short toward it." } },
+    perk: { id: "horizon", name: "Event Horizon", text: "once every 10 s (9 s at R2, 8 R3, 7 R4, 6.5 R5), a shot about to land in your court falls into a black hole and is fired straight back. R2+ Tidal Lock: your smashes leave a gravity well where they land; the next return is dragged short toward it. R3+ the well stays up longer (3 s R3, 4.5 s R4, 6 s R5) and drags every return made while it lasts." } },
 ];
 // Looks: frame family by rarity (blender/rackets.py), a second color and a paint pattern for the frame shader (assets.js).
 // pattern: solid | gradient | stripes | carbon | flames | stars | split | rings

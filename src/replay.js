@@ -210,7 +210,7 @@ export class ReplayDriver {
       if (e[6]) m.blackHole(at);   // Event Horizon catch (hit carried hz)
       // Tidal Lock: the opponents' return uses the well up (the pull itself is already in the recorded flight)
       const hp = m.players.find((q) => q.id === e[2]), W = m.tidal;
-      if (W && hp && hp.team !== W.team && !W.used && m.clock() < W.until) { W.used = true; m.fx.ring(new THREE.Vector3(W.x, 0.3, W.z), "#c77dff", 3.4, 0.45); m.ui?.popGlowC?.("TIDAL LOCK!", "#c77dff"); }
+      if (W && hp && hp.team !== W.team && !W.used && m.clock() < W.until) { W.used = !W.multi; W.grabAt = m.clock(); W.hold = true; W.px = undefined; m.fx.ring(new THREE.Vector3(W.x, 0.3, W.z), "#c77dff", 3.4, 0.45); m.ui?.popGlowC?.("TIDAL LOCK!", "#c77dff"); }
       m.fx.emit(at, smash ? "#ff6b4a" : "#ffffff", smash ? 30 : 12, smash ? 6 : 3, 0.4);
     } else if (e[1] === "tw") {   // Tidal Lock well (Event Horizon R2+ smash): [f, "tw", by, x, z, flight time]
       const p = m.players.find((q) => q.id === e[2]); if (p) m.tidalWell(p, { x: e[3], z: e[4], t: e[5] });
