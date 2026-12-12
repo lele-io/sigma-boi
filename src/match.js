@@ -29,6 +29,7 @@ import { EndlessAdapter } from "./endless.js";
 import { AwAbil, LN } from "./awabil.js";
 import { upd } from "./flags.js";
 import { MassFX } from "./massfx.js";
+import { HzFX } from "./hzfx.js";
 import { startHorizonDomain } from "./horizondomain.js";
 const BOSS_AWK = 0.65;
 const G0 = PHYS.g;   // normal shuttle gravity (Fly Me to the Moon lowers it for one match)   // owner: 1 was too often (2 by 2-4), 0.4 too rare; aim ~3-4 awakenings a game
@@ -191,7 +192,7 @@ export class Match {
     for (const o of [this.landRing, this.landFill]) { o.rotation.x = -Math.PI / 2; o.renderOrder = 6; this.landMark.add(o); }
     this.landMark.position.y = 0.075; this.landMark.visible = false; s.add(this.landMark);
     this.fx = new FX(s);
-    this.massFx = new MassFX(s);
+    this.massFx = new MassFX(s); this.hzFx = new HzFX(s);
     this.phShadow = upd("oth"); this.vfx = new SkillVFX(s, this.fx); this.hollows = new Hollows(this); this.ab = new AwAbil(this); if (this.opts.endless) this.endless = new EndlessAdapter(this);
 
     this.players = this.opts.players.map((pd, i) => new Player(this, { ...pd, slot: i }));
@@ -1408,6 +1409,7 @@ export class Match {
     }
     for (const o of [pool, rim, arms]) o.rotation.x = -Math.PI / 2;
     g.add(pool, rim, arms, col); this.scene.add(g);
+    const dress = this.hzFx.wellDress(g);   // floor cracks, crescent slashes, rising rocks (hzfx.js)
     // tether: a violet beam from the well to the shuttle while the dragged return is in the air (owner: the well was gone too fast)
     const teth = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1, 8, 1, true), mat(0xd9a8ff, 0)); teth.material.blending = THREE.AdditiveBlending;
     teth.material.color.multiplyScalar(2.2); teth.visible = false; this.scene.add(teth);
@@ -1433,6 +1435,7 @@ export class Match {
       const k = Math.min(1, t / 0.2) * gone;
       g.scale.setScalar((0.4 + 0.6 * k) * (1 + 0.4 * flare)); arms.rotation.z = t * 4; rim.material.opacity = 0.9 * k * (0.75 + 0.25 * Math.sin(t * 12)); pool.material.opacity = 0.82 * k;
       for (const a of arms.children) a.material.opacity = 0.85 * k;
+      dress(t, k, flare);
       col.material.opacity = (0.22 + 0.4 * flare) * k * (0.7 + 0.3 * Math.sin(t * 8)); col.rotation.y = t; col.scale.y = 1 + 1.2 * flare;
       if (k <= 0 && t > 0.25) { this.scene.remove(g, teth); g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); teth.geometry.dispose(); teth.material.dispose(); if (this.tidal === W) this.tidal = null; }
     };
@@ -1440,19 +1443,8 @@ export class Match {
   }
   // a small black hole at the catch point: dark core, purple accretion ring, swells then collapses (render-time animation)
   blackHole(at) {
-    const g = new THREE.Group(); g.position.copy(at); g.position.y = Math.max(0.5, at.y);
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 12), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.12, 8, 40), new THREE.MeshBasicMaterial({ color: 0xc77dff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 12), new THREE.MeshBasicMaterial({ color: 0x7a2aff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    ring.rotation.x = Math.PI / 2.4; g.add(halo, core, ring); this.scene.add(g);
-    ring.material.color.multiplyScalar(2.6); halo.material.color.multiplyScalar(1.7);   // HDR: more bloom
-    const t0 = performance.now();
-    core.onBeforeRender = () => {
-      const t = (performance.now() - t0) / 1000, s = t < 0.15 ? t / 0.15 : t < 0.85 ? 1 : Math.max(0, 1 - (t - 0.85) / 0.35);
-      g.scale.setScalar(Math.max(0.001, s * (1 + 0.06 * Math.sin(t * 14)))); ring.rotation.z += 0.25; halo.material.opacity = 0.45 * s;
-      if (t > 1.2) { this.scene.remove(g); for (const m of [core, ring, halo]) { m.geometry.dispose(); m.material.dispose(); } }
-    };
-    this.fx.ring(at, "#c77dff", 3.2, 0.5); this.fx.emit(at, "#c77dff", 26, 5, 0.5, 1, 0);
+    // anime-impact look (hzfx.js, owner's TikTok refs): speed lines rush in, dark cracked orb + lens ring, then it bursts
+    this.hzFx.blackHole(at); this.fx.ring(at, "#c77dff", 3.2, 0.5);
   }
   // Kumacy (Perona's awakening, hollow.js): a shot coming down within reach of him is swatted back (host / offline)
   kumaSave() {
@@ -1533,7 +1525,9 @@ export class Match {
     const W = this.tidal;
     if (W && !serving && !W.used && p.team !== W.team && this.time < W.until && aim) {   // Tidal Lock: the well drags this return
       W.used = !W.multi; W.grabAt = this.clock(); W.hold = true; W.px = undefined;
-      const wp = new THREE.Vector3(W.x, 0.3, W.z); this.fx.ring(wp, "#c77dff", 3.4, 0.45); this.fx.emit(wp, "#c77dff", 30, 4, 0.6, 1, 0);   // the well grabs the shot
+      const wp = new THREE.Vector3(W.x, 0.3, W.z); this.fx.ring(wp, "#c77dff", 3.4, 0.45); // the well grabs the shot (anime burst, hzfx.js): the first grab bursts in full, later ones (R3+ wells drag every return) only a small pop
+      if (!W.grabs) this.hzFx.impact(wp.clone().setY(0.8), 0.75); else this.hzFx.impact(wp.clone().setY(0.8), 0.42, { debris: false, crack: false, pillar: 0 });
+      W.grabs = (W.grabs || 0) + 1;
       aim = [aim[0] * TIDAL_SHORT, aim[1] + (W.z - aim[1]) * TIDAL_PULL];
       if (W.team === this.local?.team) this.ui?.popGlowC?.("TIDAL LOCK!", "#c77dff");
     }
@@ -2079,7 +2073,7 @@ export class Match {
     this.blob.visible = (sh.flying || this.state === "serve") && (!hidden || this.phShadow) && !this.opts.noMarker;
     this.blob.scale.setScalar(1 + Math.min(sp.y, 8) * 0.05);
     this.fx.update(dt, sp, sh.flying && !hidden);
-    this.massFx.update(dt, sp, sh, hidden);
+    this.massFx.update(dt, sp, sh, hidden); this.hzFx.update(this.clock());
     for (const q of this.players) { const u = q.racketObj?.userData; if (u) u.gc = (q.rank | 0) >= 4 && !(q.thrOff > 0) ? Math.min(1, (q.ehN || 0) / 10) : 0; }   // Galactic Core: racket's hole grows
     const sks = this.skShot, me = this.local, fp = this.firstPerson;
     this.vfx.update(dt, this.players.filter((q) => !(fp && q === me)),
@@ -2251,7 +2245,7 @@ export class Match {
   resize(w, h) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
   dispose() {
-    this.massFx?.dispose();
+    this.massFx?.dispose(); this.hzFx?.dispose();
     this.panels?.dispose(); this.panels = null;
     this.endCine(); this.endThroneCine(); this.domain?.close();
     if (this.clash) { this.clash.el?.remove(); this.clash.L.D.close(); this.clash.R.D.close(); this.clash = null; }

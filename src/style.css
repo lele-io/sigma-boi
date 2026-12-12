@@ -264,8 +264,8 @@ details summary { cursor: pointer; margin-top: 12px; font-weight: 700; color: va
 .servehint { position: absolute; bottom: 96px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 18px; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 10px rgba(40, 18, 6, .5); transition: opacity .3s var(--ease); }
 .meters { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; width: max-content; max-width: 96vw; }
 /* many meters (Event Horizon R5 shows 7): they shrink instead of running off the right edge */
-.meters > .meter { flex: 0 1 180px; min-width: 0; }
-.meters > .meter span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meters .meter { flex: 0 1 180px; min-width: 0; }
+.meters .meter span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meter { position: relative; width: 180px; height: 28px; border-radius: 10px; background: var(--panel); border: 1px solid var(--hair); overflow: hidden; }
 .meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(251, 246, 234, .28); }
 .meter i.full { background: var(--clay); }
@@ -1272,3 +1272,41 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 .btn:not(:has(> div, > small, > p, > img)) { white-space: nowrap; }
 /* the Throne cutscene is a clean shot: no HUD */
 #ui:has(.thrcine) .crosshair, #ui:has(.thrcine) .servehint, #ui:has(.thrcine) .meters, #ui:has(.thrcine) .keys, #ui:has(.thrcine) .lockbadge, #ui:has(.thrcine) .pops, #ui:has(.thrcine) .rallychip, #ui:has(.thrcine) .dblist { visibility: hidden; }
+
+/* bottom HUD groups (owner 2026-12-12: "more organized, not recolored"): move | technique | Event Horizon dock, bottom-aligned */
+.meters { align-items: flex-end; gap: 16px; }
+.mgrp { display: flex; gap: 8px; align-items: flex-end; min-width: 0; }
+.mgrp.move .meter.charge { flex-basis: 190px; } .mgrp.move .meter.dash { flex-basis: 118px; }
+.mgrp.tech .meter { flex-basis: 176px; }
+.mgrp.tech:not(:has(> .meter:not([hidden]))) { display: none; }
+.mgrp + .mgrp:not([hidden]) { padding-left: 16px; border-left: 1px solid rgba(255, 240, 220, .14); }
+.hzdock { position: relative; padding: 22px 10px 8px; border-radius: 16px; border-left: 0 !important; margin-left: 0;
+  background: linear-gradient(180deg, rgba(34, 16, 56, .86), rgba(14, 8, 24, .92)); border: 1px solid color-mix(in srgb, var(--hz) 38%, transparent);
+  box-shadow: inset 0 1px 0 rgba(230, 200, 255, .12), 0 3px 0 var(--hz-deep), 0 0 22px rgba(120, 60, 220, .22); }
+.hzdock[hidden] { display: none; }
+.hzlbl { position: absolute; top: 4px; left: 12px; font: 800 12px 'RR Body'; letter-spacing: .06em; color: color-mix(in srgb, var(--hz) 70%, #fff); }
+.hzt { --mc: var(--hz); --f: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 64px; }
+.hzt[hidden] { display: none; }
+.hzt .ring { position: relative; width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center;
+  background: conic-gradient(from -90deg, var(--mc) calc(var(--f) * 360deg), rgba(255, 255, 255, .08) 0); transition: box-shadow .2s; }
+.hzt .ring::before { content: ""; position: absolute; inset: 3px; border-radius: 12px; background: linear-gradient(180deg, #2a1940, #150b22); }
+.hzt .hzi { position: relative; width: 28px; height: 28px; color: var(--mc); opacity: .38; transition: opacity .2s, transform .2s; }
+.hzt .hzi svg { width: 100%; height: 100%; display: block; }
+.hzt em { position: absolute; inset: 0; display: grid; place-items: center; font: 900 17px 'RR Display'; font-style: normal; color: #fff;
+  text-shadow: 0 2px 0 rgba(10, 4, 20, .9), 0 0 8px rgba(10, 4, 20, .9); font-variant-numeric: tabular-nums; }
+.hzt em:empty { display: none; }
+.hzt b { font: 800 12px 'RR Body'; color: #efe4ff; white-space: nowrap; max-width: 76px; overflow: hidden; text-overflow: ellipsis; }
+.hzt kbd { position: absolute; top: -8px; right: -2px; min-width: 20px; padding: 1px 5px; border-radius: 6px; font: 800 12px 'RR Body';
+  background: #f6efe3; color: #1b1020; box-shadow: 0 2px 0 var(--hz-deep); text-align: center; }
+.hzt.ready .hzi, .hzt.on .hzi { opacity: 1; transform: scale(1.08); }
+.hzt.ready .ring, .hzt.on .ring { box-shadow: 0 0 14px color-mix(in srgb, var(--mc) 70%, transparent), 0 0 0 1px color-mix(in srgb, var(--mc) 80%, #fff); }
+.hzt.ready .ring::before { background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 35%, #2a1940), #150b22); }
+.hzt.idle .hzi { opacity: .22; } .hzt.idle b { color: #a99bbd; }
+.hzt.horizon { --mc: var(--hz); } .hzt.tidal { --mc: var(--tidal); } .hzt.photon { --mc: var(--photon); }
+.hzt.mass { --mc: var(--mass); } .hzt.mass[data-mode="core"] { --mc: var(--core); }
+.hzt.throne { --mc: var(--core); width: 76px; } .hzt.throne .ring { width: 60px; height: 60px; border-radius: 18px; }
+.hzt.throne .hzi { width: 32px; height: 32px; }
+.hzt.throne.on .ring { animation: hzthr 1.1s ease-in-out infinite alternate; }
+@keyframes hzthr { to { box-shadow: 0 0 26px var(--core), 0 0 0 2px #fff; } }
+@media (prefers-reduced-motion: reduce) { .hzt.throne.on .ring { animation: none; } }
+.hzt:has(em:not(:empty)) .hzi { opacity: .16; }

@@ -688,3 +688,8 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   slashed-zero codes, own leaderboard row juts out, Event Horizon colour tokens, focus-visible rings, no text < 12 px, 100svh, warm /
   tinted shadows. Speed: bloom at half resolution, relay + font preconnect, badge polls after the title (requestIdleCallback).
   The Wall rally pace (bot test, 2026-12-12): ~0.34 s of play per shot (both sides counted), ~0.37 s with hitstop.
+- 2026-12-12 batch 3: Event Horizon R1 black hole + R2 Tidal Lock VFX redone after the owner's Roblox "Claude VFX" TikToks (`hzfx.js` `HzFX` =
+  `match.hzFx`, ticked with `clock()` in render): speed lines in -> dark cracked orb + lens crescents -> `impact` (ink-outlined starburst
+  spikes, crescent slashes, flash, thin pillar, debris cubes, glowing floor crack). Tidal well dressing (`wellDress`: floor cracks, floor
+  crescents, rising rocks); first grab per well = full burst, later grabs a small pop. Bottom HUD = three groups (`.mgrp` move / tech /
+  `.hzdock`): Event Horizon abilities are square tiles (`hzTile`, cooldown ring `--f`, icon, number, caption; Throne tile bigger + key).
