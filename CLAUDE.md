@@ -663,8 +663,10 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
     (×1.4, column shoots up), stays up while the dragged return flies toward the owner's half (sign of travel, works in clips) with a
     violet tether well → shuttle, then fades `TIDAL_FADE` 0.8 s (owner: it vanished too fast). Well + black hole use HDR colors (×1.6-2.6,
     toneMapped off) so the bloom catches them; black hole lasts 1.2 s (owner's number).
-  - Tidal Lock by rank (`tidalTime`, TIDAL_TS by p.rank): R2 1.5 s and ONE grab; R3 3 s / R4 4.5 s / R5 6 s and the well stays its whole
-    time, dragging every opposing shot (`W.multi`, `W.grabAt`; `W.used` only for R2).
+  - Tidal Lock by rank (`tidalTime`, TIDAL_TS by p.rank): R2 1.5 s, R3 3 s, R4 4.5 s, R5 6 s; the well stays its whole time and drags
+    EVERY opposing shot while up, R2 included (`W.multi` always true, `W.grabAt`).
+  - HUD (bottom meter row, never over the court): `.meter.horizon` "Black hole · Ns" / "READY" and `.meter.tidal` "Tidal Lock well · Ns" /
+    "smash to set" (ui.horizonHud ← `match.horizonInfo(p)`).
   - Recording: headless Chrome with the real GPU (`--use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist`) records ~10× faster than
     swiftshader. ALWAYS stub `requestPointerLock` in recorders (Chrome on Windows traps the owner's real mouse otherwise).
   - Convene name card: the racket's sway fades out and it turns a slow full 360° every 8 s while the card is up.

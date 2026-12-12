@@ -36,7 +36,9 @@ export class MatchHUD {
         h("div", { class: "meter charge" }, h("i"), h("span", {}, "Power")),
         h("div", { class: "meter dash" }, h("i"), h("span", {}, "Dash", h("kbd", {}, keyName(binds().dash)))),
         h("div", { class: "meter skill", hidden: true }, h("i"), h("span", {}, h("em", {}), h("kbd", {}, keyName(binds().skill)))),
-        h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken))))),
+        h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken)))),
+        h("div", { class: "meter horizon", hidden: true }, h("i"), h("span", {}, h("em", {}, "Black hole"))),
+        h("div", { class: "meter tidal", hidden: true }, h("i"), h("span", {}, h("em", {}, "Tidal Lock")))),
       h("div", { class: "offarrow" }, h("span", { class: "tip" }), h("b", {})),
       h("div", { class: "keys" }, keyHint()));
     // leave-match button (click twice); the Game wires it up with onMenu()
@@ -166,6 +168,21 @@ export class MatchHUD {
       const t = on ? `${A.name} · ${Math.ceil(p.buffs.awaken)}s` : p.awk >= 1 ? "AWAKEN!" : "Awakening";
       if (aw.dataset.t !== t) { aw.dataset.t = t; aw.querySelector("em").textContent = t; }
     }
+    this.horizonHud(p, mt);
+  }
+  // Event Horizon racket: black hole cooldown + Tidal Lock well (R2+); numbers come from match.horizonInfo
+  horizonHud(p, mt) {
+    const I = mt?.horizonInfo?.(p), hm = this.hzM || (this.hzM = $(".meter.horizon", this.root)), tm = this.twM || (this.twM = $(".meter.tidal", this.root));
+    hm.hidden = !I; tm.hidden = !I?.tidal;
+    if (!I) return;
+    hm.firstChild.style.width = (1 - I.left / I.cd) * 100 + "%"; hm.classList.toggle("ready", I.left <= 0);
+    const t = I.left > 0 ? `Black hole · ${Math.ceil(I.left)}s` : "Black hole READY";
+    if (hm.dataset.t !== t) { hm.dataset.t = t; hm.querySelector("em").textContent = t; }
+    if (!I.tidal) return;
+    const on = I.well > 0;
+    tm.firstChild.style.width = (on ? I.well / I.wellMax : 0) * 100 + "%"; tm.classList.toggle("on", on);
+    const u = on ? `Tidal Lock well · ${I.well.toFixed(1)}s` : "Tidal Lock · smash to set";
+    if (tm.dataset.t !== u) { tm.dataset.t = u; tm.querySelector("em").textContent = u; }
   }
   // arrow at the screen edge pointing at an off-screen shuttle (x, y in NDC; angle in rad), with its height
   offscreen(show, x, y, ang, height) {

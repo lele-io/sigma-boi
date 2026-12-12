@@ -72,8 +72,8 @@ export const horizonCd = (rank) => HORIZON_CDS[Math.max(0, Math.min(4, rank | 0)
 // the smash's flight + TIDAL_T) is dragged toward it: aimed TIDAL_PULL of the way to the well's line across the court and
 // TIDAL_SHORT as deep. Made in applyHit on every client (deterministic), used up in computeShot by the hitter's client.
 const TIDAL_T = 1.5, TIDAL_PULL = 0.5, TIDAL_SHORT = 0.72, TIDAL_FADE = 0.8;
-// how long the well stays up after the smash lands, by fuse rank (index = p.rank, 0 = R1). R2 grabs ONE return; from R3 the well
-// stays for its whole time and drags EVERY opposing shot made while it is up (owner: R3 / R4 / R5 last longer each)
+// how long the well stays up after the smash lands, by fuse rank (index = p.rank, 0 = R1). The well stays for its whole time and
+// drags EVERY opposing shot made while it is up, R2 included (owner); R3 / R4 / R5 last longer each
 const TIDAL_TS = [TIDAL_T, TIDAL_T, 3, 4.5, 6];
 export const tidalTime = (rank) => TIDAL_TS[Math.max(0, Math.min(TIDAL_TS.length - 1, rank | 0))];
 const KUMA_CD = 2.5;      // Kumacy (Perona's awakening) swats at most one shot per this many seconds     // Perona's Mini Hollows (ghostSave): one save per this many seconds
@@ -1218,6 +1218,13 @@ export class Match {
   }
   // Event Horizon (singular racket perk): a shot about to land inside its owner's court falls into a black hole and is fired back,
   // once per HORIZON_CD (host / offline; the hit carries hz so every client draws the black hole)
+  // HUD numbers for an Event Horizon holder (ui.horizonHud): black hole cooldown left, and the Tidal Lock well's time left (R2+)
+  horizonInfo(p) {
+    if (!p || RACKET[p.racketId]?.perk?.id !== "horizon") return null;
+    const cd = horizonCd(p.rank), left = Math.max(0, (p.horizonAt || 0) - this.time), W = this.tidal;
+    const mine = W && W.team === p.team && this.time < W.until;
+    return { cd, left, tidal: (p.rank | 0) >= 1, well: mine ? W.until - this.time : 0, wellMax: mine ? W.until - W.t0 : 1 };
+  }
   horizonSave() {
     const sh = this.shuttle;
     if (this.state !== "rally" || !sh.flying || sh.netted || (this.net && !this.opts.isHost)) return false;
@@ -1260,7 +1267,7 @@ export class Match {
     const teth = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1, 8, 1, true), mat(0xd9a8ff, 0)); teth.material.blending = THREE.AdditiveBlending;
     teth.material.color.multiplyScalar(2.2); teth.visible = false; this.scene.add(teth);
     const up = new THREE.Vector3(0, 1, 0), a0 = new THREE.Vector3(), a1 = new THREE.Vector3();
-    const W = this.tidal = { team: p.team, x: L.x, z: L.z, until: this.clock() + L.t + tidalTime(p.rank), multi: (p.rank | 0) >= 2, g, teth, t0: this.clock() };
+    const W = this.tidal = { team: p.team, x: L.x, z: L.z, until: this.clock() + L.t + tidalTime(p.rank), multi: true, g, teth, t0: this.clock() };
     pool.onBeforeRender = () => {
       // when it grabs a shot it flares (swells ×1.4, brighter column) and lingers TIDAL_FADE s; unused, it fades over 0.6 s
       const t = this.clock() - W.t0, now = this.clock(), u = W.grabAt != null ? now - W.grabAt : -1;

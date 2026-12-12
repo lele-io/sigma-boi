@@ -1210,3 +1210,11 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 .tpop-sub { font: 600 15px 'RR Body'; color: var(--text); max-width: 34ch; }
 .tpop-sub.dim { font-size: 13px; opacity: .65; }
 .tpop-ok { margin-top: 8px; font-size: 20px; padding: 10px 40px; }
+
+/* Event Horizon HUD: black hole cooldown + Tidal Lock well (bottom meter row, never over the court) */
+.meter.horizon i { background: linear-gradient(90deg, #3a1466, #c77dff); opacity: .6; }
+.meter.horizon.ready { border-color: #c77dff; box-shadow: 0 0 0 1px #c77dff, 0 0 14px #9a5cff; }
+.meter.horizon.ready i { opacity: 1; }
+.meter.tidal i { background: linear-gradient(90deg, #6a2fd0, #ffb36b); opacity: .75; }
+.meter.tidal.on { border-color: #ffb36b; box-shadow: 0 0 12px #c77dff; }
+.meter.horizon em, .meter.tidal em { font-style: normal; }
