@@ -146,7 +146,9 @@ export class Poll extends DurableObject {
         const between = Array.isArray(R.between) ? R.between.slice(0, 2).map((n) => Math.max(0, Math.min(10, n | 0))) : [];
         if (order.length < 2 || new Set(order).size !== order.length || !other || !q) return json({ error: "incomplete" }, 400);
         const name = String(body.name || "").slice(0, 20), prev = await st.get("k:" + voter);
-        await st.put("k:" + voter, { name, order, other, between, q, at: Date.now(), first: prev?.first || Date.now() });
+        const names = {};   // option id -> favorite of its 3 names (0-2)
+        if (R.names && typeof R.names === "object") for (const id of order) { const k = R.names[id]; if (k === 0 || k === 1 || k === 2) names[id] = k; }
+        await st.put("k:" + voter, { name, order, names, other, between, q, at: Date.now(), first: prev?.first || Date.now() });
         return json({ ok: true });
       }
       if (typeof body.rate === "string") {   // rate an idea: r = 1 (like) / -1 (dislike) / 0 (clear)

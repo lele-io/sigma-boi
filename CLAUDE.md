@@ -633,10 +633,12 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
     draws `m.blackHole`.
   - Personal titles (`cosmetics.js` `NAMED` username → title ids, granted in `drawTopbar` via `grantNamed`): Memehog = "Lao Shi"
     (`fx: "laoshi"` → `.tfx-laoshi` animated gold/rose/jade gradient text + border). `personal` titles are hidden in the Loadout unless owned.
-  - Event Horizon fuse ranks: black hole cooldown `horizonCd(rank)` = 10 / 9.5 / 8.75 / 7.75 / 6.5 s (R1..R5). R2+ Tidal Lock: a smash by a
+  - Event Horizon fuse ranks: black hole cooldown `horizonCd(rank)` = 10 / 9 / 8 / 7 / 6.5 s (R1..R5). R2+ Tidal Lock: a smash by a
     horizon racket at rank ≥ 1 calls `tidalWell` (swirling floor well at the predicted landing, lasts flight + TIDAL_T 1.5 s); the
     opponents' next `computeShot` is pulled (aim depth ×TIDAL_SHORT 0.72, sideways 50% toward the well), "TIDAL LOCK!". Every client makes it
-    in applyHit (deterministic). R3/R4/R5 ideas are not built (see the owner's next-session list).
+    in applyHit (deterministic). R3/R4/R5 ideas are not built (see the owner's next-session list). Clips: event `tw` (by, x, z, flight t)
+    → replay calls `tidalWell`; the opponents' next `h` uses it up. The well animates on `clock()` (replay clock `replayT` in clips).
+    Tidal Lock and the black hole work together on the same racket (separate triggers: your smash vs a shot landing in your court).
   - Event Horizon convene (`convene.js` `HorizonConvene` / `playHorizonConvene`): own WebGL renderer + bloom on a fixed overlay, timeline `T`
     (1.6 s silent black → violet streak + stars → court of light → golden orrery rings with shuttles → black hole opens, swallows all →
     eclipse with the racket outline + 3 heartbeats → white flash → racket hero → name card: letters orbit in, last N stretches + snaps with
@@ -652,3 +654,12 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
     PASS_XP_K 0.6).
   - The Wall stages (`bot.js` `wallStage`: 1500 / 2000 / then every +1000): each lifts the speed cap +0.15 (from 1.6, max 2.6) and adds 30%
     chance per stage (max 90%) the return goes to `hardestAim`; banner "THE WALL GROWS STRONGER" once per stage.
+  - Title popup for personal titles: `grantNamed` returns new ids → `titlePopup(id, name)` (cosmetics.js, `.tpop*` CSS: rays, title in its fx
+    style, "Nice!"). Shown once, when the title is first granted.
+  - Racket vote rework (owner): card = gold "PLEASE VOTE! URGENT (kinda)" + "Submit a response"; after submitting the card collapses to
+    "✓ Response submitted" for good (no button). Chips show all 3 names on one line; each filled box has a "Favorite name…" dropdown
+    (`.rv-fav`, required to submit), sent as `names` (relay validates 0-2 per id), dev.html shows per-name counts + ★ in the detail.
+  - Tidal Lock well is bigger (r 1.45) with a faint violet column + burst when it grabs a shot (also in clips); on a grab it flares
+    (×1.4, column shoots up) and lingers `TIDAL_FADE` 1.4 s (owner: barely noticed it). Well + black hole use HDR colors (×1.6-2.6,
+    toneMapped off) so the bloom catches them; black hole lasts 1.6 s (was 0.9).
+  - Convene name card: the racket's sway fades out and it turns a slow full 360° every 8 s while the card is up.

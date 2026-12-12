@@ -114,16 +114,15 @@ export const RANK_POLL = {
   ],
 };
 const isNo = (t) => /^\s*no\.?\s*$/i.test(t || "");
+// owner 2026-12-12: just the gold "PLEASE VOTE!" line + "Submit a response"; once sent the card collapses for good (no re-opening)
 function voteCard() {
   const key = "rallyriot.poll." + RANK_POLL.id;
   const el = h("div", { class: "poll rvote" });
   const draw = () => {
-    const done = !!store.get(key);
     el.innerHTML = "";
-    el.append(h("div", { class: "ptag rv-tag" }, RANK_POLL.tag),
-      h("div", { class: "pq" }, "Rank the racket ideas: one becomes the rarest racket in the game."),
-      h("button", { class: "btn hot rv-go", onclick: () => { sfx.ui(); openRankVote(() => draw()); } }, done ? "Change my vote" : "VOTE"),
-      h("div", { class: "pfoot" }, done ? "Vote sent · thanks!" : "Takes about a minute."));
+    if (store.get(key)) { el.classList.add("done"); el.append(h("div", { class: "rv-done" }, "✓ Response submitted · thank you!")); return; }
+    el.append(h("div", { class: "rv-big" }, RANK_POLL.tag),
+      h("button", { class: "btn hot rv-go", onclick: () => { sfx.ui(); openRankVote(() => draw()); } }, "Submit a response"));
   };
   draw();
   return el;
@@ -134,6 +133,7 @@ export function openRankVote(onDone) {
   let saved = null; try { saved = JSON.parse(store.get(key) || "null"); } catch (e) {}
   const slots = Array(9).fill(null);   // option id per box (index 0 = rank 1)
   if (saved?.order?.length === 9) saved.order.forEach((id, i) => (slots[i] = id));
+  const fav = { ...(saved?.names || {}) };   // option id -> index (0-2) of the favorite of its 3 names (dropdown beside it in its box)
   const label = Object.fromEntries(RANK_POLL.opts);
   let picked = null, busy = false, note = "";
   const ov = h("div", { class: "rv-ov" }), box = h("div", { class: "rv-box" });
@@ -148,14 +148,14 @@ export function openRankVote(onDone) {
   const foot = h("div", { class: "rv-note" });
   const noBtn = (t) => h("button", { class: "rv-no", onclick: () => { t.value = "no"; sfx.ui(); check(); } }, "No");
   const between = h("div", { class: "rv-between" }, "I rank this in between ranking ", selA, " and ", selB);
-  const complete = () => slots.every(Boolean) && other.value.trim() && q.value.trim() && (isNo(other.value) || (selA.value && selB.value));
+  const complete = () => slots.every(Boolean) && slots.every((id) => fav[id] >= 0) && other.value.trim() && q.value.trim() && (isNo(other.value) || (selA.value && selB.value));
   const check = () => {
     between.classList.toggle("off", isNo(other.value));
     submit.disabled = busy || !complete();
-    foot.textContent = note || (complete() ? "All done: hit Submit." : !slots.every(Boolean) ? `Place all 9 (${slots.filter(Boolean).length}/9)` : "Fill in both questions (type or pick \"no\").");
+    foot.textContent = note || (complete() ? "All done: hit Submit." : !slots.every(Boolean) ? `Place all 9 (${slots.filter(Boolean).length}/9)` : !slots.every((id) => fav[id] >= 0) ? "Pick your favorite name for each racket (dropdowns)." : "Fill in both questions (type or pick \"no\").");
   };
   const chip = (id, from) => {
-    const c = h("div", { class: "rv-chip" + (picked === id ? " on" : ""), "data-id": id }, ...label[id].split(" / ").map((n, i) => h("span", { class: i ? "alt" : "main" }, n)));
+    const c = h("div", { class: "rv-chip" + (picked === id ? " on" : ""), "data-id": id, title: label[id] }, label[id]);
     c.addEventListener("pointerdown", (e) => startDrag(e, id, from, c));
     return c;
   };
@@ -191,6 +191,14 @@ export function openRankVote(onDone) {
     };
     addEventListener("pointermove", move); addEventListener("pointerup", up);
   }
+  // which of the racket's 3 names the player likes best
+  const favSel = (id) => {
+    const s = h("select", { class: "rv-fav" + (fav[id] >= 0 ? "" : " need"), title: "Your favorite of its 3 names", onclick: (e) => e.stopPropagation(), onpointerdown: (e) => e.stopPropagation() },
+      h("option", { value: "" }, "Favorite name…"), ...label[id].split(" / ").map((n, k) => h("option", { value: String(k) }, n)));
+    s.value = fav[id] >= 0 ? String(fav[id]) : "";
+    s.onchange = () => { if (s.value === "") delete fav[id]; else fav[id] = +s.value; s.classList.toggle("need", s.value === ""); sfx.ui(); check(); };
+    return s;
+  };
   const inside = (n, ev) => { const r = n.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom; };
   function draw() {
     pool.innerHTML = ""; grid.innerHTML = "";
@@ -198,7 +206,8 @@ export function openRankVote(onDone) {
     pool.append(...left.map((id) => chip(id, "pool")));
     if (!left.length) pool.append(h("div", { class: "rv-empty" }, "All placed! Drag one back here to take it out."));
     slots.forEach((id, i) => grid.append(h("div", { class: "rv-slot" + (id ? " full" : "") + (i < 3 ? " top" + (i + 1) : ""), onclick: () => { if (picked) place(picked, i); } },
-      h("b", { class: "rv-n" }, String(i + 1)), id ? chip(id, "slot") : h("span", { class: "rv-hint" }, i === 0 ? "favorite" : i === 8 ? "least favorite" : picked ? "tap to place" : "drop here"))));
+      h("b", { class: "rv-n" }, String(i + 1)), id ? chip(id, "slot") : h("span", { class: "rv-hint" }, i === 0 ? "favorite" : i === 8 ? "least favorite" : picked ? "tap to place" : "drop here"),
+      id ? favSel(id) : null)));
     check();
   }
   const close = () => { ov.remove(); removeEventListener("keydown", esc, true); };
@@ -207,12 +216,13 @@ export function openRankVote(onDone) {
   submit.onclick = async () => {
     if (!complete() || busy) return;
     busy = true; note = "Sending…"; check();
-    const rank = { order: [...slots], other: other.value.trim(), between: isNo(other.value) ? [] : [+selA.value, +selB.value], q: q.value.trim() };
+    const rank = { order: [...slots], names: Object.fromEntries(slots.map((id) => [id, fav[id]])), other: other.value.trim(), between: isNo(other.value) ? [] : [+selA.value, +selB.value], q: q.value.trim() };
     try {
       const r = await fetch(`${RELAY_URL}/poll/${RANK_POLL.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voter: voterId(), name: profile().name, rank }) });
       if (!r.ok) throw new Error("relay " + r.status);
       store.set(key, JSON.stringify(rank)); sfx.summon?.(1);
-      box.innerHTML = ""; box.append(h("div", { class: "rv-thanks" }, h("b", {}, "THANK YOU!"), h("div", {}, "Your ranking was sent."), h("button", { class: "btn hot", onclick: () => { close(); onDone?.(); } }, "Close")));
+      onDone?.();   // the title card collapses now (for good)
+      box.innerHTML = ""; box.append(h("div", { class: "rv-thanks" }, h("b", {}, "THANK YOU!"), h("div", {}, "Your response was sent."), h("button", { class: "btn hot", onclick: close }, "Close")));
     } catch (e) { busy = false; note = "Couldn't reach the server, try again."; check(); note = ""; }
   };
   other.addEventListener("input", check); q.addEventListener("input", check); selA.onchange = check; selB.onchange = check;
@@ -222,7 +232,7 @@ export function openRankVote(onDone) {
     h("div", { class: "rv-q" }, RANK_POLL.q),
     h("div", { class: "rv-cols" },
       h("div", { class: "rv-col" }, h("div", { class: "rv-lbl" }, "Racket ideas (drag into a box)"), pool),
-      h("div", { class: "rv-col" }, h("div", { class: "rv-lbl" }, "Your ranking (1 = favorite)"), grid)),
+      h("div", { class: "rv-col" }, h("div", { class: "rv-lbl" }, "Your ranking (1 = favorite) + your favorite name for each"), grid)),
     h("div", { class: "rv-field" }, h("div", { class: "rv-lbl" }, "Any other ideas?"), h("div", { class: "rv-row" }, other, noBtn(other)), between),
     h("div", { class: "rv-field" }, h("div", { class: "rv-lbl" }, "Any questions?"), h("div", { class: "rv-row" }, q, noBtn(q))),
     h("div", { class: "rv-end" }, foot, submit));

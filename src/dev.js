@@ -145,7 +145,8 @@ function rankVoteCard() {
   const ranks = (st.data && st.data.ranks) || [], label = Object.fromEntries(RANK_POLL.opts);
   const avg = RANK_POLL.opts.map(([id]) => {
     const L = ranks.map((x) => x.order.indexOf(id) + 1).filter((n) => n > 0);
-    return { id, n: L.length, avg: L.length ? L.reduce((a, b) => a + b, 0) / L.length : 99, firsts: ranks.filter((x) => x.order[0] === id).length };
+    const fv = [0, 1, 2].map((k) => ranks.filter((x) => x.names?.[id] === k).length);   // votes for each of its 3 names
+    return { id, n: L.length, avg: L.length ? L.reduce((a, b) => a + b, 0) / L.length : 99, firsts: ranks.filter((x) => x.order[0] === id).length, fv };
   }).sort((a, b) => a.avg - b.avg);
   const sel = ranks.find((x) => x.at + ":" + x.name === st.sel);
   const field = (q, a) => h("div", { class: "pan", style: "margin-top:8px" }, h("div", { class: "sub" }, q), h("div", { style: "white-space:pre-wrap;margin-top:4px" }, a));
@@ -154,14 +155,17 @@ function rankVoteCard() {
     h("div", { class: "row" }, h("button", { onclick: load }, "Refresh")),
     ranks.length ? h("div", { style: "margin-top:10px" }, h("div", { class: "sub", style: "margin-bottom:4px" }, "Average rank (lower = more loved)"),
       ...avg.map((a, i) => h("div", { class: "row", style: "gap:8px;margin:2px 0" }, h("b", { style: "width:22px" }, String(i + 1)),
-        h("span", { style: "flex:1" }, label[a.id]), h("span", { class: "chip" }, a.n ? "avg " + a.avg.toFixed(2) : "-"), h("span", { class: "chip ok" }, `#1 × ${a.firsts}`)))) : "",
+        h("span", { style: "flex:1" }, ...label[a.id].split(" / ").map((nm, k) => h("span", { style: k ? "opacity:.85" : "" }, (k ? " / " : "") + nm + (a.fv[k] ? ` (${a.fv[k]})` : "")))),
+        h("span", { class: "chip" }, a.n ? "avg " + a.avg.toFixed(2) : "-"), h("span", { class: "chip ok" }, `#1 × ${a.firsts}`)))) : "",
+    ranks.length ? h("div", { class: "sub", style: "margin-top:4px" }, "(n) = how many picked that name as the racket's best name") : "",
     h("div", { class: "sub", style: "margin:12px 0 4px" }, "Who submitted (click one)"),
     ranks.length ? h("div", { class: "row", style: "flex-wrap:wrap;gap:6px" }, ...ranks.map((x) => h("button", {
       class: st.sel === x.at + ":" + x.name ? "hot" : "", title: new Date(x.at).toLocaleString(),
       onclick: () => { st.sel = st.sel === x.at + ":" + x.name ? null : x.at + ":" + x.name; render(); } }, x.name || "anonymous"))) : h("div", { class: "sub" }, "Nobody yet."),
     sel ? h("div", { class: "pans", style: "margin-top:12px" },
       h("div", { class: "pan" }, h("b", {}, sel.name || "anonymous"), h("span", { class: "sub" }, " · " + new Date(sel.at).toLocaleString())),
-      field(RANK_POLL.q, h("ol", { style: "margin:4px 0 0 18px;padding:0" }, ...sel.order.map((id) => h("li", {}, label[id] || id)))),
+      field(RANK_POLL.q, h("ol", { style: "margin:4px 0 0 18px;padding:0" }, ...sel.order.map((id) => h("li", {}, label[id] || id,
+        sel.names?.[id] >= 0 ? h("b", { style: "margin-left:8px;color:#ffd36b" }, "★ " + (label[id] || "").split(" / ")[sel.names[id]]) : null)))),
       field("Any other ideas?", sel.other + (sel.between?.length === 2 ? `\nI rank this in between ranking ${sel.between[0]} and ${sel.between[1]}` : "")),
       field("Any questions?", sel.q)) : "",
     h("div", { class: "sub" }, st.note || ""));

@@ -65,13 +65,13 @@ const BOSS_INTRO = 6.2;  // s: Ironclad's entrance cutscene
 const TITAN_SPEED = 0.7;  // and slower than a normal shot
 const GHOST_CD = 1;       // Perona's Mini Hollows (ghostSave): one save per second (owner: 2.5 s, 1.5 s, "always", now 1 s)
 const HORIZON_CD = 10;   // Event Horizon racket perk (horizonSave): one black-hole return per this many seconds (R1)
-// owner, 2026-12-11: the cooldown shrinks with the fuse rank, a hair at R2, then more each rank (R1..R5 = rank 0..4)
-const HORIZON_CDS = [HORIZON_CD, 9.5, 8.75, 7.75, 6.5];
+// owner, 2026-12-11/12: the cooldown shrinks with the fuse rank (R1..R5 = rank 0..4): 10 / 9 / 8 / 7 / 6.5 s
+const HORIZON_CDS = [HORIZON_CD, 9, 8, 7, 6.5];
 export const horizonCd = (rank) => HORIZON_CDS[Math.max(0, Math.min(4, rank | 0))];
 // Tidal Lock (Event Horizon R2+): a smash leaves a gravity well where it will land; the opponents' next hit (while it lasts:
 // the smash's flight + TIDAL_T) is dragged toward it: aimed TIDAL_PULL of the way to the well's line across the court and
 // TIDAL_SHORT as deep. Made in applyHit on every client (deterministic), used up in computeShot by the hitter's client.
-const TIDAL_T = 1.5, TIDAL_PULL = 0.5, TIDAL_SHORT = 0.72;
+const TIDAL_T = 1.5, TIDAL_PULL = 0.5, TIDAL_SHORT = 0.72, TIDAL_FADE = 1.4;
 const KUMA_CD = 2.5;      // Kumacy (Perona's awakening) swats at most one shot per this many seconds     // Perona's Mini Hollows (ghostSave): one save per this many seconds
 const TITAN_POWER = 0.3;  // wall titans' returns (titanSave): soft swats
 const HEAT_R = 2.2;       // m: wall titan heat burst radius (tickHeat)
@@ -391,6 +391,7 @@ export class Match {
     const inp = this.game.input;
     this.time += dt;
     const rs = this.replay.paused ? 0 : this.replay.speed;
+    this.replayT = (this.replayT || 0) + Math.min(dt, 0.1) * rs;   // clock() for render-time effects (Tidal Lock well)
     if (this.cine) { this.cine.t += dt * rs; if (this.cine.t >= this.cine.dur) this.endCine(); }
     if (this.clash && rs) this.tickClash(dt * rs);
     // the game is paused during cutscenes and clashes (nothing recorded): hold the recording while they play in real time
@@ -1233,28 +1234,37 @@ export class Match {
   }
   // Tidal Lock well (Event Horizon R2+): a swirling dark pool on the floor where the smash will land (render-time, follows this.time
   // so pausing freezes it); fades once the opponents' return used it or it ran out
+  // game time for render-time effects: a replay's own clock (stops when the clip is paused, follows its speed), else match time
+  clock() { return this.replay ? this.replayT || 0 : this.time; }
   tidalWell(p, L) {
     this.tidal?.g && this.scene.remove(this.tidal.g);
     const g = new THREE.Group(); g.position.set(L.x, 0.035, L.z);
     const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.05, 40), mat(0x07020c, 0.82));
-    const rim = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.18, 48), mat(0xc77dff, 0.9)); rim.material.blending = THREE.AdditiveBlending;
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.45, 48), mat(0x07020c, 0.85));
+    const rim = new THREE.Mesh(new THREE.RingGeometry(1.38, 1.62, 56), mat(0xc77dff, 1)); rim.material.blending = THREE.AdditiveBlending;
+    rim.material.color.multiplyScalar(2.4);   // past 1.0 (toneMapped off) so the bloom catches it
+    // a faint violet column above it so it reads from the far end of the court
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.5, 3.2, 32, 1, true), mat(0x9a5cff, 0.22)); col.material.blending = THREE.AdditiveBlending; col.material.color.multiplyScalar(1.6); col.position.y = 1.6;
     const arms = new THREE.Group();
     for (let i = 0; i < 3; i++) {   // three spiral arms (thin rings cut into arcs) winding into the middle
-      const a = new THREE.Mesh(new THREE.RingGeometry(0.25 + i * 0.22, 0.32 + i * 0.22, 32, 1, i * 2.1, 2.6), mat(i === 1 ? 0xffb36b : 0x9a5cff, 0.75));
-      a.material.blending = THREE.AdditiveBlending; arms.add(a);
+      const a = new THREE.Mesh(new THREE.RingGeometry(0.3 + i * 0.32, 0.42 + i * 0.32, 32, 1, i * 2.1, 2.6), mat(i === 1 ? 0xffb36b : 0x9a5cff, 0.85));
+      a.material.blending = THREE.AdditiveBlending; a.material.color.multiplyScalar(1.8); arms.add(a);
     }
     for (const o of [pool, rim, arms]) o.rotation.x = -Math.PI / 2;
-    g.add(pool, rim, arms); this.scene.add(g);
-    const W = this.tidal = { team: p.team, x: L.x, z: L.z, until: this.time + L.t + TIDAL_T, g, t0: this.time };
+    g.add(pool, rim, arms, col); this.scene.add(g);
+    const W = this.tidal = { team: p.team, x: L.x, z: L.z, until: this.clock() + L.t + TIDAL_T, g, t0: this.clock() };
     pool.onBeforeRender = () => {
-      const t = this.time - W.t0, gone = W.used ? Math.max(0, 1 - (this.time - (W.usedAt ??= this.time)) / 0.35) : this.time > W.until ? Math.max(0, 1 - (this.time - W.until) / 0.35) : 1;
+      // when it grabs a shot it flares (swells ×1.4, brighter column) and lingers TIDAL_FADE s; unused, it fades over 0.6 s
+      const t = this.clock() - W.t0, u = W.used ? this.clock() - (W.usedAt ??= this.clock()) : -1;
+      const gone = u >= 0 ? Math.max(0, 1 - u / TIDAL_FADE) : this.clock() > W.until ? Math.max(0, 1 - (this.clock() - W.until) / 0.6) : 1;
+      const flare = u >= 0 ? Math.max(0, 1 - u / 0.6) : 0;
       const k = Math.min(1, t / 0.2) * gone;
-      g.scale.setScalar(0.4 + 0.6 * k); arms.rotation.z = t * 4; rim.material.opacity = 0.9 * k * (0.75 + 0.25 * Math.sin(t * 12)); pool.material.opacity = 0.82 * k;
-      for (const a of arms.children) a.material.opacity = 0.75 * k;
+      g.scale.setScalar((0.4 + 0.6 * k) * (1 + 0.4 * flare)); arms.rotation.z = t * 4; rim.material.opacity = 0.9 * k * (0.75 + 0.25 * Math.sin(t * 12)); pool.material.opacity = 0.82 * k;
+      for (const a of arms.children) a.material.opacity = 0.85 * k;
+      col.material.opacity = (0.22 + 0.4 * flare) * k * (0.7 + 0.3 * Math.sin(t * 8)); col.rotation.y = t; col.scale.y = 1 + 1.2 * flare;
       if (k <= 0 && t > 0.25) { this.scene.remove(g); g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); if (this.tidal === W) this.tidal = null; }
     };
-    this.fx.ring(new THREE.Vector3(L.x, 0.05, L.z), "#c77dff", 2.2, 0.4);
+    this.fx.ring(new THREE.Vector3(L.x, 0.05, L.z), "#c77dff", 3, 0.5);
   }
   // a small black hole at the catch point: dark core, purple accretion ring, swells then collapses (render-time animation)
   blackHole(at) {
@@ -1263,11 +1273,12 @@ export class Match {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.12, 8, 40), new THREE.MeshBasicMaterial({ color: 0xc77dff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     const halo = new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 12), new THREE.MeshBasicMaterial({ color: 0x7a2aff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     ring.rotation.x = Math.PI / 2.4; g.add(halo, core, ring); this.scene.add(g);
+    ring.material.color.multiplyScalar(2.6); halo.material.color.multiplyScalar(1.7);   // HDR: more bloom
     const t0 = performance.now();
     core.onBeforeRender = () => {
-      const t = (performance.now() - t0) / 1000, s = t < 0.15 ? t / 0.15 : t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.35);
-      g.scale.setScalar(Math.max(0.001, s)); ring.rotation.z += 0.25; halo.material.opacity = 0.35 * s;
-      if (t > 0.9) { this.scene.remove(g); for (const m of [core, ring, halo]) { m.geometry.dispose(); m.material.dispose(); } }
+      const t = (performance.now() - t0) / 1000, s = t < 0.15 ? t / 0.15 : t < 1.1 ? 1 : Math.max(0, 1 - (t - 1.1) / 0.45);
+      g.scale.setScalar(Math.max(0.001, s * (1 + 0.06 * Math.sin(t * 14)))); ring.rotation.z += 0.25; halo.material.opacity = 0.45 * s;
+      if (t > 1.6) { this.scene.remove(g); for (const m of [core, ring, halo]) { m.geometry.dispose(); m.material.dispose(); } }
     };
     this.fx.ring(at, "#c77dff", 3.2, 0.5); this.fx.emit(at, "#c77dff", 26, 5, 0.5, 1, 0);
   }
@@ -1350,6 +1361,7 @@ export class Match {
     const W = this.tidal;
     if (W && !serving && !W.used && p.team !== W.team && this.time < W.until && aim) {   // Tidal Lock: the well drags this return
       W.used = true;
+      const wp = new THREE.Vector3(W.x, 0.3, W.z); this.fx.ring(wp, "#c77dff", 3.4, 0.45); this.fx.emit(wp, "#c77dff", 30, 4, 0.6, 1, 0);   // the well grabs the shot
       aim = [aim[0] * TIDAL_SHORT, aim[1] + (W.z - aim[1]) * TIDAL_PULL];
       if (W.team === this.local?.team) this.ui?.popGlowC?.("TIDAL LOCK!", "#c77dff");
     }
@@ -1585,7 +1597,10 @@ export class Match {
     const sim = simulate({ p: [...h.p], v: [...h.v], s: h.s, t: h.t, dv: h.dv || 0, j: seeAll ? h.j || null : null, jt: 0 }, 6);
     this.landing = { x: sim.end.p[0], z: sim.end.p[2], t: sim.time, smash: h.kind === "smash", team: h.team, id: sim.hitNet ? -1 : sh.hitId };
     this.endless?.onHit(h, this.landing);
-    if (p && h.kind === "smash" && (p.rank | 0) >= 1 && RACKET[p.racketId]?.perk?.id === "horizon" && !sim.hitNet) this.tidalWell(p, this.landing);
+    if (p && h.kind === "smash" && (p.rank | 0) >= 1 && RACKET[p.racketId]?.perk?.id === "horizon" && !sim.hitNet) {
+      this.tidalWell(p, this.landing);
+      this.rec?.event("tw", p.id, Math.round(this.landing.x * 100) / 100, Math.round(this.landing.z * 100) / 100, Math.round(this.landing.t * 100) / 100);   // clips draw the well
+    }
     this.ab.onHit(h, p);   // awakening abilities: helper returns, decoys, zones, teleports (awabil.js)
     // Awakening bar: every hit fills it, PERFECTs and smashes more
     if (h.kind !== "serve") this.gainAwk(p, 0.06 + (h.pf ? 0.04 : 0) + (h.kind === "smash" ? 0.03 : 0));

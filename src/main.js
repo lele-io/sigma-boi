@@ -40,7 +40,7 @@ import { bossPlayer, bossDef, BOSS_IDS, bossLive } from "./bosses.js";
 import { openEvents, eventsClaimable, recordTrial, TRIAL, starText } from "./events.js";
 import { SKILL, skillGlyph } from "./skills.js";
 import { gfx, pixelRatio, potatoScene, POTATO_FPS } from "./gfx.js";
-import { trailColor, titleOf, grantNamed, titleCls } from "./cosmetics.js";
+import { trailColor, titleOf, grantNamed, titleCls, titlePopup } from "./cosmetics.js";
 import { applyCfgMods, simResult, openSim, simClaimable, rewardTiles } from "./modes.js";
 import { challengeTab } from "./challenge.js";
 import { openTrade, tradeWaiting } from "./trade.js";
@@ -266,7 +266,8 @@ class Game {
   }
 
   drawTopbar() {
-    if (grantNamed(profile())) update(() => {});   // personal titles (cosmetics.js NAMED): saved + synced to the account
+    const newTitles = grantNamed(profile());   // personal titles (cosmetics.js NAMED): saved + synced to the account, with a pop-up
+    if (newTitles.length) { update(() => {}); for (const id of newTitles) titlePopup(id, profile().name); }
     // red dot on the Pass button while a pass tier is waiting to be claimed
     if (this.passBtn) { const n = claimable(); this.passBtn.querySelector(".badge")?.remove(); if (n) this.passBtn.append(h("span", { class: "badge" }, String(n))); }
     if (this.simBtn) { const n = simClaimable(); this.simBtn.querySelector(".badge")?.remove(); if (n) this.simBtn.append(h("span", { class: "badge" }, String(n))); }

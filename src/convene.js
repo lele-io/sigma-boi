@@ -372,7 +372,9 @@ export class HorizonConvene {
     this.hero.visible = t >= T.flash + 0.05;
     if (this.hero.visible) {
       const ht = t - T.hero;
-      this.heroRk.rotation.y = Math.sin(ht * 0.6) * 0.55 + ht * 0.25;
+      // before the card: gentle sway; once the name card is up the sway fades and it turns a slow full 360° every 8 s
+      const ct = Math.max(0, t - T.card), sway = 1 - seg(t, T.card, T.card + 1.2);
+      this.heroRk.rotation.y = Math.sin(ht * 0.6) * 0.55 * sway + ht * 0.25 + ct * (Math.PI * 2 / 8 - 0.25);
       this.hero.position.y = Math.sin(ht * 1.2) * 0.06 + (this.narrow ? 0.4 : 0);
       this.hero.position.x = this.narrow ? 0 : -1.35 * seg(t, T.card - 0.4, T.card + 0.6);
       this.heroDisk.rotation.z = -ht * 0.9; this.heroDisk.material.opacity = seg(t, T.hero, T.hero + 0.8) * 0.75;

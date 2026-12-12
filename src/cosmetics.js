@@ -2,6 +2,7 @@
 // name on the player card and the in-match name tags). Owned in p.cos = { trails: {id: 1}, titles: {id: 1}, trail, title }.
 // Picked in Loadout → Trails / Titles. Ids are save keys (never rename).
 import { profile } from "./save.js";
+import { h } from "./ui.js";
 
 export const TRAILS = {
   nightcity: { name: "Night City Neon", color: "#fcee0a", text: "Your shots leave a yellow neon streak." },
@@ -26,12 +27,26 @@ export const TITLES = {
 };
 // username (lower case) -> personal titles that account gets (owner, 2026-12-11: Memehog = "Lao Shi")
 const NAMED = { memehog: ["laoshi"] };
-// gives a player their personal titles (called when the top bar draws: after boot, logins and renames); true if something new
+// gives a player their personal titles (called when the top bar draws: after boot, logins and renames); returns the new ids
 export function grantNamed(p) {
-  const ids = NAMED[String(p.name || "").trim().toLowerCase()] || [];
-  let got = false;
-  for (const id of ids) if (!p.cos?.titles?.[id]) { giveCos(p, "title", id); if (p.cos.title !== id) p.cos.title = id; got = true; }
+  const ids = NAMED[String(p.name || "").trim().toLowerCase()] || [], got = [];
+  for (const id of ids) if (!p.cos?.titles?.[id]) { giveCos(p, "title", id); if (p.cos.title !== id) p.cos.title = id; got.push(id); }
   return got;
+}
+// "New title!" pop-up for a personal title (owner 2026-12-12: Memehog should be told when the game opens)
+export function titlePopup(id, who) {
+  const T = TITLES[id]; if (!T) return;
+  const close = () => { ov.classList.add("out"); setTimeout(() => ov.remove(), 260); };
+  const ov = h("div", { class: "tpop-ov" },
+    h("div", { class: "tpop" },
+      h("div", { class: "tpop-rays" }),
+      h("div", { class: "tpop-tag" }, "New title unlocked"),
+      h("div", { class: "tpop-name ttart" + titleCls(T), style: `--tc:${T.color}` }, T.name),
+      h("div", { class: "tpop-sub" }, `A one-of-a-kind title, made just for ${who}. Nobody else has it.`),
+      h("div", { class: "tpop-sub dim" }, "It's equipped: it shows under your name. Change it in Loadout → Titles."),
+      h("button", { class: "btn hot tpop-ok", onclick: close }, "Nice!")));
+  ov.addEventListener("pointerdown", (e) => { if (e.target === ov) close(); });
+  document.body.append(ov);
 }
 // class + style for a title chip: flashy titles get their fx class
 export const titleCls = (T) => (T?.fx ? " tfx-" + T.fx : "");

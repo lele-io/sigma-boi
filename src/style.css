@@ -1136,15 +1136,20 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 @keyframes lsGlow { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255,200,90,.55)); } 50% { filter: drop-shadow(0 0 7px rgba(255,120,160,.9)) drop-shadow(0 0 12px rgba(255,210,110,.45)); } }
 
 /* Racket ranking vote (poll.js voteCard / openRankVote) */
-.poll.rvote { border-color: #ff5a7a; box-shadow: 0 0 0 1px #ff5a7a55, 0 0 24px #ff5a7a33; }
-.poll .rv-tag, .rv-box .rv-tag { color: #ff5a7a; font: 800 12px 'RR Body'; letter-spacing: .08em; animation: rvBlink 1.4s ease-in-out infinite; }
-@keyframes rvBlink { 50% { color: #ffd23d; } }
-.poll .rv-go { width: 100%; font-size: 20px; padding: 10px; }
+.poll.rvote { border-color: #ffd36b; box-shadow: 0 0 0 1px #ffd36b55, 0 0 24px #ffd36b33; display: flex; flex-direction: column; gap: 12px; }
+.poll .rv-big { font-family: 'RR Display'; font-size: 30px; line-height: 1.05; color: #ffd36b; text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,.35), 0 0 18px #ffd36b55; }
+.poll.rvote.done { padding: 9px 14px; box-shadow: none; border-color: var(--hair2); }
+.poll .rv-done { font: 700 13px 'RR Body'; color: #7dffb0; text-align: center; }
+.rv-box .rv-tag { color: #ffd36b; font-family: 'RR Display'; font-size: 26px; text-shadow: 0 0 14px #ffd36b55; }
+.poll .rv-go { width: 100%; font-size: 20px; padding: 11px 10px; }
 .rv-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(8, 6, 14, .72); display: flex; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box; animation: rise .25s var(--ease); }
-.rv-box { position: relative; width: min(980px, 100%); max-height: 100%; overflow-y: auto; background: var(--panel); border: 1px solid var(--hair2); border-radius: 18px; padding: 18px 22px; box-sizing: border-box; color: var(--text); font-family: 'RR Body'; }
+.rv-box { position: relative; width: min(1200px, 100%); max-height: 100%; overflow-y: auto; background: var(--panel); border: 1px solid var(--hair2); border-radius: 18px; padding: 16px 18px; box-sizing: border-box; color: var(--text); font-family: 'RR Body'; }
 .rv-x { position: absolute; right: 12px; top: 8px; background: none; border: 0; color: var(--text); font-size: 30px; cursor: pointer; opacity: .7; }
 .rv-q { font-family: 'RR Display'; font-size: 20px; line-height: 1.2; margin: 6px 40px 12px 0; }
-.rv-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rv-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; }
+.rv-col { min-width: 0; }
+.rv-slot .rv-chip { padding: 7px 8px; }
+@media (max-width: 1180px) { .rv-chip { white-space: normal; } }
 .rv-lbl { font: 800 12px 'RR Body'; letter-spacing: .06em; text-transform: uppercase; color: var(--sun); margin-bottom: 6px; }
 .rv-pool { display: flex; flex-direction: column; gap: 6px; min-height: 120px; padding: 8px; border: 1px dashed var(--hair2); border-radius: 12px; }
 .rv-empty { opacity: .6; font-size: 13px; padding: 10px; text-align: center; }
@@ -1155,11 +1160,11 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 .rv-n { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--raised2); font-family: 'RR Display'; font-size: 16px; }
 .rv-slot.top1 .rv-n { background: #ffd23d; color: #241a00; } .rv-slot.top2 .rv-n { background: #d8dde6; color: #1b1e24; } .rv-slot.top3 .rv-n { background: #d08a4e; color: #241100; }
 .rv-hint { opacity: .45; font-size: 13px; }
-.rv-chip { flex: 1; padding: 6px 10px; border-radius: 9px; background: var(--raised); border: 1px solid var(--hair2); cursor: grab; user-select: none; touch-action: none; line-height: 1.15; }
+.rv-chip { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 600 12.5px 'RR Body'; letter-spacing: -.01em; padding: 8px 8px; border-radius: 9px; background: var(--raised); border: 1px solid var(--hair2); cursor: grab; user-select: none; touch-action: none; line-height: 1.15; }
 .rv-chip:hover { background: var(--raised2); }
 .rv-chip.on { border-color: var(--clay); box-shadow: inset 0 0 0 1px var(--clay); }
-.rv-chip .main { display: block; font-family: 'RR Display'; font-size: 16px; }
-.rv-chip .alt { display: inline; font-size: 12px; opacity: .7; } .rv-chip .alt + .alt::before { content: " · "; }
+.rv-fav { flex: 0 0 138px; width: 138px; padding: 6px 6px; border-radius: 8px; background: var(--raised2); color: var(--text); border: 1px solid var(--hair2); font: 600 13px 'RR Body'; cursor: pointer; }
+.rv-fav.need { border-color: #ffd36b; box-shadow: 0 0 0 1px #ffd36b66; color: #ffd36b; }
 .rv-chip.rv-lift { opacity: .35; }
 .rv-ghost { position: fixed; z-index: 9999; pointer-events: none; transform: rotate(-2deg) scale(1.03); box-shadow: 0 10px 30px rgba(0,0,0,.5); background: var(--raised2); }
 .rv-field { margin-top: 14px; }
@@ -1191,3 +1196,17 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 .hzc-go { align-self: flex-start; font-size: 20px; padding: 12px 34px; }
 .hzc-ring { position: absolute; width: 160px; height: 160px; border-radius: 50%; border: 3px solid #e9d5ff; box-shadow: 0 0 30px #c77dff, inset 0 0 30px #c77dff; opacity: 0; pointer-events: none; }
 @media (max-aspect-ratio: 1/1) { .hzc-card { right: 50%; translate: 50% 0; top: auto; bottom: 4vh; width: 92vw; align-items: center; } .hzc-rar { align-items: center; } .hzc-go { align-self: center; } }
+
+/* personal title pop-up (cosmetics.js titlePopup) */
+.tpop-ov { position: fixed; inset: 0; z-index: 9200; display: grid; place-items: center; background: rgba(8, 6, 14, .7); animation: rise .3s var(--ease); }
+.tpop-ov.out { opacity: 0; transition: opacity .25s; }
+.tpop { position: relative; overflow: hidden; width: min(460px, 92vw); padding: 30px 28px 24px; text-align: center; border-radius: 20px; background: var(--panel);
+  isolation: isolate; border: 1px solid #ffd36b88; box-shadow: 0 0 0 1px #ffd36b33, 0 0 50px #ff6f9144, 0 20px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tpop-rays { position: absolute; inset: -60%; z-index: -1; opacity: .5; background: repeating-conic-gradient(from 0deg, #ffd36b22 0 8deg, transparent 8deg 20deg); animation: tpopSpin 14s linear infinite; }
+@keyframes tpopSpin { to { transform: rotate(360deg); } }
+.tpop-tag { font: 800 13px 'RR Body'; letter-spacing: .2em; text-transform: uppercase; color: #ffd36b; }
+.tpop-name.ttart { font-size: 48px !important; padding: 8px 22px; margin: 6px 0 4px; border-radius: 6px; animation: lsFlow 3.2s linear infinite, lsGlow 2.4s ease-in-out infinite, tpopPop .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes tpopPop { from { transform: scale(.3) rotate(-6deg); opacity: 0; } }
+.tpop-sub { font: 600 15px 'RR Body'; color: var(--text); max-width: 34ch; }
+.tpop-sub.dim { font-size: 13px; opacity: .65; }
+.tpop-ok { margin-top: 8px; font-size: 20px; padding: 10px 40px; }
