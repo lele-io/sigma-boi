@@ -115,13 +115,22 @@ export const RANK_POLL = {
 };
 const RANKS = 5;   // boxes to fill (top 5); the other ideas stay unranked
 const isNo = (t) => /^\s*no\.?\s*$/i.test(t || "");
-// owner 2026-12-12: just the gold "PLEASE VOTE!" line + "Submit a response"; once sent the card collapses for good (no re-opening)
+// owner 2026-12-12: just the gold "PLEASE VOTE!" line + "Submit a response"; once sent the card collapses to "Response submitted".
+// (owner 2026-12-12, later) that line is a toggle: opening it shows "Edit your response?", which reopens the form filled in
+// with the saved answers (sending again replaces the old response on the relay).
 function voteCard() {
   const key = "rallyriot.poll." + RANK_POLL.id;
   const el = h("div", { class: "poll rvote" });
+  let open = false;
   const draw = () => {
     el.innerHTML = "";
-    if (store.get(key)) { el.classList.add("done"); el.append(h("div", { class: "rv-done" }, "✓ Response submitted · thank you!")); return; }
+    if (store.get(key)) {
+      el.classList.add("done"); el.classList.toggle("open", open);
+      el.append(h("button", { class: "rv-done", title: open ? "Hide" : "Show", onclick: () => { open = !open; sfx.ui(); draw(); } },
+        h("span", {}, "✓ Response submitted · thank you!"), h("i", { class: "rv-caret" }, open ? "▴" : "▾")));
+      if (open) el.append(h("button", { class: "btn rv-edit", onclick: () => { sfx.ui(); openRankVote(() => { open = false; draw(); }); } }, "Edit your response?"));
+      return;
+    }
     el.append(h("div", { class: "rv-big" }, RANK_POLL.tag),
       h("button", { class: "btn hot rv-go", onclick: () => { sfx.ui(); openRankVote(() => draw()); } }, "Submit a response"));
   };
