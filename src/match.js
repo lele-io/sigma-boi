@@ -16,7 +16,7 @@ import { RACKET } from "./rackets.js";
 import { binds, keyName } from "./keybinds.js";
 import { h } from "./ui.js";
 import { typing } from "./input.js";
-import { profile } from "./save.js";
+import { profile, update as saveUpdate } from "./save.js";
 import { SKILL, DEBUFF, DEBUFF_BY, AWAKEN, AWAKEN_INSTANT_CD, AWAKEN_COLOR, skillGlyph } from "./skills.js";
 import { Afterimages, SkillVFX } from "./skillfx.js";
 import { bossDef, techK, ARENA_POOL } from "./bosses.js";
@@ -188,7 +188,7 @@ export class Match {
 
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
     // orbit camera state: start behind our player looking at the net
-    this.cam = { yaw: this.viewSide < 0 ? 0 : Math.PI, pitch: 0.3, dist: 9 }; this.shoulder = 0;
+    this.cam = { yaw: this.viewSide < 0 ? 0 : Math.PI, pitch: 0.3, dist: THREE.MathUtils.clamp(+profile().settings?.camDist || 9, 3, 30) };   // zoom is remembered (owner 2026-12-12) this.shoulder = 0;
     this.camLook = new THREE.Vector3(this.viewSide * 5, 1.5, 0);
     this.camera.position.set(this.viewSide * 15, 6, 0); this.camera.lookAt(this.camLook);
     this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -2007,6 +2007,10 @@ export class Match {
     c.pitch = THREE.MathUtils.clamp(c.pitch + look.dy * 0.0035, this.firstPerson ? -1.3 : -0.1, this.firstPerson ? 1.35 : 1.2);
     if (this.firstPerson && L) { this.renderFirstPerson(dt, L); return this.offscreenArrow(sp, sh); }
     c.dist = THREE.MathUtils.clamp(c.dist * Math.pow(1.0012, look.wheel), 3, 30);
+    if (look.wheel && !this.replay) {   // remember the zoom for every later match (saved 0.6 s after the wheel stops)
+      clearTimeout(this.zoomSaveT);
+      this.zoomSaveT = setTimeout(() => saveUpdate((q) => { (q.settings ||= {}).camDist = Math.round(c.dist * 100) / 100; }), 600);
+    }
     const focus = L ? L.root.position : new THREE.Vector3(this.viewSide * 5, 0, 0);
     const tk = L?.titanK || 1;   // Attack Titan form: look from higher up so the bigger body doesn't block the court
     this.camLook.lerp(new THREE.Vector3(focus.x, focus.y + 1.5 * tk, focus.z), 1 - Math.exp(-dt * 12));

@@ -138,9 +138,15 @@ const holoCfg = (id, i) => ({ type: "casual", size: 1, level: HOLO[i].level, bos
 
 // ================================================================ Thousand Gates: weekly roguelike run
 export const GATE_FLOORS = 15;
-const gateFoe = (f) => {   // floor 1..15: bots, a boss every 5th floor, everything scales up
+// The boss floor's pick is rolled ONCE per run and kept on the run (`run.gb[floor]`): it used to re-roll on every call, so the
+// "Next Gate" preview showed one boss and the match started another (owner, 2026-12-12).
+const gateFoe = (f, run) => {   // floor 1..15: bots, a boss every 5th floor, everything scales up
   const bosses = liveBosses().filter((id) => id !== "founder");   // (owner, 2026-12-11) no Founding Titan in the Thousand Gates
-  if (f % 5 === 0) return { boss: bosses[Math.min(bosses.length - 1, Math.floor((f / 5 - 1) * bosses.length / 3 + Math.random() * 3))], level: f >= 15 ? 1 : 0.85 };
+  if (f % 5 === 0) {
+    const gb = run ? (run.gb ||= {}) : {};
+    if (!gb[f] || !bosses.includes(gb[f])) gb[f] = bosses[Math.min(bosses.length - 1, Math.floor((f / 5 - 1) * bosses.length / 3 + Math.random() * 3))];
+    return { boss: gb[f], level: f >= 15 ? 1 : 0.85 };
+  }
   return { level: f <= 2 ? 0.4 : f <= 6 ? 0.85 : 1 };   // owner: bots get harder floor by floor (Hard -> Expert -> Nightmare + growing stats)
 };
 export const BLESS = [
@@ -179,7 +185,7 @@ export const BLESS = [
 const BL = Object.fromEntries(BLESS.map((b) => [b.id, b]));
 const GATE_RW = { 5: { scrolls: 1, yen: 800 }, 10: { lucky: 1, scrolls: 1 }, 15: { lucky: 2, scrolls: 2, yen: 2000 } };
 function gateCfg(run) {
-  const f = run.floor, foe = gateFoe(f), mul = {}, cnt = (id) => run.bless.filter((b) => b === id).length;
+  const f = run.floor, foe = gateFoe(f, run), mul = {}, cnt = (id) => run.bless.filter((b) => b === id).length;
   for (const b of run.bless) if (BL[b]?.mul) Object.assign(mul, mergeMul(mul, BL[b].mul));
   // bots: +3% stats every floor from floor 2 (floor 14 = +39%). Bosses: the old +3% per floor past 5, and every boss except
   // Adam Smasher gets 6% on top (owner: bosses slightly harder, Adam Smasher stays as he was)
