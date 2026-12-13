@@ -345,51 +345,90 @@ function makeKatana(r) {
   out.userData.rot = [-Math.PI / 2, 0, 0]; out.userData.grip = 0.11;
   return out;
 }
-// Lucy's monowire (Rally Pass, Edgerunners season): a real monowire, not a racket (owner's ask). A small chrome emitter on the
-// back of the hand and ONE glowing filament (~1 m) that hangs loose and snakes while idle, pulls taut while charging and
-// cracks like a whip on a swing. The wire is a straight tube bent in the vertex shader (uniforms driven by userData.anim,
-// which Player calls every frame), so it costs nothing per frame. Self-lit so it glows in the dark arenas.
-function makeMonowire(r) {
+// Lucy's monowire (Rally Pass, Edgerunners season): a real monowire, not a racket (owner's ask). Owner's 2026-12-13 pass (after the
+// anime / key art: no handle, a very thin yellow-white glowing wire that loops in long lasso curves):
+// - no emitter / cuff: the wire leaves the hand itself, from a small glowing point
+// - hot yellow-white core + thin yellow halo; ~2.6 m long, hanging in slow S-loops (droops toward the real floor: uDown)
+// - swing = the wire lashes out straight and snaps back (crack)
+// - while its holder is awakened a second wire comes out of the LEFT hand (Lucy has one in each wrist)
+// - with Quickhack equipped a cyan hack spark runs down the wire on every hit (userData.onHit, called from match.applyHit)
+// The wire is a straight tube bent in the vertex shader (uniforms driven by userData.anim, which Player calls every frame).
+const MW_LEN = 2.6, MW_Y0 = 0.02;
+function monoStrand(core, halo, phase) {
   const g = new THREE.Group();
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.07, 12), wToon(r.frame)); cuff.position.y = 0.035; cuff.material.name = "Grip";
-  const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.04, 10), wToon("#c9ccd6")); pod.position.y = 0.09; pod.material.name = "Frame";
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 14), new THREE.MeshBasicMaterial({ color: r.accent, toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.105;
-  const U = { uT: { value: 0 }, uAmp: { value: 0.16 }, uLen: { value: 1 }, uCrack: { value: 0 } };
-  const bend = (m) => {
+  const U = { uT: { value: phase }, uAmp: { value: 0.3 }, uLen: { value: 1 }, uCrack: { value: 0 }, uDown: { value: new THREE.Vector3(0, -1, 0) },
+    uDroop: { value: 0.4 }, uSpark: { value: -1 }, uSparkCol: { value: new THREE.Color("#7ff6ff").multiplyScalar(3) } };
+  const bend = (m, key) => {
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = "uniform float uT, uAmp, uLen, uCrack;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
-        float s = clamp((position.y - 0.11) / 0.95, 0.0, 1.0);
-        float a = uAmp * pow(s, 1.4);
-        float w = uT * 5.0 - s * 9.0;
-        transformed.y = 0.11 + (position.y - 0.11) * uLen;
-        transformed.x += a * sin(w) + uCrack * pow(s, 2.0) * 0.35 * sin(uT * 40.0 - s * 14.0);
-        transformed.z += a * 0.7 * cos(w * 0.8 + 1.3) - pow(s, 2.0) * (0.12 + uAmp * 0.6);`);
+      sh.vertexShader = "uniform float uT, uAmp, uLen, uCrack, uDroop;\nuniform vec3 uDown;\nvarying float vS;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+        float s = clamp((position.y - ${MW_Y0.toFixed(3)}) / ${MW_LEN.toFixed(3)}, 0.0, 1.0); vS = s;
+        float a = uAmp * pow(s, 1.15);
+        float w = uT * 2.4 - s * 11.0;
+        transformed.y = ${MW_Y0.toFixed(3)} + (position.y - ${MW_Y0.toFixed(3)}) * uLen;
+        transformed.x += a * sin(w) + uCrack * s * s * 0.5 * sin(uT * 40.0 - s * 16.0);
+        transformed.z += a * 0.8 * cos(w * 0.7 + 1.3);
+        transformed += uDown * uDroop * s * s * ${MW_LEN.toFixed(3)} * uLen;`);
+      sh.fragmentShader = "uniform float uSpark;\nuniform vec3 uSparkCol;\nvarying float vS;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+        if (uSpark >= 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, uSparkCol, smoothstep(0.09, 0.0, abs(vS - uSpark)));`);
     };
-    m.customProgramCacheKey = () => "monowire";
+    m.customProgramCacheKey = () => "monowire2" + key;
     return m;
   };
-  const wireMat = bend(new THREE.MeshBasicMaterial({ color: r.accent, toneMapped: false })); wireMat.name = "Accent";
-  const glowMat = bend(new THREE.MeshBasicMaterial({ color: r.frame2, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  const tube = (rad, seg) => { const geo = new THREE.CylinderGeometry(rad, rad * 0.6, 0.95, 5, seg, true); geo.translate(0, 0.11 + 0.475, 0); return geo; };
-  const wire = new THREE.Mesh(tube(0.0035, 48), wireMat), halo = new THREE.Mesh(tube(0.013, 32), glowMat);
-  wire.frustumCulled = halo.frustumCulled = false;
-  g.add(cuff, pod, ring, wire, halo);
-  // Player.pose → anim(dt, swing): loose and snaking at rest, taut while charging, a whip crack on the swing
-  let crack = 0;
-  g.userData.anim = (dt, sw) => {
-    U.uT.value += dt;
+  const wireMat = bend(new THREE.MeshBasicMaterial({ color: new THREE.Color(core).multiplyScalar(2.2), toneMapped: false }), "c"); wireMat.name = "Accent";
+  const glowMat = bend(new THREE.MeshBasicMaterial({ color: halo, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), "h");
+  const tube = (rad, seg) => { const geo = new THREE.CylinderGeometry(rad * 0.5, rad, MW_LEN, 5, seg, true); geo.translate(0, MW_Y0 + MW_LEN / 2, 0); return geo; };
+  const wire = new THREE.Mesh(tube(0.0036, 96), wireMat), haloM = new THREE.Mesh(tube(0.016, 64), glowMat);
+  wire.frustumCulled = haloM.frustumCulled = false;
+  // the glowing point the wire leaves the hand from
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(core).multiplyScalar(3), toneMapped: false }));
+  const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color: halo, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  dot.position.y = bloom.position.y = MW_Y0;
+  g.add(wire, haloM, dot, bloom);
+  return { g, U, wireMat };
+}
+function makeMonowire(r) {
+  const CORE = "#fffbe6", HALO = "#ffc84a";   // (UI + trail keep the orange-gold accent #ffa11f)
+  const A = monoStrand(CORE, HALO, 0), g = A.g;
+  let crack = 0, spark = -1, sparkN = 0, second = null;
+  const down = new THREE.Vector3(), inv = new THREE.Matrix4();
+  // one strand's look this frame: idle = long loose loops, charge = pulled in and taut, swing = lashes out straight then snaps back
+  const drive = (S, obj, dt, st, ch) => {
+    S.U.uT.value += dt;
+    const amp = st === "swing" ? 0.04 : st === "charge" ? 0.18 - ch * 0.12 : 0.3;
+    const len = st === "swing" ? 1.3 : st === "charge" ? 0.55 + ch * 0.2 : 0.85;
+    const droop = st === "swing" ? 0 : st === "charge" ? 0.15 : 0.4;
+    const k = (v) => Math.min(1, dt * v);
+    S.U.uAmp.value += (amp - S.U.uAmp.value) * k(10);
+    S.U.uLen.value += (len - S.U.uLen.value) * k(st === "swing" ? 30 : 7);   // the lash is near-instant, the snap back eases
+    S.U.uDroop.value += (droop - S.U.uDroop.value) * k(6);
+    S.U.uCrack.value = crack; S.U.uSpark.value = spark;
+    obj.updateWorldMatrix(true, false); inv.copy(obj.matrixWorld).invert();
+    S.U.uDown.value.copy(down.set(0, -1, 0).transformDirection(inv));
+  };
+  g.userData.anim = (dt, sw, p) => {
     const st = sw?.st, ch = st === "charge" ? sw.charge || 0 : 0;
     if (st === "swing") crack = 1;
     crack = Math.max(0, crack - dt * 3.2);
-    const amp = st === "swing" ? 0.05 : st === "charge" ? 0.14 - ch * 0.1 : 0.16;
-    U.uAmp.value += (amp - U.uAmp.value) * Math.min(1, dt * 10);
-    const len = st === "swing" ? 1.12 : st === "charge" ? 1 + ch * 0.08 : 0.92;
-    U.uLen.value += (len - U.uLen.value) * Math.min(1, dt * 14);
-    U.uCrack.value = crack;
+    if (spark >= 0) { spark += dt * 4.5; if (spark > 1) { sparkN--; spark = sparkN > 0 ? 0 : -1; } }
+    drive(A, g, dt, st, ch);
+    // second wire out of the left hand while awakened
+    const awake = !!(p && (p.buffs?.awaken > 0 || p.remoteBuffs?.includes?.("awaken")));
+    // (on the transformation's own left hand when one is up: the racket itself already follows the form's right hand)
+    const handL = awake && (p.awForm?.obj?.getObjectByName("HandL") || p.avatar?.getObjectByName("HandL"));
+    if (second && handL && second.g.parent !== handL) { second.g.removeFromParent(); second = null; }
+    if (handL && !second) {
+      second = monoStrand(CORE, HALO, 1.7);
+      second.g.position.copy(g.position); second.g.position.x *= -1;
+      second.g.quaternion.copy(g.quaternion); second.g.scale.copy(g.scale);
+      second.wireMat.onBeforeRender = () => { if (!g.parent && second) { second.g.removeFromParent(); second = null; } };   // racket swapped
+      handL.add(second.g);
+    } else if (!handL && second) { second.g.removeFromParent(); second = null; }
+    if (second) drive(second, second.g, dt, st, ch);
   };
-  const out = wFinish(g, [cuff, pod], wireMat, r.accent);
-  out.userData.grip = 0.03;
+  g.userData.onHit = (p) => { if (p?.skill === "quickhack") { spark = 0; sparkN = 2; } };
+  const out = wFinish(g, [], A.wireMat, r.accent);
+  out.userData.grip = 0.0; out.userData.keepInForm = true;   // a transformation keeps the wires (no aww_ weapon swap)
   return out;
 }
 // Mantis Blades (Rally Pass gold track): a forearm housing and a long curved, segmented blade with a hot pink edge

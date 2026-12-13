@@ -123,3 +123,17 @@
 /* Token Exchange: Rally Pass cards */
 .shop-it.pass .pass-art { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 12px; font: 900 24px 'RR Display', sans-serif;
   color: #0d0d12; background: linear-gradient(135deg, #00f0ff, #ffe94d); box-shadow: 0 0 14px #00f0ff66; }
+/* Pass events tab (events.js "passev"): one group per Rally Pass theme, event cards with a Play button */
+.pe-group { display: flex; flex-direction: column; gap: 10px; }
+.pe-head { display: flex; align-items: baseline; gap: 12px; }
+.pe-head b { font: 24px 'RR Display'; color: var(--chalk); }
+.pe-when { padding: 2px 10px; border-radius: 999px; font: 800 12px 'RR Body'; letter-spacing: .08em; text-transform: uppercase; background: rgba(255, 255, 255, .08); color: #c8bca8; }
+.pe-when.now { background: #c77dff; color: #1b0f26; }
+.pe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+.pe-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 14px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--pc) 22%, rgba(20, 14, 10, .85)), rgba(20, 14, 10, .85) 60%); border: 1px solid color-mix(in srgb, var(--pc) 50%, transparent); }
+.pe-art { color: var(--pc); display: grid; place-items: center; }
+.pe-txt b { font: 20px 'RR Display'; color: var(--chalk); }
+.pe-txt p { margin: 4px 0; font: 600 14px/1.35 'RR Body'; color: #e6dccb; }
+.pe-txt small { font: 700 13px 'RR Body'; color: var(--pc); }
+.pe-none { padding: 8px 2px; }

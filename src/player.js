@@ -422,7 +422,7 @@ export class Player {
     this.swords?.sync();
     this.custom?.sync();   // custom boss model (bossmodel.js) copies the pose
     this.stand?.sync(dt);
-    this.racketObj.userData.anim?.(dt, s);   // animated weapons (Lucy's monowire)
+    this.racketObj.userData.anim?.(dt, s, this);   // animated weapons (Lucy's monowire)
     const m = this.racketObj.userData.accentMat;
     if (m) m.emissiveIntensity = 2.2 + (s.st === "charge" ? s.charge * 10 * (0.8 + 0.2 * Math.sin(this.animT * 8)) : 0);
     // charge tiers: announce each new tier once, spit sparks in the tier's color while holding

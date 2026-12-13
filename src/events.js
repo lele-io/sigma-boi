@@ -7,6 +7,8 @@
 //                  p.event.tok (kept across weeks) / p.event.shop = { item id: bought } (stock resets with the weekly event, pass.js refresh)
 import { h } from "./ui.js";
 import "./events.css";
+import { passEvents } from "./modes.js";
+import { PASS_THEMES, curTheme } from "./pass.js";
 import { profile, update } from "./save.js";
 import { sfx } from "./sfx.js";
 import { BOSSES } from "./bosses.js";
@@ -118,6 +120,7 @@ export function openEvents(host, play, onChange, start) {
       ["trials", "Court Trials", "#ff7a5c", `Ends in ${untilText(monthEnd - now)}`, `${stars} / ${TRIALS.length * 3} ★`],
       ["op", E.name, E.color, `Ends in ${untilText(nextWeek - now)}`, "Weekly operation"],
       ["shop", "Token Exchange", "#ffcf5c", `Restocks in ${untilText(nextWeek - now)}`, `${p.event.tok || 0} tokens`],
+      ["passev", "Pass events", "#c77dff", "Every Rally Pass", `${passEvents().length} events`],
     ];
     const nav = h("div", { class: "ev-nav" }, ...NAV.map(([id, name, col, ends, sub]) =>
       h("button", { class: "ev-tab" + (sel === id ? " on" : "") + (done[id] ? " done" : ""), style: `--ec:${col}`, onclick: () => { sel = id; sfx.ui(); draw(); } },
@@ -179,6 +182,23 @@ export function openEvents(host, play, onChange, start) {
             h("div", { class: "tr-stat" }, got ? (got === 3 ? "Perfect clear" : "Cleared") : open ? "Not cleared yet" : "Clear the stage before it first"),
             h("button", { class: "btn big " + (B ? "bossbtn" : "hot"), disabled: !open, onclick: () => { sfx.ui(); api.close(); play(trialCfg(tr)); } }, !open ? "Locked" : got ? "Challenge again" : "Challenge"),
             h("div", { class: "muted", style: "font-size:12px" }, `Each new star: +${STAR_TOK} event tokens`))));
+    } else if (sel === "passev") {
+      // owner 2026-12-13: themed Rally Pass events live here; this season's first, past passes' events stay playable as reruns
+      const L = passEvents(), cur = curTheme(), themes = [...new Set([cur, ...L.map((e) => e.theme)])];
+      const play = (id) => { sfx.ui(); api.close(); window.__game?.openMenu?.("sim", id); };
+      main = h("div", { class: "ev-body", style: "--ec:#c77dff" },
+        h("div", { class: "ev-hero" }, h("div", { class: "ev-tag" }, "Rally Pass events"), h("div", { class: "ev-name" }, "Pass events"),
+          h("div", { class: "muted" }, "Events that come with a themed Rally Pass. Past passes' events stay here as reruns.")),
+        ...themes.map((th) => {
+          const evs = L.filter((e) => e.theme === th), T = PASS_THEMES[th];
+          return h("div", { class: "pe-group" },
+            h("div", { class: "pe-head" }, h("b", {}, T?.name || th), h("span", { class: "pe-when" + (th === cur ? " now" : "") }, th === cur ? "This season" : "Past pass · rerun")),
+            evs.length ? h("div", { class: "pe-list" }, ...evs.map((e) => h("div", { class: "pe-card", style: `--pc:${e.color}` },
+              (() => { const a = h("span", { class: "pe-art" }); a.innerHTML = `<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${e.art}</svg>`; return a; })(),
+              h("div", { class: "pe-txt" }, h("b", {}, e.name), h("p", {}, e.desc), h("small", {}, e.prog)),
+              h("button", { class: "btn start pe-go", onclick: () => play(e.id) }, "Play"))))
+              : h("div", { class: "muted pe-none" }, "This pass has no events yet."));
+        }));
     } else if (sel === "op") {
       const all = E.steps.every(([, n], i) => p.event.n[i] >= n);
       const claim = (o) => { showClaimed(claimSet(o), "Events"); redraw(); };

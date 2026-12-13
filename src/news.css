@@ -36,3 +36,29 @@
 .updh { margin-top: 8px; font: 800 12px 'RR Body'; letter-spacing: .1em; text-transform: uppercase; color: #e8c890; }
 .updv ul { margin: 4px 0 0; padding-left: 18px; font: 600 14px/1.4 'RR Body'; color: #efe4d2; }
 .updv li { margin: 2px 0; }
+/* patch notes v2 (owner's WuWa news ref): list left, picked patch in detail right */
+.pnbox { position: relative; width: min(1180px, 100%); height: min(720px, calc(100svh - 48px)); display: flex; flex-direction: column; gap: 12px; padding: 18px 22px;
+  border-radius: 16px; background: linear-gradient(160deg, #1d1712, #120e0b); border: 1px solid rgba(255, 217, 138, .22); box-shadow: 0 20px 60px rgba(0, 0, 0, .55); }
+.pnbox .updhead { border-bottom: 1px solid rgba(255, 217, 138, .3); padding-bottom: 8px; }
+.pnbox .updhead b { font-size: 34px; color: #e8c890; }
+.pn-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 40%) 1fr; gap: 18px; }
+.pn-list { overflow-y: auto; display: flex; flex-direction: column; padding-right: 4px; }
+.pn-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 14px 6px; border: 0; border-bottom: 1px solid rgba(255, 240, 220, .1);
+  background: none; color: #f4ead8; text-align: left; cursor: pointer; transition: background .15s ease; }
+.pn-row:hover { background: rgba(255, 240, 220, .05); }
+.pn-row.on { background: linear-gradient(180deg, transparent, rgba(255, 217, 138, .08)); box-shadow: inset 0 -3px 0 #c9a45c; }
+.pn-row b { font: 700 16px 'RR Body'; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-row small { font: 600 13px 'RR Body'; color: #b8a890; white-space: nowrap; }
+.pn-tag { padding: 2px 10px; border-radius: 999px; border: 1px solid rgba(255, 240, 220, .45); font: 700 12px 'RR Body'; color: #e6dccb; white-space: nowrap; }
+.pn-row.on .pn-tag { border-color: #e8c890; color: #ffd98a; }
+.pn-side { overflow-y: auto; border-radius: 14px; border: 1px solid rgba(255, 240, 220, .14); background: rgba(255, 240, 220, .03); padding: 0 20px 20px; }
+.pn-banner { margin: 0 -20px 14px; padding: 46px 24px 20px; border-radius: 14px 14px 0 0;
+  background: radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--pc) 55%, transparent), transparent 60%), linear-gradient(120deg, color-mix(in srgb, var(--pc) 28%, #1a120c), #1a120c 70%); }
+.pn-banner small { display: block; font: 700 13px 'RR Body'; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--pc) 60%, #fff); }
+.pn-banner b { font: clamp(30px, 3.2vw, 44px)/1.05 'RR Display'; color: #fff6e6; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+.pn-glance { margin-bottom: 6px; }
+.pn-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pn-chips span { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--pc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--pc) 40%, transparent); font: 600 13px 'RR Body'; color: #f4ead8; }
+.pn-side ul { margin: 4px 0 0; padding-left: 18px; font: 600 15px/1.45 'RR Body'; color: #efe4d2; }
+.pn-side li { margin: 4px 0; }
+@media (max-width: 820px) { .pn-main { grid-template-columns: 1fr; } .pn-list { max-height: 30svh; } }

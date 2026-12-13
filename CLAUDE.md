@@ -723,10 +723,19 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
 - Bottom HUD v3 (owner's mock-up, 2026-12-13): `.meters` column-reverse = `.mrow` (Power, Dash only) under `.mtop` (technique, awakening,
   Event Horizon pills `.hzdock`); `hzTile` is now a `.meter.hzt` pill (fill = --f, name + state "READY" / seconds); Mass / Core + Throne /
   Perks off live in `.hzside` bottom right (above the rows under 1360 px wide). Serve hint / debuff chips sit higher when `.mtop` shows.
-- Patch notes (`patchnotes.js` `UPD`, oldest first, "Patch N" = place in the list, lines SHORT, owner: one entry per session / day like Cupidium's, not per push): title top bar "Patch notes" (red dot
+- Patch notes (`patchnotes.js` `UPD`, oldest first, "Patch N" = place in the list; per patch `t` title, `c` banner color, `s` SHORT lines
+  ("At a glance" chips), `x` detailed sections; popup = WuWa news layout: list left, picked patch in detail right, owner: one entry per session / day like Cupidium's, not per push): title top bar "Patch notes" (red dot
   until the newest patch is seen, account kv `rallyriot.seenUpd`). ADD AN ENTRY AT THE TOP each session that ships player-visible changes.
-  A section `{ when, l }` shows only once `when()` is true (the JoJo lines wait for `jojoLive`).
+  A section `{ when, l }` shows only once `when()` is true (the JoJo lines wait for `jojoLive`). NEVER list dev.html / dev page changes
+  in the patch notes (owner, 2026-12-13): player-facing changes only.
 - Domain clash = ONE round, mechanism rolled per clash (owner 2026-12-13, Wayground Tug of War): `CL_MODES` keys (the old prompts, 10 s) /
   mash (Space / click, 6 s) / react (press on GO, early = 0, points `clReact`) / slice (hold click + swipe orbs, bombs -2, 8 s; pointer lock
   off for the round). Mode = `clSeed(L, R, clashN)` (same on every client), host also sends it in `clp` (M, G). Bots: `clashBot`.
-- Pass events (`NAV[m].pass` + `theme`, modes.js) only show while that theme's season runs (`navOn`): Arasaka Tower / Moon hide in JoJo.
+- Pass events (`NAV[m].pass` + `theme`, modes.js) are NOT in the Simulation list any more: Events → "Pass events" tab (events.js `passev`,
+  `passEvents()`): grouped by pass theme, this season first, past passes' events playable as reruns; Play = `openMenu("sim", id)` straight
+  into the stage; Back from it returns to Events → Pass events.
+- Title polls: racket vote + `STAND_POLL` ("stands-slot": addition vs replace techniques), plain option poll (also on dev.html → Poll).
+- Lucy's Monowire v2 (owner 2026-12-13, after the anime key art): no cuff / emitter, glowing point at the hand, yellow-white core + halo
+  (#fffbe6 / #ffc84a; UI + trail keep #ffa11f), 2.6 m wire in loose loops that droop toward the real floor (`uDown`), swing = lashes out
+  straight (uLen 1.3) and snaps back; awakened holder = second strand on HandL (the form's HandL when transformed; `keepInForm` skips the
+  aww_ weapon swap); Quickhack equipped = cyan spark down the wire on each hit (`userData.onHit`, called from match.applyHit). Icon: own SVG.

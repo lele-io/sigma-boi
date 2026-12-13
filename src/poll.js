@@ -94,7 +94,12 @@ function ideasCard(P) {
 
 // title screen (owner 2026-12-11): the community polls (POLLS) are off the public screen and only on dev.html; the title shows the
 // racket ranking vote instead (RANK_POLL)
-export const pollCards = () => h("div", { class: "polls" }, voteCard());
+// (owner 2026-12-13) Stands poll: should Stands sit next to techniques or replace them? Plain two-option poll, results after voting.
+export const STAND_POLL = { id: "stands-slot", q: "Stands", opts: [
+  ["addition", "Stands should be an addition to techniques (you can equip both simultaneously)"],
+  ["replace", "Stands should replace techniques (you can only have either a technique equipped or a stand equipped, never both at the same time)"],
+] };
+export const pollCards = () => h("div", { class: "polls" }, voteCard(), pollCard(STAND_POLL));
 
 // "PLEASE VOTE! URGENT (kinda)": players rank their top 5 of the ultra-rare racket ideas (owner 2026-12-12: was 1-9) by dragging names into numbered boxes, then answer
 // "Any other ideas?" (+ where it would rank) and "Any questions?" ("no" counts). One form per voter id, sent to the relay

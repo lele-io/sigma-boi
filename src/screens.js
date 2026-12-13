@@ -78,6 +78,11 @@ export function racketIcon(r, owned = true) {
     <path d="M14 13h12M12.5 19h15M13 25h14M15 31h10M16 8v26M20 6v29M24 8v26" stroke="#fff" stroke-opacity=".45" stroke-width=".8"/>
     <rect x="18.6" y="36" width="2.8" height="9" fill="${F}"/><circle cx="20" cy="38" r="2.2" fill="${A}"/>
     <rect x="17.3" y="45" width="5.4" height="15" rx="2" fill="#222"/><path d="M17.3 48l5.4 -2M17.3 52l5.4 -2M17.3 56l5.4 -2" stroke="${A}" stroke-width="1.2"/></svg>`;
+  // Lucy's Monowire: no racket at all (owner: no strings, no handle): a glowing point at the hand and the wire looping out of it
+  if (r.model === "monowire") svg = `<svg viewBox="-5 -3 50 67" width="40" height="54">
+    <path d="M20 52 C4 44 6 30 18 30 C30 30 34 18 22 14 C10 10 12 2 30 0" fill="none" stroke="#ffc84a" stroke-opacity=".4" stroke-width="4"/>
+    <path d="M20 52 C4 44 6 30 18 30 C30 30 34 18 22 14 C10 10 12 2 30 0" fill="none" stroke="#fffbe6" stroke-width="1.3"/>
+    <circle cx="20" cy="52" r="5" fill="#ffc84a" fill-opacity=".35"/><circle cx="20" cy="52" r="2.4" fill="#fffbe6"/></svg>`;
   // Event Horizon draws its own icon (no strings / standard handle): black hole head, accretion disk, crescent guards, banded grip
   if (r.model === "horizon") svg = `<svg viewBox="-5 -3 50 67" width="40" height="54">
     <ellipse cx="20" cy="18" rx="23" ry="5" fill="#ff9a4a" fill-opacity=".35" transform="rotate(-10 20 18)"/>

@@ -199,7 +199,7 @@ export function attachForm(player, id, weaponId) {
   const r = player.racketObj;
   const sw = weaponId === "aww_asura" ? attachSwords(player, R.obj, false) : null;
   if (sw) { r?.traverse((o) => { if (o.isMesh && o.visible) { hid.push(o); o.visible = false; } }); }
-  if (weaponId && models[weaponId] && r && player.hand) {
+  if (weaponId && models[weaponId] && r && player.hand && !r.userData.keepInForm) {   // (Lucy's Monowire stays: keepInForm)
     const inner = cloneSkinned(models[weaponId]);
     inner.children[0].position.set(0, 0, 0); inner.children[0].scale.setScalar(1);   // undo prepare(): keep the file's metres + pivot
     wpn = new THREE.Group(); wpn.add(inner);

@@ -1902,6 +1902,7 @@ export class Match {
     sh.p = [...h.p]; sh.v = [...h.v]; sh.s = h.s; sh.t = h.t; sh.dv = h.dv || 0; sh.j = h.j || null; sh.jt = 0;
     sh.flying = true; sh.lastTeam = h.team; sh.lastHitter = h.by; sh.netted = false;
     sh.hitId = (h.base ?? sh.hitId) + 1; this.lastHit = h; this.lastHitFlight = sh.hitId;
+    p?.racketObj?.userData.onHit?.(p);   // weapon reacts to its own hit (Lucy's Monowire: Quickhack spark)
     this.rec?.event("h", h.by, h.kind, Math.round((h.c || 0) * 100) / 100, h.pf ? 1 : 0, h.hz ? 1 : 0);   // hz: Event Horizon black hole (replays draw it)
     // Gura Gura no Mi: the air cracks like glass where it was hit and the game stops while the crack spreads (every client)
     if (h.sk === "quake") this.quakeCrack(p, new THREE.Vector3(...h.p));

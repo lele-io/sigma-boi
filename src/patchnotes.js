@@ -6,46 +6,125 @@ import { acctGet, acctSet } from "./save.js";
 import { jojoLive } from "./jojo/data.js";
 import "./news.css";
 
-// Oldest first: patch N = its place in this list (Patch 1 = the first day). Keep lines SHORT (owner: no essays).
+// Oldest first: patch N = its place in this list (Patch 1 = the first day).
+// t = title (list row), s = short lines (owner: no essays; the "At a glance" box), x = the detail shown in the side panel when a patch is
+// picked (owner 2026-12-13, after WuWa's news page: list on the left, the picked patch in detail on the right). Player-facing only:
+// NEVER dev.html / dev page changes. A section `{ when, l }` (in s or x) shows only once when() is true.
 const UPD = [
-  { d: "Nov 23", t: "Rally Riot", s: { "New": ["1v1 vs bot, spin physics", "Rackets, summons, loadout", "2v2 / 3v3, online with friends"] } },
-  { d: "Nov 24", s: { "New": ["Difficulty levels", "Rebindable keys", "Character creator"] } },
-  { d: "Nov 25", s: { "New": ["Designer-toy characters", "Smash landing marker"], "Changed": ["Quicker dash"] } },
-  { d: "Nov 28", t: "Swerve", s: { "New": ["Rare rackets can swerve shots"] } },
-  { d: "Nov 29", s: { "New": ["Charge sparks, PERFECT hits, rally dings", "Pause vs bots"], "Changed": ["Steeper smashes, flat serves"] } },
-  { d: "Nov 30", t: "Rally Pass", s: { "New": ["Rally Pass + missions", "Chat", "First-person camera"] } },
-  { d: "Dec 1", s: { "New": ["Accounts"] } },
-  { d: "Dec 2", t: "Techniques", s: { "New": ["Techniques + awakenings", "Fuse ranks", "Ironclad boss, Nightmare bots"], "Online": ["Spectate as a ghost", "Public parties"] } },
-  { d: "Dec 3", t: "Bosses", s: { "New": ["Anime villain bosses", "Domains + domain clashes", "The Wall", "Replays"] } },
-  { d: "Dec 4", t: "Simulation", s: { "New": ["Simulation modes", "Edgerunners pass", "Trading", "Toy UI"] } },
-  { d: "Dec 5", s: { "New": ["Liberation cutscenes", "Arasaka Tower, Fly Me to the Moon", "Illustrated technique icons"] } },
-  { d: "Dec 6", t: "Endless", s: { "New": ["Endless vs Mahoraga", "Perona, Zoro techniques", "Pass redo"], "Changed": ["Faster loading"] } },
-  { d: "Dec 7", s: { "Changed": ["Net rules weaker", "Sandevistan lasts the whole awakening"], "Security": ["Trades need your account"] } },
-  { d: "Dec 8", s: { "Changed": ["Bots return smashes better (never always)"] } },
-  { d: "Dec 9", s: { "New": ["Awakening abilities + helpers (lion, Mikasa, Susanoo...)"], "Changed": ["Clash = key prompts"] } },
-  { d: "Dec 10", s: { "New": ["Settings tabs, Ultra low graphics", "Zoro's Asura cutscene", "R twice = restart"], "Changed": ["Easier clash keys", "Clips follow your account"] } },
-  { d: "Dec 11", t: "Event Horizon", s: { "New": ["Event Horizon (Singular racket)", "Sell R5 duplicates"], "Fixes": ["Less menu lag"] } },
-  { d: "Dec 12", s: { "New": ["Event Horizon R2–R5 powers", "Racket vote"], "Changed": ["Shorter swing recovery", "Tilted pop-ups"] } },
-  { d: "Dec 13", t: "Battle passes", s: {
-    "New": ["Battle passes: replay old passes", "Patch notes"],
-    "Changed": ["HUD: ability pills + Power/Dash row", "Clash: 1 random round (keys, mash, reaction, slice)"],
-    "JoJo season": { when: jojoLive, l: ["JoJo Rally Pass", "Stands: Rush (Z), Duo (X), Guard", "Stands work online", "Edgerunners events gone till their season"] } } },
+  { d: "Nov 23", t: "Rally Riot", c: "#ff8a3d", s: { "New": ["1v1 vs bot, spin physics", "Rackets, summons, loadout", "2v2 / 3v3, online with friends"] },
+    x: { "New": ["The first version: 1v1 against a bot, with a shuttle that flies with real drag and spin", "18 rackets in 6 rarities with their own stats; summon them with Spins and pick one in the Loadout",
+      "2v2 and 3v3 against bots, and online play with friends through party codes", "Yen from every match, spent on Spins"] } },
+  { d: "Nov 24", t: "Difficulty & characters", c: "#7fd8ff", s: { "New": ["Difficulty levels", "Rebindable keys", "Character creator"] },
+    x: { "Gameplay": ["Real difficulty levels for bots", "Tap to swing, and smashes you can actually return", "Every key can be rebound", "Rematch button after online matches"],
+      "Characters": ["Character creator with faces, sports outfits and accessories, fully animated"] } },
+  { d: "Nov 25", t: "Designer toys", c: "#ffcf5c", s: { "New": ["Designer-toy characters", "Smash landing marker"], "Changed": ["Quicker dash"] },
+    x: { "Look": ["Characters rebuilt as designer-toy figures", "Every racket remodelled", "Clubhouse-style menus"], "Gameplay": ["Easy, Normal, Hard and Expert bots", "A red ring shows where an enemy smash will land", "Dash is quicker"] } },
+  { d: "Nov 28", t: "Swerve", c: "#5dff7a", s: { "New": ["Rare rackets can swerve shots"] },
+    x: { "New": ["Rarer rackets sometimes swerve a shot: it curves smoothly toward the sideline farthest from the receiver", "Fusing a racket raises its swerve chance"] } },
+  { d: "Nov 29", t: "Game feel", c: "#ff6b9a", s: { "New": ["Charge sparks, PERFECT hits, rally dings", "Pause vs bots"], "Changed": ["Steeper smashes, flat serves"] },
+    x: { "Feel": ["Charge tiers spark from the racket", "Hitstop and a camera punch on big hits", "PERFECT hits on the sweet spot", "Rally streak dings that climb, and point celebrations"],
+      "Gameplay": ["Smashes come down steeper", "Serves are flat drives", "Pause when you play against bots", "Skip the summon animation"] } },
+  { d: "Nov 30", t: "Rally Pass", c: "#ffd84a", s: { "New": ["Rally Pass + missions", "Chat", "First-person camera"] },
+    x: { "New": ["Daily and weekly missions", "The Rally Pass: a free track and a Gold track, claimed by hand", "Usernames, public chat, and in-game chat with /", "First-person camera (Settings)"],
+      "Gameplay": ["Yen scales with difficulty and the score", "Camping at the net no longer works"] } },
+  { d: "Dec 1", t: "Accounts", c: "#7fd8ff", s: { "New": ["Accounts"] },
+    x: { "New": ["Accounts with a password keep your progress on any device", "Change your username from the top bar"] } },
+  { d: "Dec 2", t: "Techniques", c: "#c77dff", s: { "New": ["Techniques + awakenings", "Fuse ranks", "Ironclad boss, Nightmare bots"], "Online": ["Spectate as a ghost", "Public parties"] },
+    x: { "New": ["Techniques (summoned with Technique Scrolls, Q) and awakenings (G) with their own cutscenes", "Fuse duplicates into ranks R1–R5",
+      "The Transcendent rarity and the pickleball paddle", "Ironclad, the first boss, and Nightmare bots", "A guide to every technique"],
+      "Online": ["Smoother sync", "Spectate a party as a flying ghost", "A public party list"], "Other": ["Faster loading"] } },
+  { d: "Dec 3", t: "Bosses & domains", c: "#ff4d4d", s: { "New": ["Anime villain bosses", "Domains + domain clashes", "The Wall", "Replays"] },
+    x: { "New": ["Anime villain bosses, each with a home map, model, weapon and first-win rewards", "Awakenings open a domain; two enemy domains at once start a domain clash",
+      "Events page: check-in and Court Trials", "The Wall: one endless rally", "Attack on Titan and Black Clover techniques", "Match replays"],
+      "Other": ["Debuffs show as chips with a timer", "The Founding Titan joke boss"] } },
+  { d: "Dec 4", t: "Simulation", c: "#5ad1ff", s: { "New": ["Simulation modes", "Edgerunners pass", "Trading", "Toy UI"] },
+    x: { "New": ["The Simulation page: Virtual Crisis, Tactical Holograms, Thousand Gates, Endstate Matrix, Wasteland Rush, Tactical Simulacra and the Stamp Campaign",
+      "The Edgerunners Rally Pass", "Trading rackets and techniques", "Challenge tab and Boss Brawl", "Team domain clashes"],
+      "Look": ["Toy UI skin", "New font", "Boss portraits", "The shuttle stays readable under glow"] } },
+  { d: "Dec 5", t: "Liberations", c: "#ff8a3d", s: { "New": ["Liberation cutscenes", "Arasaka Tower, Fly Me to the Moon", "Illustrated technique icons"] },
+    x: { "Awakenings": ["Wuthering Waves-style liberation cutscenes: 10 choreographies with their own camera work, set pieces and transformation weapons"],
+      "Simulation": ["Animated key art and a centre piece for every mode", "Edgerunners events: Arasaka Tower and Fly Me to the Moon", "Finished events say Completed"],
+      "Other": ["Illustrated technique icons", "Trails and titles in the Loadout", "Bots handle net drops by difficulty", "Menus fit short windows"] } },
+  { d: "Dec 6", t: "Endless & Mahoraga", c: "#f2d27a", s: { "New": ["Endless vs Mahoraga", "Perona, Zoro techniques", "Pass redo"], "Changed": ["Faster loading"] },
+    x: { "New": ["Endless mode against Mahoraga: he adapts to your score and your style, turns his wheel and opens his own domain", "Perona's Negative Hollow and Zoro's Nine Sword Style: Asura"],
+      "Rally Pass": ["Redo the pass for tokens at tier 50", "Buy tiers in the Token Exchange", "Pass XP retuned"],
+      "Other": ["Tactical Holograms Synchronization: a difficulty cleared on one boss opens on all", "Every match pays 1.5× Yen", "Faster loading", "Idea board poll"] } },
+  { d: "Dec 7", t: "Net rules", c: "#7fd8ff", s: { "Changed": ["Net rules weaker", "Sandevistan lasts the whole awakening"], "Security": ["Trades need your account"] },
+    x: { "Gameplay": ["Net rules apply half the time and are 50% weaker, so the shuttle can go down near the net", "Sandevistan's slow-down lasts the whole awakening"],
+      "Security": ["Trades need your account", "Passwords need 8 characters"] } },
+  { d: "Dec 8", t: "Smarter bots", c: "#5dff7a", s: { "Changed": ["Bots return smashes better (never always)"] },
+    x: { "Bots": ["Bots return smashes better, but never every time (Nightmare at most 80%)"] } },
+  { d: "Dec 9", t: "Awakening abilities", c: "#ffcf5c", s: { "New": ["Awakening abilities + helpers (lion, Mikasa, Susanoo...)"], "Changed": ["Clash = key prompts"] },
+    x: { "Awakenings": ["Every awakening gets its own ability, with Blox Fruits-style effects", "Helpers with real models: Salamander's lion, Mikasa, Susanoo, Killua's yo-yo, Liebe"],
+      "Domain clash": ["Key prompts instead of mashing"], "Other": ["Virtual Crisis Threat Gauge", "Event tokens carry over between weeks", "The Wall's returns always land in"] } },
+  { d: "Dec 10", t: "Settings & Zoro", c: "#5dff7a", s: { "New": ["Settings tabs, Ultra low graphics", "Zoro's Asura cutscene", "R twice = restart"], "Changed": ["Easier clash keys", "Clips follow your account"] },
+    x: { "Domain clash": ["Press the W / A / S / D key shown, no timing; PERFECT streaks (×1.5, ×2) let you come back"],
+      "Settings": ["Settings in tabs (Graphics, Camera, Controls, Interface, Account)", "Ultra low graphics for weak computers"],
+      "Zoro": ["His awakening turns him into Asura, with a Purgatory Onigiri cutscene"],
+      "Other": ["Log in / Create account page on your first visit", "Clips follow your account to any device", "Endless has its own run-over card; press R twice to restart vs bots", "Quicker end screens"],
+      "Fixes": ["Negative Hollow no longer freezes the screen", "Whitebeard's sea doesn't rise while paused"] } },
+  { d: "Dec 11", t: "Event Horizon", c: "#b48cff", s: { "New": ["Event Horizon (Singular racket)", "Sell R5 duplicates"], "Fixes": ["Less menu lag"] },
+    x: { "New": ["Event Horizon: a Singular racket (1 in 137,500 on any spin) with every stat at 14 and a black hole that fires shots back", "Sell duplicates of R5 rackets in the Loadout"],
+      "Gameplay": ["Fusing lifts every stat by R5", "Domain clash keys are bigger and easier to read", "Zoro's own Purgatory domain"],
+      "Fixes": ["Less menu lag", "Thousand Gates never sends the Founding Titan", "Pass titles / trails / techniques missing from early claims are given back"] } },
+  { d: "Dec 12", t: "Event Horizon ranks", c: "#b48cff", s: { "New": ["Event Horizon R2–R5 powers", "Racket vote"], "Changed": ["Shorter swing recovery", "Tilted pop-ups"] },
+    x: { "Event Horizon": ["Every fuse rank adds a power: Tidal Lock (R2), Photon Sphere and Gravity Slingshot (R3), Time Dilation Field and Mass (R4), Galactic Core and the Schwarzschild Throne domain expansion (R5)",
+      "Its own summon cutscene, and anime-style black hole and Tidal Lock effects"],
+      "Gameplay": ["Holding jump keeps jumping", "Swing recovery is ~15% shorter", "Gravity Blade no longer drops the shuttle on your own side", "The Wall gets stronger at 1,500 and 2,000 shots, then every 1,000"],
+      "Simulation": ["Results show Back · Next · Again; Next only goes to the next level, objective, leg or floor of the same mode", "Back on a hologram result returns to that boss"],
+      "Look": ["Pop-ups (SMASH, SWERVE, RALLY...) land at a tilt and shake like crits", "Lucy's Monowire is orange-gold", "The leaderboard shows equipped titles"],
+      "Other": ["Racket ranking vote on the title screen", "Camera zoom is remembered", "Votes, chat and seen pop-ups follow your account", "More pass XP from play", "Buy max for 10 spins / Lucky spins", "Clips show the Founding Titan's wall titans in sync"] } },
+  { d: "Dec 13", t: "Battle passes", c: "#c77dff",
+    s: { "New": ["Battle passes: replay old passes", "Patch notes", "Events → Pass events", "Stands poll"],
+      "Changed": ["HUD: ability pills + Power/Dash row", "Clash: 1 random round", "Lucy's Monowire rework"],
+      "JoJo season": { when: jojoLive, l: ["JoJo Rally Pass", "Stands: Rush (Z), Duo (X), Guard", "Stands work online"] } },
+    x: { "Rally Pass": ["Battle passes (Pass page): every season's pass in one place. After a season ends you can unlock its pass for 1,200 event tokens and keep playing it",
+        "Your match XP also goes to the old pass you pick, and if you played that season you carry on from your tier"],
+      "JoJo season": { when: jojoLive, l: ["The JoJo's Bizarre Adventure Rally Pass: Stands, ORA Rush, King Crimson, Gold Experience Requiem, Bites the Dust, Made in Heaven and more",
+        "Stands (Loadout → Stands) fight next to you on top of your technique: Rush (Z), Duo (X) and an automatic Guard; each Stand only has the powers it has in the anime",
+        "Stands work online: everyone sees your Stand and it saves shots in parties", "8 JoJo rackets up to the Stand Arrow, plus titles and shuttle trails"] },
+      "Domain clash": ["A clash is now one round, and its game is picked at random: key prompts, button mash (Space / click), reaction time (press on GO; too early scores nothing) or slice (hold click and swipe the orbs, avoid the bombs)"],
+      "Events": ["New Pass events tab on the Events page: every themed pass's events, this season's first; past passes' events stay playable as reruns", "Arasaka Tower and Fly Me to the Moon moved there from Simulation"],
+      "Lucy's Monowire": ["No handle any more: a thin yellow-white wire leaves her hand from a glowing point", "It hangs in long loose loops, lashes out straight on every swing and snaps back",
+        "While you're awakened a second wire comes out of your other hand", "With Quickhack equipped, a cyan hack spark runs down the wire on every hit"],
+      "HUD": ["Technique, awakening and Event Horizon abilities sit in one row of small pills (READY or the seconds left), with Power and Dash on their own row under it",
+        "Mass / Galactic Core and the Throne sit bottom right"],
+      "Other": ["Patch notes (this page)", "A new poll: should Stands be an addition to techniques or replace them?"] } },
 ].map((u, i) => ({ ...u, n: i + 1 })).reverse();   // shown newest first
 const KEY = "rallyriot.seenUpd";
 const ver = () => "p" + UPD[0].n;
-const live = () => UPD.map((u) => ({ ...u, s: Object.fromEntries(Object.entries(u.s).map(([k, v]) => [k, Array.isArray(v) ? v : v.when() ? v.l : null]).filter(([, l]) => l)) }));
+const sect = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Array.isArray(v) ? v : v.when() ? v.l : null]).filter(([, l]) => l));
+const live = () => UPD.map((u) => ({ ...u, s: sect(u.s), x: sect(u.x || u.s) }));
 export const updVersion = () => UPD[0].n;
 export const updUnseen = () => acctGet(KEY, "") !== ver();
+// WuWa news page style (owner's ref): list of patches on the left (tag pill, title, date; the picked one has a gold underline),
+// the picked patch in detail on the right (banner + "At a glance" + every section in full)
 export function openUpdateLog(onSeen) {
   acctSet(KEY, ver()); onSeen?.();
   const esc = (e) => { if (e.code === "Escape") close(); };
   const close = () => { el.remove(); removeEventListener("keydown", esc, true); };
   addEventListener("keydown", esc, true);
+  const L = live();
+  let pick = 0;
+  const list = h("div", { class: "pn-list" }), side = h("div", { class: "pn-side" });
+  const draw = () => {
+    list.innerHTML = "";
+    list.append(...L.map((u, i) => h("button", { class: "pn-row" + (i === pick ? " on" : ""), onclick: () => { pick = i; draw(); } },
+      h("span", { class: "pn-tag" }, `Patch ${u.n}`), h("b", {}, u.t || "Update", i === 0 ? h("span", { class: "updnew" }, "NEW") : null), h("small", {}, u.d))));
+    const u = L[pick];
+    side.innerHTML = "";
+    side.style.setProperty("--pc", u.c || "#ffd98a");
+    side.append(
+      h("div", { class: "pn-banner" }, h("small", {}, `Patch ${u.n} · ${u.d}, 2026`), h("b", {}, u.t || "Update")),
+      h("div", { class: "pn-glance" }, h("div", { class: "updh" }, "At a glance"),
+        h("div", { class: "pn-chips" }, ...Object.values(u.s).flat().map((x) => h("span", {}, x)))),
+      ...Object.entries(u.x).flatMap(([k, l]) => [h("div", { class: "updh" }, k), h("ul", {}, ...l.map((x) => h("li", {}, x)))]));
+    side.scrollTop = 0;
+  };
   const el = h("div", { class: "newspop updpop", onclick: (e) => { if (e.target === el) close(); } },
-    h("div", { class: "updbox" },
+    h("div", { class: "pnbox" },
       h("div", { class: "updhead" }, h("b", {}, "PATCH NOTES"), h("button", { class: "newsx", "aria-label": "Close", onclick: close }, "✕")),
-      h("div", { class: "updlist" }, ...live().map((u, i) => h("div", { class: "updv" },
-        h("div", { class: "updtop" }, h("b", {}, `Patch ${u.n}${u.t ? " · " + u.t : ""}`, i === 0 ? h("span", { class: "updnew" }, "NEW") : null), h("small", {}, u.d)),
-        ...Object.entries(u.s).flatMap(([k, l]) => [h("div", { class: "updh" }, k), h("ul", {}, ...l.map((x) => h("li", {}, x)))]))))));
+      h("div", { class: "pn-main" }, list, side)));
+  draw();
   document.body.append(el);
 }

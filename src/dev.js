@@ -6,7 +6,7 @@ import { devJwk, setDevKey, clearDevKey, devSign } from "./devkey.js";
 import { approvedList, deviceId, deviceCode, cleanId } from "./gate.js";
 import { BOSS_IDS } from "./bosses.js";
 import { STAND_MODEL_IDS } from "./jojo/data.js";
-import { POLLS, RANK_POLL } from "./poll.js";
+import { POLLS, RANK_POLL, STAND_POLL } from "./poll.js";
 import { RACKETS, RARITY, isBossWeapon } from "./rackets.js";
 import { UPDATES } from "./flags.js";
 import { SITES, siteKey, thisSite } from "./sites.js";
@@ -127,7 +127,7 @@ async function bimgPost(body, payload) {
 }
 // the title-screen poll + past polls: vote counts, who voted what, typed "Other" answers and ideas (relay POST /poll/<id>/answers, dev-signed)
 // (2026-12-11: POLLS are no longer on the title screen, dev only; the title shows the racket ranking vote, rankVoteCard)
-function pollCards() { return POLLS.map((P0) => pollCard(P0, false)); }
+function pollCards() { return [STAND_POLL, ...POLLS].map((P0) => pollCard(P0, false)); }
 // racket ranking vote: who submitted (newest first) + the average rank of each idea; click a name to see their whole form
 function rankVoteCard() {
   S.polls ||= {}; const st = (S.polls[RANK_POLL.id] ||= {});

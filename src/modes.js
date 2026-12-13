@@ -507,8 +507,18 @@ const NAV = {   // one list, no Featured / Recurring / Permanent split (owner); 
   crisis: { name: "Virtual Crisis", color: "#ff4d6d", tags: ["Modifiers"] },
 };
 const ALL_ORDER = ["tower", "moon", "camp", "rush", "simu", "end", "gate", "holo", "crisis"];
-// pass events (NAV `theme`) only show while their Rally Pass season runs (owner: no Edgerunners events in the JoJo season)
-const navOn = (m) => !NAV[m].pass || NAV[m].theme === curTheme();
+// pass events (NAV `pass` + `theme`) live in Events → Pass events (owner 2026-12-13), not in this list; opening one from there goes
+// straight to its stage and Back returns to Events
+const navOn = (m) => !NAV[m].pass;
+// Events → Pass events: every themed pass's events (this season's first; past seasons' stay playable as reruns)
+export function passEvents() {
+  const S = simState(), cur = curTheme();
+  const prog = { tower: `Highest floor ${S.tower.best}/${TOWER.length}`, moon: `Legs cleared ${S.moon.best}/${MOON.length}` };
+  return ALL_ORDER.filter((m) => NAV[m].pass).map((id) => ({ id, theme: NAV[id].theme, name: NAV[id].name, color: NAV[id].color, now: NAV[id].theme === cur,
+    art: ART[id], desc: PASS_DESC[id], prog: prog[id] || "" })).sort((a, b) => b.now - a.now);
+}
+const PASS_DESC = { tower: "Climb 8 floors of Arasaka Tower to Adam Smasher. Pick chrome before every floor; it costs Humanity. One life.",
+  moon: "Five legs from Night City to the moon. Lower gravity every leg, Nightmare bots all the way." };
 const order = () => ALL_ORDER.filter(navOn);
 // filled cream glyphs (24×24), drawn for this game in the spirit of the owner's reference icons
 const G = {
@@ -652,7 +662,8 @@ const SIGIL_ART = { soles: "Featured", reach: "Strategy", power: "Combat", sprin
 export function openSim(host, play, onChange, start) {
   // "holo:<boss>" opens Tactical Holograms on that boss (owner: Back on a hologram result returns to the boss you were doing)
   let startBoss = null; if (typeof start === "string" && start.startsWith("holo:")) { startBoss = start.slice(5); start = "holo"; }
-  let sel = start && NAV[start] && navOn(start) ? start : order()[0], stage = !!start && start === sel && start !== "camp", holoBoss = startBoss && BOSSES[startBoss] ? startBoss : null, holoLv = holoBoss ? holoOpen(sim(profile()), holoBoss) : null, rwGroup = null;
+  const passEv = !!(start && NAV[start]?.pass);   // opened from Events → Pass events
+  let sel = start && NAV[start] && (navOn(start) || passEv) ? start : order()[0], stage = !!start && start === sel && start !== "camp", holoBoss = startBoss && BOSSES[startBoss] ? startBoss : null, holoLv = holoBoss ? holoOpen(sim(profile()), holoBoss) : null, rwGroup = null;
   let endPick = { rk: null, sk: "" }, sigil = null, modal = null;
   let crisis = { foe: "bot", level: 0.85, boss: liveBosses()[0], mods: [] }, rushLv = 0.4, spinMsg = "", spinning = false;
   const page = h("div", { class: "wu" });
@@ -661,6 +672,7 @@ export function openSim(host, play, onChange, start) {
     if (modal) modal = null;
     else if (rwGroup != null) rwGroup = null;
     else if (sel === "holo" && holoBoss) holoBoss = null;
+    else if (stage && passEv && NAV[sel]?.pass) { api.close(); setTimeout(() => window.__game?.openMenu?.("events", "passev"), 0); return; }   // (after this Escape: the title would close it again)
     else if (stage) stage = false;
     else return api.close();
     draw();
