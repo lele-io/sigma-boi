@@ -41,7 +41,7 @@ import { openEvents, eventsClaimable, recordTrial, TRIAL, starText } from "./eve
 import { SKILL, skillGlyph } from "./skills.js";
 import { gfx, pixelRatio, potatoScene, POTATO_FPS } from "./gfx.js";
 import { trailColor, titleOf, grantNamed, titleCls, titlePopup } from "./cosmetics.js";
-import { applyCfgMods, simResult, openSim, simClaimable, rewardTiles, nextSimMode } from "./modes.js";
+import { applyCfgMods, simResult, openSim, simClaimable, rewardTiles } from "./modes.js";
 import { challengeTab } from "./challenge.js";
 import { openTrade, tradeWaiting } from "./trade.js";
 
@@ -479,8 +479,8 @@ class Game {
         h("div", { class: "we-btns" }, pill("Back", back, "To the Simulation page"),
           simRes?.next ? pill("Next", () => this.startMatch(simRes.next), { holo: "Next hologram level", simu: "Next objective", moon: "Next leg" }[cfg.sim.mode] || "Next challenge")
             : run && (cfg.sim.mode !== "tower" || towerLive()) && simLive(cfg.sim.mode) ? pill("Next", back, cfg.sim.mode === "tower" ? "Install chrome, then go up" : "Next stage of the run")
-            // owner: no Next after the last level (hologram VI, last objective / leg, a run that ended); modes without levels still go to the next mode
-            : !LEVELED_SIM.has(cfg.sim.mode) ? pill("Next", () => { this.goTitle(); this.openMenu("sim", nextSimMode(cfg.sim.mode)); }, "Next Simulation mode") : null,
+            // owner: Next only when there is a next level / objective / leg / floor in the same mode (never to another mode)
+            : null,
           !run ? pill("Again", () => this.startMatch(cfg.base || cfg), "Same challenge again") : null)));
       return;
     }
@@ -576,7 +576,6 @@ class Game {
 
 // Arasaka Tower: is a run still going (the end screen offers "Next floor")?
 const towerLive = () => !!profile().sim?.tower?.run;
-const LEVELED_SIM = new Set(["holo", "simu", "moon", "tower", "gate", "end"]);
 const simLive = (mode) => !!profile().sim?.[mode]?.run;   // gate / end / tower: the run goes on
 
 // WebGL could not start: after a GPU crash Chrome blocks 3D for a site for a few minutes. Say so, and retry by itself.
