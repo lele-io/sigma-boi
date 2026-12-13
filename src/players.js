@@ -8,9 +8,11 @@ import { SKILL, skillGlyph } from "./skills.js";
 import { profile } from "./save.js";
 import { sfx } from "./sfx.js";
 import { acct } from "./account.js";
-import { TITLES, titleCls } from "./cosmetics.js";
+import { TITLES, titleCls, NAMED } from "./cosmetics.js";
 // equipped title next to the name (owner 2026-12-12), in its own colour / animated look; nothing for no title
-const plTitle = (e) => { const T = TITLES[e.ti]; return T ? h("span", { class: "ptitle pl-ti" + titleCls(T), style: `--tc:${T.color}` }, T.name) : null; };
+// no `ti` at all = the card came from a build before titles were sent (owner: Memehog's Lao Shi was missing): show their personal title
+const tiOf = (e) => (e.ti !== undefined ? e.ti : (NAMED[String(e.n || "").trim().toLowerCase()] || [])[0]);
+const plTitle = (e) => { const T = TITLES[tiOf(e)]; return T ? h("span", { class: "ptitle pl-ti" + titleCls(T), style: `--tc:${T.color}` }, T.name) : null; };
 
 const rate = (e) => (e.m ? e.w / e.m : 0);
 const BOARDS = [

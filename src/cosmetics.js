@@ -26,7 +26,7 @@ export const TITLES = {
   laoshi: { name: "Lao Shi", color: "#ffd36b", fx: "laoshi", personal: true },
 };
 // username (lower case) -> personal titles that account gets (owner, 2026-12-11: Memehog = "Lao Shi")
-const NAMED = { memehog: ["laoshi"] };
+export const NAMED = { memehog: ["laoshi"] };
 // gives a player their personal titles (called when the top bar draws: after boot, logins and renames); returns the new ids
 export function grantNamed(p) {
   const ids = NAMED[String(p.name || "").trim().toLowerCase()] || [], got = [];
