@@ -8,6 +8,7 @@ import "./style.css";
 import { loadAssets } from "./assets.js";
 import { pollCards } from "./poll.js";
 import { showNews } from "./news.js";
+import { openUpdateLog, updVersion, updUnseen } from "./patchnotes.js";
 import { Input } from "./input.js";
 import { Match } from "./match.js";
 import { Lobby } from "./lobby.js";
@@ -298,6 +299,10 @@ class Game {
     // one player card: you, your racket, then your currencies
     const ib = (ic, t, title, id) => h("button", { class: "ibtn", title, onclick: () => { sfx.ui(); this.toggleMenu(id); } }, ...icon2(ic, t), h("span", {}, title));
     this.topbar.append(h("div", { class: "quick" }, ib("custom", "t_brush", "Customize", "customize"), ib("book", "t_bolt", "Techniques", "techs"), ib("help", "t_help", "How to play", "howto"), ib("gear", "t_gear", "Settings", "controls")));
+    // Update log (patchnotes.js): opens as a pop-up, red dot until the newest entry was seen
+    const ul = h("button", { class: "ibtn", title: "Update log · v" + updVersion(), onclick: () => { sfx.ui(); openUpdateLog(() => ul.querySelector(".newdot")?.remove()); } }, ...icon2("log", "t_log"), h("span", {}, "Update log"));
+    if (updUnseen()) ul.append(h("span", { class: "newdot", title: "New update" }));
+    this.topbar.querySelector(".quick").prepend(ul);
     this.topbar.append(h("div", { class: "pcard" },
       h("div", { class: "me" }, racketIcon(r), h("div", {}, name, titleOf() ? h("div", { class: "ptitle" + titleCls(titleOf()), style: `--tc:${titleOf().color}` }, titleOf().name) : null, h("div", { class: "eqr" }, r.name, rarityBadge(r.rarity)))),
       h("div", { class: "wallet" },

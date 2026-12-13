@@ -19,3 +19,20 @@
   .newsbody { width: 100%; height: auto; padding: 14px 18px 18px; }
   .newstitle { font-size: 34px; }
 }
+
+/* update log (patchnotes.js): one card per day of work, newest first */
+.updbox { position: relative; width: min(640px, 100%); max-height: calc(100svh - 48px); display: flex; flex-direction: column; gap: 10px; padding: 18px 20px;
+  border-radius: 18px; background: linear-gradient(160deg, #1f1810, #120d08); border: 1px solid rgba(255, 230, 190, .18); box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+  animation: newsin .35s cubic-bezier(.2, 1.3, .4, 1) both; }
+.updhead { display: flex; align-items: center; justify-content: space-between; }
+.updhead b { font: 24px 'RR Display'; letter-spacing: .06em; color: #fff3dc; }
+.updhead .newsx { position: static; }
+.updlist { overflow: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+.updv { padding: 12px 14px; border-radius: 12px; background: rgba(255, 240, 220, .05); border: 1px solid rgba(255, 240, 220, .08); }
+.updtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.updtop b { font: 17px 'RR Display'; color: #ffd98a; }
+.updtop small { font: 700 12px 'RR Body'; color: #b8a890; white-space: nowrap; }
+.updnew { margin-left: 8px; padding: 1px 7px; border-radius: 999px; font: 800 12px 'RR Body'; background: #ff6b4a; color: #fff; vertical-align: middle; }
+.updh { margin-top: 8px; font: 800 12px 'RR Body'; letter-spacing: .1em; text-transform: uppercase; color: #e8c890; }
+.updv ul { margin: 4px 0 0; padding-left: 18px; font: 600 14px/1.4 'RR Body'; color: #efe4d2; }
+.updv li { margin: 2px 0; }

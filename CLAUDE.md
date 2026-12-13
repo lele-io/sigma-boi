@@ -719,3 +719,9 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
 - Battle passes archive (TDX style, pass page "Battle passes": Active / All): ended passes unlock for `ARC_PRICE` 1200 event tokens (`unlockArc`),
   carry on from `p.arcSave[theme]` (written at the rollover); `p.arc[theme]` {xp, claimed, claimedGold, gold}; match XP also goes to `p.arcOn`
   (capped at tier 50, no bonus); `claimArc`, `arcGold`. No Gift button yet.
+- Bottom HUD v3 (owner's mock-up, 2026-12-13): `.meters` column-reverse = `.mrow` (Power, Dash only) under `.mtop` (technique, awakening,
+  Event Horizon pills `.hzdock`); `hzTile` is now a `.meter.hzt` pill (fill = --f, name + state "READY" / seconds); Mass / Core + Throne /
+  Perks off live in `.hzside` bottom right (above the rows under 1360 px wide). Serve hint / debuff chips sit higher when `.mtop` shows.
+- Update log (`patchnotes.js` `UPD`, owner: one entry per session / day like Cupidium's, not per push): title top bar "Update log" (red dot
+  until the newest `v` is seen, account kv `rallyriot.seenUpd`). ADD AN ENTRY AT THE TOP each session that ships player-visible changes.
+  A section `{ when, l }` shows only once `when()` is true (the JoJo lines wait for `jojoLive`).

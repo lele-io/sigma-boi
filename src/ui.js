@@ -25,9 +25,11 @@ const HZ_ICON = {
   dilate: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5s8 3.5 8 8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 18.6h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   throne: '<path d="M4 18.5V8.6l4.2 3.6L12 5.2l3.8 7 4.2-3.6v9.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
+// an Event Horizon ability = a pill the size of the other meters (owner 2026-12-13: the square tiles were too big and in the way):
+// fill = cooldown / time left (--f), small icon, name, state ("READY", seconds, charges), key if it has one
 function hzTile(id, cap, key) {
   const ic = h("span", { class: "hzi" }); ic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${HZ_ICON[id]}</svg>`;
-  return h("div", { class: "hzt " + id }, h("div", { class: "ring" }, ic, h("em", {})), h("b", {}, cap), key ? h("kbd", {}, key) : null);
+  return h("div", { class: "meter hzt " + id }, h("i"), h("span", {}, ic, h("b", {}, cap), h("em", {}), key ? h("kbd", {}, key) : null));
 }
 const setF = (el, f) => el.style.setProperty("--f", Math.max(0, Math.min(1, f || 0)).toFixed(3));
 const setT = (el, sel, v) => { const e = el.querySelector(sel); if (e.textContent !== v) e.textContent = v; };
@@ -52,20 +54,22 @@ export class MatchHUD {
       // bottom HUD in three groups (owner 2026-12-12: "replace them so it's more organized"): moving (power, dash) | your technique
       // (technique, awakening) | the Event Horizon dock = square ability tiles with a cooldown ring (black hole, Tidal Lock, Photon,
       // Mass / Galactic Core) and the bigger Throne tile with its key
-      // (owner 2026-12-12: Power + Dash sit in a row under the Event Horizon dock, not beside it: `.mrow`, .meters is column-reverse)
+      // (owner 2026-12-13, with a mock-up: abilities in one row of pills, Power + Dash on their OWN row under it; Mass / Throne state
+      // on the right): .meters is column-reverse = .mrow (Power, Dash) at the bottom, .mtop (technique, awakening, Event Horizon pills)
+      // above it; .hzside = Mass / Core and Throne / Perks off, bottom right
       h("div", { class: "meters" },
         h("div", { class: "mrow" },
-        h("div", { class: "mgrp move" },
-          h("div", { class: "meter charge" }, h("i"), h("span", {}, "Power")),
-          h("div", { class: "meter dash" }, h("i"), h("span", {}, "Dash", h("kbd", {}, keyName(binds().dash))))),
-        h("div", { class: "mgrp tech" },
-          h("div", { class: "meter skill", hidden: true }, h("i"), h("span", {}, h("em", {}), h("kbd", {}, keyName(binds().skill)))),
-          h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken)))))),
-        h("div", { class: "mgrp hzdock", hidden: true },
-          h("b", { class: "hzlbl" }, "Event Horizon"),
-          hzTile("horizon", "Black hole"), hzTile("tidal", "Tidal Lock"), hzTile("photon", "Photon"), hzTile("sling", "Slingshot", keyName(binds().sling)),
-          hzTile("dilate", "Dilation", keyName(binds().dilate)), hzTile("mass", "Mass"),
-          hzTile("throne", "Throne", keyName(binds().throne)))),
+          h("div", { class: "mgrp move" },
+            h("div", { class: "meter charge" }, h("i"), h("span", {}, "Power")),
+            h("div", { class: "meter dash" }, h("i"), h("span", {}, "Dash", h("kbd", {}, keyName(binds().dash)))))),
+        h("div", { class: "mtop" },
+          h("div", { class: "mgrp tech" },
+            h("div", { class: "meter skill", hidden: true }, h("i"), h("span", {}, h("em", {}), h("kbd", {}, keyName(binds().skill)))),
+            h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken))))),
+          h("div", { class: "mgrp hzdock", hidden: true },
+            hzTile("horizon", "Black hole"), hzTile("tidal", "Tidal Lock"), hzTile("photon", "Photon"), hzTile("sling", "Slingshot", keyName(binds().sling)),
+            hzTile("dilate", "Dilation", keyName(binds().dilate))))),
+      h("div", { class: "hzside", hidden: true }, hzTile("mass", "Mass"), hzTile("throne", "Throne", keyName(binds().throne))),
       h("div", { class: "offarrow" }, h("span", { class: "tip" }), h("b", {})),
       h("div", { class: "keys" }, keyHint()));
     // leave-match button (click twice); the Game wires it up with onMenu()
@@ -214,33 +218,36 @@ export class MatchHUD {
   // Event Horizon racket: black hole cooldown + Tidal Lock well (R2+); numbers come from match.horizonInfo
   horizonHud(p, mt) {
     const I = mt?.horizonInfo?.(p), R = this.root, q = (c) => (this.hzq ||= {})[c] || (this.hzq[c] = $(".hzt." + c, R));
-    const dock = this.hzDock || (this.hzDock = $(".hzdock", R));
-    dock.hidden = !I; if (!I) return;
+    const dock = this.hzDock || (this.hzDock = $(".hzdock", R)), side = this.hzSide || (this.hzSide = $(".hzside", R));
+    dock.hidden = !I; if (!I) { side.hidden = true; return; }
     const bh = q("horizon"), tw = q("tidal"), ph = q("photon"), ms = q("mass"), th = q("throne"), sl = q("sling"), dl = q("dilate");
     tw.hidden = !I.tidal; ph.hidden = !I.photon; ms.hidden = !(I.mass >= 0); th.hidden = !I.throne; sl.hidden = !I.sling; dl.hidden = !I.dil;
-    if (I.sling) { setF(sl, I.slOn ? 1 : 1 - I.slLeft / I.slCd); sl.classList.toggle("ready", I.slLeft <= 0); sl.classList.toggle("on", I.slOn); setT(sl, "em", !I.slOn && I.slLeft > 0 ? String(Math.ceil(I.slLeft)) : ""); }
-    if (I.dil) { setF(dl, I.dlOn ? 1 : 1 - I.dlLeft / I.dlCd); dl.classList.toggle("ready", I.dlLeft <= 0); dl.classList.toggle("on", I.dlOn); setT(dl, "em", !I.dlOn && I.dlLeft > 0 ? String(Math.ceil(I.dlLeft)) : ""); }
-    // black hole: ring refills over the cooldown, seconds in the middle
-    setF(bh, 1 - I.left / I.cd); bh.classList.toggle("ready", I.left <= 0); setT(bh, "em", I.left > 0 ? String(Math.ceil(I.left)) : "");
-    if (I.tidal) {   // Tidal Lock (R2+): idle until you smash; then the well's time left drains the ring
+    side.hidden = ms.hidden && th.hidden;
+    const secs = (n) => `${Math.ceil(n)}s`;
+    const act = (el, on, left, cd) => { setF(el, on ? 1 : 1 - left / cd); el.classList.toggle("ready", !on && left <= 0); el.classList.toggle("on", on); setT(el, "em", on ? "ON" : left > 0 ? secs(left) : "READY"); };
+    if (I.sling) act(sl, I.slOn, I.slLeft, I.slCd);
+    if (I.dil) act(dl, I.dlOn, I.dlLeft, I.dlCd);
+    // black hole: fills over the cooldown
+    setF(bh, 1 - I.left / I.cd); bh.classList.toggle("ready", I.left <= 0); setT(bh, "em", I.left > 0 ? secs(I.left) : "READY");
+    if (I.tidal) {   // Tidal Lock (R2+): idle until you smash; then the well's time left drains the fill
       const on = I.well > 0; setF(tw, on ? I.well / I.wellMax : 0); tw.classList.toggle("on", on); tw.classList.toggle("idle", !on);
-      setT(tw, "em", on ? I.well.toFixed(1) : ""); setT(tw, "b", on ? "Tidal Lock" : "Smash to set"); tw.title = "Tidal Lock: your smash leaves a well that drags their returns";
+      setT(tw, "b", on ? "Tidal Lock well" : "Tidal Lock"); setT(tw, "em", on ? I.well.toFixed(1) + "s" : "smash to set");
+      tw.title = "Tidal Lock: your smash leaves a well that drags their returns";
     }
-    if (I.photon) {   // Photon Sphere (R3+): charges left this rally as dots in the caption, the gap between them on the ring
-      const ready = I.phLeft > 0 && I.phWait <= 0;
+    if (I.photon) {   // Photon Sphere (R3+): charges left this rally, the gap between them on the fill
+      const ready = I.phLeft > 0 && I.phWait <= 0, n = `${Math.max(0, I.phLeft)}/2`;
       setF(ph, I.phLeft <= 0 ? 0 : 1 - I.phWait / I.phGap); ph.classList.toggle("ready", ready); ph.classList.toggle("idle", I.phLeft <= 0);
-      setT(ph, "em", I.phLeft > 0 && I.phWait > 0 ? String(Math.ceil(I.phWait)) : ""); setT(ph, "b", `Photon ${"●".repeat(Math.max(0, I.phLeft))}${"○".repeat(Math.max(0, 2 - I.phLeft))}`);
+      setT(ph, "em", I.phLeft <= 0 ? n : ready ? `READY · ${n}` : `${secs(I.phWait)} · ${n}`);
     }
-    if (I.mass >= 0) {   // Mass (R4+) / Galactic Core (R5) take turns: the tile shows whichever your NEXT hit gets
+    if (I.mass >= 0) {   // Mass (R4+) / Galactic Core (R5) take turns: the pill shows whichever your NEXT hit gets
       const core = !I.massNext && I.throne;
       ms.dataset.mode = core ? "core" : "mass"; setF(ms, core ? I.gcPct / 20 : I.mass / I.massMax); ms.classList.toggle("ready", !core && I.mass >= I.massMax);
-      setT(ms, "em", core ? (I.gcPct > 0 ? `+${I.gcPct}%` : "") : I.mass > 0 ? `×${I.mass}` : ""); setT(ms, "b", core ? "Core" : "Mass");
+      setT(ms, "b", core ? "Galactic Core" : "Mass"); setT(ms, "em", core ? (I.gcPct > 0 ? `+${I.gcPct}%` : "next hit") : I.mass >= I.massMax || I.massNext ? "next hit" : `×${I.mass}`);
     }
     if (I.throne) {   // Schwarzschild Throne (R5): fill, then the domain's time left, then the perks-off wait
       const on = I.thrT > 0, off = !on && I.off > 0, full = !on && !off && I.thr >= 1;
       setF(th, on ? I.thrT / I.thrDur : off ? 0 : I.thr); th.classList.toggle("ready", full); th.classList.toggle("on", on); th.classList.toggle("idle", off);
-      setT(th, "em", on ? `${Math.ceil(I.thrT)}s` : off ? `${Math.ceil(I.off)}s` : full ? "" : `${Math.floor(I.thr * 100)}%`);
-      setT(th, "b", on ? "Throne" : off ? "Perks off" : full ? "READY" : "Throne");
+      setT(th, "b", off ? "Perks off" : "Throne"); setT(th, "em", on ? secs(I.thrT) : off ? secs(I.off) : full ? "READY" : `${Math.floor(I.thr * 100)}%`);
     }
   }
   // arrow at the screen edge pointing at an off-screen shuttle (x, y in NDC; angle in rad), with its height
