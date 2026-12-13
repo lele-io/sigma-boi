@@ -41,7 +41,7 @@ import { openEvents, eventsClaimable, recordTrial, TRIAL, starText } from "./eve
 import { SKILL, skillGlyph } from "./skills.js";
 import { gfx, pixelRatio, potatoScene, POTATO_FPS } from "./gfx.js";
 import { trailColor, titleOf, grantNamed, titleCls, titlePopup } from "./cosmetics.js";
-import { applyCfgMods, simResult, openSim, simClaimable, rewardTiles } from "./modes.js";
+import { applyCfgMods, simResult, openSim, simClaimable, rewardTiles, nextSimMode } from "./modes.js";
 import { challengeTab } from "./challenge.js";
 import { openTrade, tradeWaiting } from "./trade.js";
 
@@ -475,11 +475,12 @@ class Game {
         list.length ? rewardTiles(list) : h("div", { class: "we-none" }, "No rewards this time"),
         simRes?.lines?.length ? h("div", { class: "we-lines" }, ...simRes.lines.map((t) => h("div", {}, t))) : null,
         racketWon, clipBox,
-        h("div", { class: "we-btns" }, pill("Exit", () => { cfg.net?.close?.(); this.goTitle(); }, "Back to the title screen"),
-          cfg.sim.mode === "tower" ? (towerLive() ? pill("Next floor", back, "Install chrome, then go up") : pill("Back", back, "To Arasaka Tower"))
-            : pill(run ? "Continue" : "Back", back, run ? "Next stage of the run" : "To the Simulation page"),
-          !run ? pill("Restart", () => this.startMatch(cfg.base || cfg), "Same challenge again") : null,
-          simRes?.next ? pill("Next", () => this.startMatch(simRes.next), "Play the next leg") : null)));
+        // owner (2026-12-12): Back · Next · Again, left to right, on every Simulation result (Next replaced Exit)
+        h("div", { class: "we-btns" }, pill("Back", back, "To the Simulation page"),
+          simRes?.next ? pill("Next", () => this.startMatch(simRes.next), { holo: "Next hologram level", simu: "Next objective", moon: "Next leg" }[cfg.sim.mode] || "Next challenge")
+            : run && (cfg.sim.mode !== "tower" || towerLive()) && simLive(cfg.sim.mode) ? pill("Next", back, cfg.sim.mode === "tower" ? "Install chrome, then go up" : "Next stage of the run")
+            : pill("Next", () => { this.goTitle(); this.openMenu("sim", nextSimMode(cfg.sim.mode)); }, "Next Simulation mode"),
+          !run ? pill("Again", () => this.startMatch(cfg.base || cfg), "Same challenge again") : null)));
       return;
     }
     // Endless (Mahoraga): its own result card (owner: the shared one said "Defeat" / "Menu" after you had already chosen to leave)
@@ -574,6 +575,7 @@ class Game {
 
 // Arasaka Tower: is a run still going (the end screen offers "Next floor")?
 const towerLive = () => !!profile().sim?.tower?.run;
+const simLive = (mode) => !!profile().sim?.[mode]?.run;   // gate / end / tower: the run goes on
 
 // WebGL could not start: after a GPU crash Chrome blocks 3D for a site for a few minutes. Say so, and retry by itself.
 function gpuBlocked() {

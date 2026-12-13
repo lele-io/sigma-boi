@@ -702,3 +702,8 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   (they used to walk on their own clock from the start positions). Summon → Get tickets: "Buy max ×N" under 10 spins and Lucky spin (`withMax`).
 - 2026-12-12 batch 6: bottom HUD = `.meters` column-reverse: Event Horizon dock on top, `.mrow` (Power / Dash + technique) under it; serve hint
   moves above the dock; meters hidden in clips (`!important`, the replay bar sits there). The Wall never counts toward matches / wins (win rate).
+- 2026-12-12 batch 7: leaderboard own row juts LEFT (margin, not translateX: it cut the right column off); Gravity Blade checks its real
+  flight (deep / soft contacts fell on your own side: retry full speed, else a normal shot); pops get a random tilt / offset + crit shake
+  (ui.addPop `--rot/--dx/--sk`, CSS popshake; rally chip too); swing recovery `recover` 0.36 - 0.019·speed (was 0.42 - 0.022);
+  Simulation results = Back · Next · Again (`simResult` next: holo next level, simu next open objective, moon next leg; runs → their page;
+  else `nextSimMode`). Shipped + local-bosses GLB textures re-encoded to WebP at the same size (headless Chrome encoder, scratch script).

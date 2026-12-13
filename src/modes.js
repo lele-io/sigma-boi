@@ -393,6 +393,7 @@ export function simResult(r, cfg) {
     const M = cfg.sim; if (!M) return;
     if (M.mode === "holo" && r.won) {
       const had = S.holo[M.boss] ?? -1;
+      if (M.lv + 1 < HOLO.length) next = holoCfg(M.boss, M.lv + 1);   // end screen "Next": the next hologram level
       if (M.lv > had) { S.holo[M.boss] = M.lv; for (let i = had + 1; i <= M.lv; i++) giveAll(p, holoReward(M.boss, i)); rw = Array.from({ length: M.lv - had }, (_, k) => rwText(holoReward(M.boss, had + 1 + k))).join(", "); lines.push(`Hologram ${HOLO[M.lv].n} cleared!`); }
     }
     if (M.mode === "gate" && S.gate.run) {
@@ -453,9 +454,11 @@ export function simResult(r, cfg) {
       const O = SIMU_POOL.find((o) => o.id === M.id);
       if (O && O.ok({ ...r, stats: { ...r.stats } }) && !S.simu.done[O.id]) { S.simu.done[O.id] = 1; lines.push("Objective complete!"); }
       else if (O && !S.simu.done[O.id]) lines.push("Objective not met: try again");
+      const wk = simuWeek(), at = wk.findIndex((o) => o.id === M.id);   // "Next": the next objective not done yet
+      for (let k = 1; k <= wk.length && !next; k++) { const o = wk[(at + k) % wk.length]; if (o.id !== M.id && !S.simu.done[o.id]) next = { type: "casual", ...o.cfg, sim: { mode: "simu", id: o.id } }; }
     }
   });
-  if (!lines.length && !rw) return null;
+  if (!lines.length && !rw && !next) return null;
   const el = h("div", { class: "simres" }, ...lines.map((t) => h("div", {}, t)), rw ? h("div", { class: "simrw" }, "Rewards: ", h("b", {}, rw)) : null,
     cfg.sim ? h("div", { class: "muted", style: "font:700 12px 'RR Body'" }, "Continue on the Simulation page.") : null);
   el.rewards = objs; el.lines = lines; el.next = next;
@@ -490,6 +493,8 @@ export function simClaimable() {
 // Proceed opens the mode's own screen: hologram difficulty column (I-VI), the Matrix board, a tower-style stage list (Rush),
 // sigil cards (Gates), task rows (Simulacra), and reward lists ("Reach 1,500 points in ..." rows with Ongoing / Claimed).
 // Key art: public/ui/sim/<mode>.jpg if it exists (owner can drop generated art there), else a procedural backdrop.
+// the Simulation mode after this one (end screen "Next" when a mode has no next stage of its own)
+export const nextSimMode = (mode) => { const ids = Object.keys(NAV); return ids[(ids.indexOf(mode) + 1) % ids.length]; };
 const NAV = {   // one list, no Featured / Recurring / Permanent split (owner); tags[0] = the glyph on the tab
   tower: { name: "Arasaka Tower", color: "#ff2d55", tags: ["Combat"], pass: true },
   moon: { name: "Fly Me to the Moon", color: "#bcd0ff", tags: ["Leisure"], pass: true },
