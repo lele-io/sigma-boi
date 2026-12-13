@@ -1339,3 +1339,19 @@ body:has(.rpwrap) .hud .meters { display: none !important; }   /* clips: no loca
 .hud:has(.mtop .meter:not([hidden])) .servehint { bottom: 136px; }   /* above the two meter rows */
 .hud:has(.mtop .meter:not([hidden])) .dblist { bottom: 122px; }
 .quick .ibtn { position: relative; }   /* the Update log red dot sits on its own button */
+/* domain clash rounds (match.js CL_MODES): mode caption in the intro, reaction GO, slice orbs */
+.cl-mid .cl-mode { display: block; font: 18px 'RR Display'; letter-spacing: .1em; text-transform: uppercase; color: #ffe14d; text-shadow: 0 2px 0 #000; }
+.cl-mid .cl-mode:empty { display: none; }
+.cl-go { position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%); z-index: 2; padding: 18px 48px; border-radius: 26px; font: clamp(44px, 7vw, 96px)/1 'RR Display';
+  color: #fff; background: #c8222e; border: 5px solid #fff; box-shadow: 0 8px 0 #000, 0 0 40px rgba(255, 40, 40, .6); text-shadow: 0 4px 0 #000; }
+.cl-go.on { background: #22b24a; box-shadow: 0 8px 0 #000, 0 0 60px rgba(60, 255, 110, .8); animation: clgo .18s ease-out; }
+.cl-go.bad { background: #444; box-shadow: 0 8px 0 #000; }
+@keyframes clgo { from { transform: translate(-50%, -50%) scale(1.35); } }
+.cl-orb { position: absolute; z-index: 2; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--ca) 70%, #fff) 30%, var(--ca) 62%, color-mix(in srgb, var(--ca) 50%, #000));
+  box-shadow: 0 0 22px var(--ca), 0 0 0 3px rgba(255, 255, 255, .8); }
+.cl-orb.bomb { background: radial-gradient(circle at 35% 30%, #777, #222 55%, #000); box-shadow: 0 0 18px #ff3030, 0 0 0 3px #ff3030; }
+.cl-orb.bomb::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; color: #ff4040; font: 30px 'RR Display'; }
+.cl-orb.cut { animation: clcut .3s ease-out forwards; }
+@keyframes clcut { to { transform: scale(1.6) rotate(25deg); opacity: 0; filter: brightness(2); } }
+.clash[data-mode="slice"] { cursor: crosshair; }

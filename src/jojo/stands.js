@@ -1,7 +1,8 @@
 // Stands (JoJo pass, switched on by jojo/index.js at JOJO_START; built in the lab first): you keep your technique AND fight with your
 // equipped Stand (Loadout → Stands, profile.stand, owned ones in profile.stands). Kits / numbers: STANDS in jojo/data.js.
 // Keys: binds standRush (Z) / standDuo (X). Host / offline decides saves (like the awakening savers); hits carry `st` so every client
-// draws them. Online, other players' Stands aren't sent yet: a Stand works for you vs bots, and for the host in a party.
+// draws them. Online: the roster carries each player's Stand (online.js `stand`); Rush / Duo starts go out as {k:"stand", id, a},
+// the host runs every Stand's Guard / zone / Duo saves and sends Duo stamina + its end, so the Stand is out on every screen.
 // Look: the uploaded model (dev.html → Boss models, id = STANDS[id].model) via attachStand; a tinted copy of you until it loads.
 import * as THREE from "three";
 import "./jojo.css";
@@ -87,7 +88,8 @@ function assign(m) {
   for (const p of m.players) {
     if (p.jstand !== undefined) continue;
     const me = profile(), mine = me.stand && (me.stands?.[me.stand] || globalThis.__RR_LAB) ? me.stand : null;
-    p.jstand = p === m.local ? mine : p.kind === "bot" && window.__botStand ? window.__botStand : null;
+    const o = m.opts.players?.find((q) => q.id === p.id);
+    p.jstand = p === m.local ? mine : p.kind === "bot" && window.__botStand ? window.__botStand : m.net && o?.stand ? o.stand : null;
     if (p.jstand && !STANDS[p.jstand]) p.jstand = null;
     if (p.jstand) p.refreshD();
   }
@@ -98,8 +100,8 @@ function assign(m) {
 function standReturn(m, p, at, power, tag) {
   const s = st(m, p); s.lunge = 0.35;
   const L = (window.__standLog ||= {}); L[p.jstand + ':' + tag] = (L[p.jstand + ':' + tag] || 0) + 1;
-  m.ab?.fire(p, "stand", at, power);
-  const h = m.lastHit; if (h) h.st = tag;
+  m.stFx = true; m.ab?.fire(p, "stand", at, power, { st: tag }); m.stFx = false;
+  if (tag === "duo" && s.duo) m.net?.send({ k: "stand", id: p.id, a: "sta", v: Math.round(s.duo.sta * 100) / 100 });
   standFx(m, p, at, tag);
 }
 function standFx(m, p, at, tag) {
@@ -135,17 +137,27 @@ export function installStands() {
       let wantRush = false, wantDuo = false;
       if (p === this.local && I) { wantRush = kz; wantDuo = kx; }
       else if (p.kind === "bot" && this.state === "rally") { wantRush = Math.random() < dt * 0.25; wantDuo = Math.random() < dt * 0.3; }
-      if (wantRush && has(p, "rush") && !s.rushCd && live) { s.rushT = S.rushT || RUSH_T; s.rushCd = RUSH_CD; { const L = (window.__standLog ||= {}); L[p.jstand + ':rushOn'] = (L[p.jstand + ':rushOn'] || 0) + 1; } if (p.team === this.local?.team || p === this.local) this.ui?.popGlowC?.(S.cry, S.color); this.fx.ring(p.pos.clone().setY(1), S.color, 4, 0.5, false); }
-      if (wantDuo && has(p, "duo") && !s.duo && !s.duoCd && live) {
-        { const L = (window.__standLog ||= {}); L[p.jstand + ':duoOn'] = (L[p.jstand + ':duoOn'] || 0) + 1; }
-        s.duo = { x: p.pos.x, z: p.pos.z, sta: S.duoT || DUO_T, max: S.duoT || DUO_T, at: 0 };
-        if (p === this.local) this.ui?.popGlowC?.(S.name.toUpperCase() + "!", S.color);
-      }
+      const net = this.net && (p === this.local || p.kind === "bot");   // my own Stand / the host's bots: tell everyone
+      if (wantRush && has(p, "rush") && !s.rushCd && live) { rushOn(this, p); if (net) this.net.send({ k: "stand", id: p.id, a: "rush" }); }
+      if (wantDuo && has(p, "duo") && !s.duo && !s.duoCd && live) { duoOn(this, p); if (net) this.net.send({ k: "stand", id: p.id, a: "duo", x: p.pos.x, z: p.pos.z }); }
       if (s.duo) tickDuo(this, p, s, dt);
       if (s.look && !s.look.none) syncLook(this, p, s, dt);
     }
     if (this.local?.jstand) hudTick(this);
     return r;
+  };
+  // online: other players' Stand actions + the host's Duo stamina / end
+  const onNet = M.onNet;
+  M.onNet = function (m) {
+    if (m.k !== "stand") return onNet.call(this, m);
+    const p = this.players.find((q) => q.id === m.id);
+    if (!p?.jstand || p === this.local || (p.kind === "bot" && host(this))) return;
+    assign(this);
+    const s = st(this, p);
+    if (m.a === "rush" && has(p, "rush")) rushOn(this, p);
+    else if (m.a === "duo" && has(p, "duo") && !s.duo) duoOn(this, p, m.x, m.z);
+    else if (m.a === "sta" && s.duo) s.duo.sta = +m.v || 0;
+    else if (m.a === "end" && s.duo) duoEnd(this, p, s);
   };
   // Rush: every return while it runs is a barrage (faster) and the hit staggers the receivers
   const computeShot = M.computeShot;
@@ -161,6 +173,7 @@ export function installStands() {
     applyHit.call(this, h);
     const p = this.players.find((q) => q.id === h.by); if (!p?.jstand) return;
     const S = STANDS[p.jstand], foes = this.players.filter((q) => q.team !== p.team);
+    if (h.st && !this.stFx) { st(this, p).lunge = 0.35; standFx(this, p, { x: h.p[0], y: h.p[1], z: h.p[2] }, h.st); }   // a host's Stand save, drawn here
     if (h.sr) { for (const q of foes) if (q === this.local || (q.kind === "bot" && host(this))) { q.buffs.timestop = Math.max(q.buffs.timestop || 0, 0.35); q.refreshD(); }
       fists(this, p, S.color); }
     if (h.st === "duo" && S.duoAb === "disc") for (const q of foes) { q.buffs.confiscated = Math.max(q.buffs.confiscated || 0, 2); q.refreshD(); }
@@ -211,10 +224,31 @@ export function installStands() {
     return dispose.call(this);
   };
 }
+function rushOn(m, p) {
+  const s = st(m, p), S = STANDS[p.jstand];
+  s.rushT = S.rushT || RUSH_T; s.rushCd = RUSH_CD;
+  { const L = (window.__standLog ||= {}); L[p.jstand + ':rushOn'] = (L[p.jstand + ':rushOn'] || 0) + 1; }
+  if (p.team === m.local?.team || p === m.local) m.ui?.popGlowC?.(S.cry, S.color);
+  m.fx.ring(p.pos.clone().setY(1), S.color, 4, 0.5, false);
+}
+function duoOn(m, p, x = p.pos.x, z = p.pos.z) {
+  const s = st(m, p), S = STANDS[p.jstand];
+  { const L = (window.__standLog ||= {}); L[p.jstand + ':duoOn'] = (L[p.jstand + ':duoOn'] || 0) + 1; }
+  s.duo = { x, z, sta: S.duoT || DUO_T, max: S.duoT || DUO_T, at: 0 };
+  if (p === m.local) m.ui?.popGlowC?.(S.name.toUpperCase() + "!", S.color);
+  else if (p.team !== m.local?.team) m.ui?.pop(`${p.name}: ${S.name} is out!`, S.color, true);
+}
+function duoEnd(m, p, s) {
+  s.duo = null; s.duoCd = DUO_CD;
+  if (p === m.local) m.ui?.pop(STANDS[p.jstand].name + " returns to you", STANDS[p.jstand].color, true);
+}
 function tickDuo(m, p, s, dt) {
   const S = STANDS[p.jstand], D = s.duo, sh = m.shuttle;
   D.sta -= m.state === "rally" ? dt : 0;
-  if (D.sta <= 0 || m.state === "over") { s.duo = null; s.duoCd = DUO_CD; if (p === m.local) m.ui?.pop(S.name + " returns to you", S.color, true); return; }
+  // online the host ends it (its saves cost stamina); other clients wait for "end" (1.5 s grace if it never comes)
+  const judge = host(m) || m.state === "over";
+  if (judge && (D.sta <= 0 || m.state === "over")) { if (m.net && m.state !== "over") m.net.send({ k: "stand", id: p.id, a: "end" }); duoEnd(m, p, s); return; }
+  if (!judge && D.sta <= -1.5) { duoEnd(m, p, s); return; }
   // where to stand: automatic (Sheer Heart Attack) chases the shuttle / its landing; the others cover the half of the court you don't
   let tx, tz;
   const incoming = sh.flying && sh.lastTeam !== p.team && m.landing;

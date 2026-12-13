@@ -391,7 +391,7 @@ export class AwAbil {
     }
     return false;
   }
-  fire(p, id, at, power) {
+  fire(p, id, at, power, extra) {
     const m = this.m, sh = m.shuttle;
     sh.p[1] = Math.max(sh.p[1], 0.5); m.prevShuttle.set(...sh.p);
     const pw = p.swing.power; p.swing.power = power;
@@ -402,6 +402,7 @@ export class AwAbil {
     const hit = m.computeShot(p, rcv, false, 0.3);
     p.swing.power = pw;
     hit.base = sh.hitId; hit.as = id; hit.ax = [R2(at.x), R2(at.z)];
+    if (extra) Object.assign(hit, extra);
     m.applyHit(hit);
     m.net?.send({ k: "hit", ...hit, rt: Math.round(m.net.rtt * 1000) / 1000 });
   }

@@ -16,7 +16,7 @@ import { FLAGS } from "./flags.js";
 import { h } from "./ui.js";
 import { profile, update } from "./save.js";
 import { sfx } from "./sfx.js";
-import { state, grant, weekStart, dayKey, untilText, passKey, passEnd, rewardArt, rewardName, XP_PER_TIER } from "./pass.js";
+import { curTheme, state, grant, weekStart, dayKey, untilText, passKey, passEnd, rewardArt, rewardName, XP_PER_TIER } from "./pass.js";
 import { BOSSES, BOSS_ORDER, bossDef, bossLive } from "./bosses.js";
 import { RACKET, RARITY } from "./rackets.js";
 import { SKILL, skillGlyph } from "./skills.js";
@@ -494,10 +494,10 @@ export function simClaimable() {
 // sigil cards (Gates), task rows (Simulacra), and reward lists ("Reach 1,500 points in ..." rows with Ongoing / Claimed).
 // Key art: public/ui/sim/<mode>.jpg if it exists (owner can drop generated art there), else a procedural backdrop.
 // the Simulation mode after this one (end screen "Next" when a mode has no next stage of its own)
-export const nextSimMode = (mode) => { const ids = Object.keys(NAV); return ids[(ids.indexOf(mode) + 1) % ids.length]; };
+export const nextSimMode = (mode) => { const ids = order(); return ids[(ids.indexOf(mode) + 1) % ids.length]; };
 const NAV = {   // one list, no Featured / Recurring / Permanent split (owner); tags[0] = the glyph on the tab
-  tower: { name: "Arasaka Tower", color: "#ff2d55", tags: ["Combat"], pass: true },
-  moon: { name: "Fly Me to the Moon", color: "#bcd0ff", tags: ["Leisure"], pass: true },
+  tower: { name: "Arasaka Tower", color: "#ff2d55", tags: ["Combat"], pass: true, theme: "cyber" },
+  moon: { name: "Fly Me to the Moon", color: "#bcd0ff", tags: ["Leisure"], pass: true, theme: "cyber" },
   camp: { name: CAMP.name, color: CAMP.color, tags: ["Leisure"] },
   rush: { name: "Wasteland Rush", color: "#ff7a45", tags: ["Combat"] },
   simu: { name: "Tactical Simulacra", color: "#7dffb0", tags: ["Training"] },
@@ -506,7 +506,10 @@ const NAV = {   // one list, no Featured / Recurring / Permanent split (owner); 
   holo: { name: "Tactical Holograms", color: "#5ce1ff", tags: ["Combat"], keep: true },
   crisis: { name: "Virtual Crisis", color: "#ff4d6d", tags: ["Modifiers"] },
 };
-const ORDER = ["tower", "moon", "camp", "rush", "simu", "end", "gate", "holo", "crisis"];
+const ALL_ORDER = ["tower", "moon", "camp", "rush", "simu", "end", "gate", "holo", "crisis"];
+// pass events (NAV `theme`) only show while their Rally Pass season runs (owner: no Edgerunners events in the JoJo season)
+const navOn = (m) => !NAV[m].pass || NAV[m].theme === curTheme();
+const order = () => ALL_ORDER.filter(navOn);
 // filled cream glyphs (24×24), drawn for this game in the spirit of the owner's reference icons
 const G = {
   featured: `<path d="M10.5 2.5l1.6 5 5.2.2-4.1 3.2 1.4 5-4.1-2.9-4.3 2.9 1.5-5-4.2-3.2 5.3-.2z"/><path d="M18.5 13.5l.8 2.3 2.4.1-1.9 1.5.7 2.3-2-1.4-2 1.4.7-2.3-1.9-1.5 2.4-.1z"/>`,
@@ -649,7 +652,7 @@ const SIGIL_ART = { soles: "Featured", reach: "Strategy", power: "Combat", sprin
 export function openSim(host, play, onChange, start) {
   // "holo:<boss>" opens Tactical Holograms on that boss (owner: Back on a hologram result returns to the boss you were doing)
   let startBoss = null; if (typeof start === "string" && start.startsWith("holo:")) { startBoss = start.slice(5); start = "holo"; }
-  let sel = start && NAV[start] ? start : "tower", stage = !!start && start !== "camp", holoBoss = startBoss && BOSSES[startBoss] ? startBoss : null, holoLv = holoBoss ? holoOpen(sim(profile()), holoBoss) : null, rwGroup = null;
+  let sel = start && NAV[start] && navOn(start) ? start : order()[0], stage = !!start && start === sel && start !== "camp", holoBoss = startBoss && BOSSES[startBoss] ? startBoss : null, holoLv = holoBoss ? holoOpen(sim(profile()), holoBoss) : null, rwGroup = null;
   let endPick = { rk: null, sk: "" }, sigil = null, modal = null;
   let crisis = { foe: "bot", level: 0.85, boss: liveBosses()[0], mods: [] }, rushLv = 0.4, spinMsg = "", spinning = false;
   const page = h("div", { class: "wu" });
@@ -692,7 +695,7 @@ export function openSim(host, play, onChange, start) {
       const doneAll = { simu: S.simu.all, holo: liveBosses().every((id) => (S.holo[id] ?? -1) >= HOLO.length - 1), gate: S.gate.best >= GATE_FLOORS, rush: S.rush.got.length >= RUSH_RW.length };
       for (const m of ["tower", "moon", "end"]) if (groups[m]) doneAll[m] = groups[m].every((g) => g.rows.every((r) => r.got));
       // every mode on one list (owner: no category rail, no Featured / Recurring labels)
-      const tabs = h("div", { class: "wu-tabs" }, ...ORDER.map((m) => [
+      const tabs = h("div", { class: "wu-tabs" }, ...order().map((m) => [
         h("button", { class: "wu-tab" + (m === sel ? " on" : "") + (NAV[m].pass ? " pass" : "") + (doneAll[m] ? " done" : ""), style: `--tc:${NAV[m].color}`, onclick: () => pickMode(m) },
           h("span", { class: "wu-tab-art" }, (() => { const e = h("span"); e.innerHTML = `<svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${ART[m]}</svg>`; return e; })()),
           doneAll[m] ? h("small", { class: "wu-tab-done" }, "✓ Completed") : NAV[m].pass ? h("small", { class: "wu-tab-pass" }, PASS_EVENT.season + " event") : gEl(NAV[m].tags[0], 22, "wu-tab-ic"), h("b", {}, NAV[m].name),

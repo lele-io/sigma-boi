@@ -715,13 +715,18 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   season's theme; old Edgerunners repairs use "cyber"; a fresh pass carries rest1/v2/v3 so they never re-run). Reward kind `stand`
   (`p.stands`, `p.stand`; `standArt`). Loadout → Stands tab (only when live). Binds standRush Z / standDuo X (ACTIONS gets them when live).
   Stand models: ids `STAND_MODEL_IDS` (stand_*; The World = dio_stand) are on dev.html → Boss models now; npm run dev reads local-bosses/stand_*.glb.
-  Stands are local player + bots only (online peers' Stands aren't sent yet).
+  Stands online (2026-12-13): roster `stand` (online.js `myStand`, only if owned + live); Rush / Duo starts `{k:"stand", id, a}`; host runs every
+  Stand's saves (hit carries `st` via `ab.fire(..., extra)`, clients draw `standFx`), sends Duo stamina `a:"sta"` and its end `a:"end"`.
 - Battle passes archive (TDX style, pass page "Battle passes": Active / All): ended passes unlock for `ARC_PRICE` 1200 event tokens (`unlockArc`),
   carry on from `p.arcSave[theme]` (written at the rollover); `p.arc[theme]` {xp, claimed, claimedGold, gold}; match XP also goes to `p.arcOn`
   (capped at tier 50, no bonus); `claimArc`, `arcGold`. No Gift button yet.
 - Bottom HUD v3 (owner's mock-up, 2026-12-13): `.meters` column-reverse = `.mrow` (Power, Dash only) under `.mtop` (technique, awakening,
   Event Horizon pills `.hzdock`); `hzTile` is now a `.meter.hzt` pill (fill = --f, name + state "READY" / seconds); Mass / Core + Throne /
   Perks off live in `.hzside` bottom right (above the rows under 1360 px wide). Serve hint / debuff chips sit higher when `.mtop` shows.
-- Update log (`patchnotes.js` `UPD`, owner: one entry per session / day like Cupidium's, not per push): title top bar "Update log" (red dot
-  until the newest `v` is seen, account kv `rallyriot.seenUpd`). ADD AN ENTRY AT THE TOP each session that ships player-visible changes.
+- Patch notes (`patchnotes.js` `UPD`, oldest first, "Patch N" = place in the list, lines SHORT, owner: one entry per session / day like Cupidium's, not per push): title top bar "Patch notes" (red dot
+  until the newest patch is seen, account kv `rallyriot.seenUpd`). ADD AN ENTRY AT THE TOP each session that ships player-visible changes.
   A section `{ when, l }` shows only once `when()` is true (the JoJo lines wait for `jojoLive`).
+- Domain clash = ONE round, mechanism rolled per clash (owner 2026-12-13, Wayground Tug of War): `CL_MODES` keys (the old prompts, 10 s) /
+  mash (Space / click, 6 s) / react (press on GO, early = 0, points `clReact`) / slice (hold click + swipe orbs, bombs -2, 8 s; pointer lock
+  off for the round). Mode = `clSeed(L, R, clashN)` (same on every client), host also sends it in `clp` (M, G). Bots: `clashBot`.
+- Pass events (`NAV[m].pass` + `theme`, modes.js) only show while that theme's season runs (`navOn`): Arasaka Tower / Moon hide in JoJo.
