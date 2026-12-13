@@ -1749,6 +1749,16 @@ export class Match {
       }
     }
     let dv = smash ? SMASH_DIVE : grav ? 45 : 0;
+    // Gravity Blade (owner: "the ult can bring the birdie down on your own side"): from deep / low contacts the slow 0.7x solve
+    // couldn't reach the net, so it fell on the hitter's side. Check the real flight; retry at full speed, else play a normal shot.
+    if (grav) {
+      const lands = (so, d) => { const L = simulate({ p: [...from], v: so.v, s: spin * Math.sqrt(so.speedFrac || 1), t: top, dv: d }); return !L.hitNet && L.land[0] * ox > 0.5; };
+      if (!lands(sol, 45)) {
+        const alt = solveShot(from, [tx, tz], speed, spin, top, { clear: 0.2, dive: 45 });
+        if (lands(alt, 45)) sol = alt;
+        else { tx = ox * Math.max(3, Math.abs(tx)); sol = solveShot(from, [tx, tz], speed, spin, top, { clear: 0.3, preferHigh }); dv = 0; }
+      }
+    }
     // Mass (R4+): re-solve the shot with the extra pull past the net, keep it only if it still lands on target
     const ms = !smash && !serving && !grav && !feather && !netLob && !p.wall ? this.massOf(p) : 0;
     if (ms) { const alt = solveShot(from, [tx, tz], speed, spin, top, { clear: 0.3, preferHigh, dive: ms * MASS_DV }); if (alt.err < 0.6) { sol = alt; dv = ms * MASS_DV; } }
