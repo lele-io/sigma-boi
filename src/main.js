@@ -466,7 +466,7 @@ class Game {
     const stat = (label, v) => h("div", {}, h("span", {}, label), h("b", {}, String(v)));
     // Simulation matches: a "Challenge Complete" result (owner's WuWa reference): emblem, title band, item tiles, two white pills
     if (cfg.sim && !r.aborted) {
-      const back = () => { this.goTitle(); this.openMenu("sim", cfg.sim.mode); };
+      const back = () => { this.goTitle(); this.openMenu("sim", cfg.sim.mode === "holo" ? "holo:" + cfg.sim.boss : cfg.sim.mode); };
       const run = ["gate", "end", "tower"].includes(cfg.sim.mode), list = [...(reward?.yen ? [{ yen: reward.yen }] : []), ...(simRes?.rewards || [])];
       const pill = (t, fn, sub) => h("div", { class: "we-act" }, h("button", { class: "wu-pill", onclick: () => { sfx.ui(); fn(); } }, t), sub ? h("small", {}, sub) : null);
       this.ui.append(h("div", { class: "screen end wuend" + (won ? "" : " fail") },
@@ -479,7 +479,8 @@ class Game {
         h("div", { class: "we-btns" }, pill("Back", back, "To the Simulation page"),
           simRes?.next ? pill("Next", () => this.startMatch(simRes.next), { holo: "Next hologram level", simu: "Next objective", moon: "Next leg" }[cfg.sim.mode] || "Next challenge")
             : run && (cfg.sim.mode !== "tower" || towerLive()) && simLive(cfg.sim.mode) ? pill("Next", back, cfg.sim.mode === "tower" ? "Install chrome, then go up" : "Next stage of the run")
-            : pill("Next", () => { this.goTitle(); this.openMenu("sim", nextSimMode(cfg.sim.mode)); }, "Next Simulation mode"),
+            // owner: no Next after the last level (hologram VI, last objective / leg, a run that ended); modes without levels still go to the next mode
+            : !LEVELED_SIM.has(cfg.sim.mode) ? pill("Next", () => { this.goTitle(); this.openMenu("sim", nextSimMode(cfg.sim.mode)); }, "Next Simulation mode") : null,
           !run ? pill("Again", () => this.startMatch(cfg.base || cfg), "Same challenge again") : null)));
       return;
     }
@@ -575,6 +576,7 @@ class Game {
 
 // Arasaka Tower: is a run still going (the end screen offers "Next floor")?
 const towerLive = () => !!profile().sim?.tower?.run;
+const LEVELED_SIM = new Set(["holo", "simu", "moon", "tower", "gate", "end"]);
 const simLive = (mode) => !!profile().sim?.[mode]?.run;   // gate / end / tower: the run goes on
 
 // WebGL could not start: after a GPU crash Chrome blocks 3D for a site for a few minutes. Say so, and retry by itself.

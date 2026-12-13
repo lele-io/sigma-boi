@@ -647,7 +647,9 @@ const SIGIL_ART = { soles: "Featured", reach: "Strategy", power: "Combat", sprin
   gamble: "sg_dice", ward: "sg_ward", phoenix: "sg_phoenix" };
 
 export function openSim(host, play, onChange, start) {
-  let sel = start && NAV[start] ? start : "tower", stage = !!start && start !== "camp", holoBoss = null, holoLv = null, rwGroup = null;
+  // "holo:<boss>" opens Tactical Holograms on that boss (owner: Back on a hologram result returns to the boss you were doing)
+  let startBoss = null; if (typeof start === "string" && start.startsWith("holo:")) { startBoss = start.slice(5); start = "holo"; }
+  let sel = start && NAV[start] ? start : "tower", stage = !!start && start !== "camp", holoBoss = startBoss && BOSSES[startBoss] ? startBoss : null, holoLv = holoBoss ? holoOpen(sim(profile()), holoBoss) : null, rwGroup = null;
   let endPick = { rk: null, sk: "" }, sigil = null, modal = null;
   let crisis = { foe: "bot", level: 0.85, boss: liveBosses()[0], mods: [] }, rushLv = 0.4, spinMsg = "", spinning = false;
   const page = h("div", { class: "wu" });

@@ -6,7 +6,7 @@ import { h } from "./ui.js";
 
 export const TRAILS = {
   nightcity: { name: "Night City Neon", color: "#fcee0a", text: "Your shots leave a yellow neon streak." },
-  monowire: { name: "Monowire Arc", color: "#00f0ff", text: "Your shots leave Lucy's cyan wire glow." },
+  monowire: { name: "Monowire Arc", color: "#ffa11f", text: "Your shots leave Lucy's orange-gold wire glow." },
   sandy: { name: "Sandevistan Ghost", color: "#3dff8a", text: "Your shots leave a green afterimage trail." },
   braindance: { name: "Braindance", color: "#ff2d6e", text: "Your shots leave a hot pink recording trail." },
   trauma: { name: "Trauma Team", color: "#7fd8ff", text: "Your shots leave a clinical blue-white streak. Platinum coverage." },

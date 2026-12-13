@@ -66,7 +66,7 @@ export const RACKETS = [
     exclusive: "hisoka" },
   // Rally Pass exclusives (Edgerunners season, owner's ask): Lucy's monowire (free track, last tier) and mantis blades (gold track).
   // Built in code (assets.makeMonowire / makeMantis). `exclusive: "pass"` = never summoned, never given to bots.
-  { ...R("monowire", "Lucy's Monowire", "mythical", "monowire", "#1a1a24", "#5ff0ff", [10, 9, 9, 9, 10, 10, 8], "Lucy's monowire: one glowing filament that whips out of the wrist. The shuttle never sees it coming."),
+  { ...R("monowire", "Lucy's Monowire", "mythical", "monowire", "#1a1a24", "#ffa11f", [10, 9, 9, 9, 10, 10, 8], "Lucy's monowire: one glowing filament that whips out of the wrist. The shuttle never sees it coming."),
     exclusive: "pass", perk: { id: "lash", name: "Netrunner Lash", text: "+10% reach: the wire snaps out a little further than any racket." } },
   { ...R("mantis", "Mantis Blades", "mythical", "mantis", "#2a2a30", "#ff2d6e", [10, 10, 9, 10, 9, 8, 7], "Arm blades that fold out of the forearm. Cuts the air in half."),
     exclusive: "pass" },
@@ -91,7 +91,7 @@ const PAINT = {
   storm: ["#8a9bff", "flames"], venom: ["#b6ff3d", "stripes"], comet: ["#ffd23d", "flames"],
   solar: ["#fff1a8", "gradient"], abyss: ["#6b5cff", "stars"], thunderhook: ["#4ef2ff", "split", "storm"],
   starfall: ["#ff5ce1", "stars"], eclipse: ["#ff3d3d", "split"], seraph: ["#5cfff0", "gradient"],
-  pickle: ["#ffe14d", "solid", "paddle"], edgerunner: ["#ff2d6e", "split"], murakumo: ["#c9ccd6", "solid", "bisento"], gavel: ["#3a2214", "solid", "gavel"], kamutoke: ["#c8102e", "solid", "kamutoke"], gunbai: ["#f2f0ec", "solid", "gunbai"], kyoka: ["#8a63e0", "solid", "katana"], joker: ["#1f1b24", "solid", "card"], monowire: ["#ff3dd4", "solid", "monowire"], mantis: ["#ff2d6e", "solid", "mantis"], gorilla: ["#8a8f9a", "solid", "gorilla"], guts: ["#1a1a24", "solid", "guts"], aurora: ["#ff9df5", "prism"], genesis: ["#8ffcff", "prism", "seraph"],
+  pickle: ["#ffe14d", "solid", "paddle"], edgerunner: ["#ff2d6e", "split"], murakumo: ["#c9ccd6", "solid", "bisento"], gavel: ["#3a2214", "solid", "gavel"], kamutoke: ["#c8102e", "solid", "kamutoke"], gunbai: ["#f2f0ec", "solid", "gunbai"], kyoka: ["#8a63e0", "solid", "katana"], joker: ["#1f1b24", "solid", "card"], monowire: ["#ffa11f", "solid", "monowire"], mantis: ["#ff2d6e", "solid", "mantis"], gorilla: ["#8a8f9a", "solid", "gorilla"], guts: ["#1a1a24", "solid", "guts"], aurora: ["#ff9df5", "prism"], genesis: ["#8ffcff", "prism", "seraph"],
 };
 for (const r of RACKETS) {
   const [frame2, pattern, fam] = PAINT[r.id] || ["#ffffff", "solid"];
