@@ -670,8 +670,10 @@ export class Match {
     if (!A || !S || p.awk < 1 || p.buffs.awaken || (this.state !== "rally" && this.state !== "serve")) return;
     if (p.buffs.confiscated) { if (p === this.local) this.ui?.pop("Confiscated!", DEBUFF.confiscated.color, true); return; }
     if (p.buffs.burnout) return;
+    const cd0 = p.skillCd;
     p.awk = 0; p.buffs.awaken = A.dur; p.skillCd = 0;
     this.quietVfx = true; this.useSkill(p); this.quietVfx = false;   // the technique goes off at once (sent online as usual); its pillar waits for the cutscene's wide shot
+    if (p.skill === "asura") p.skillCd = cd0;   // Zoro (owner): awakening doesn't touch the Q cooldown (ready stays ready, a running one keeps counting)
     p.buffs.awaken = A.dur; p.refreshD();
     this.awakenGoes(p);
     if (this.net && (p === this.local || p.kind === "bot")) this.net.send({ k: "aw", id: p.id, s: p.skill });
