@@ -430,7 +430,7 @@ class Game {
     if (cfg.spectate) return this.spectateEnd(r, cfg);
     const shardRes = [];
     if (!r.aborted) update((q) => {
-      const st = q.stats; st.matches++; if (won) st.wins++; st.smashes += r.stats.smashes;
+      const st = q.stats; if (!cfg.wall) { st.matches++; if (won) st.wins++; } st.smashes += r.stats.smashes;   // The Wall can't be beaten: it never counts toward matches / win rate (owner)
       st.best = Math.max(st.best || 0, r.stats.longest); st.perfects = (st.perfects || 0) + (r.stats.perfects || 0); st.swerves = (st.swerves || 0) + (r.stats.swerves || 0);
       st.skills = (st.skills || 0) + (r.stats.skills || 0);
       if (cfg.wall) st.wallBest = Math.max(st.wallBest || 0, r.stats.longest || 0);

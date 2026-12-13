@@ -700,3 +700,5 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
 - 2026-12-12 batch 5: clips record the Founding Titan's wall titans (Recorder adds rumbling clock, active count, each walker's z / dir after the
   shuttle columns; clip `rum` = walker count; `ReplayDriver.rumble()` → `rumbling.update(dt, cb, ext)` places them) so replays match the match
   (they used to walk on their own clock from the start positions). Summon → Get tickets: "Buy max ×N" under 10 spins and Lucky spin (`withMax`).
+- 2026-12-12 batch 6: bottom HUD = `.meters` column-reverse: Event Horizon dock on top, `.mrow` (Power / Dash + technique) under it; serve hint
+  moves above the dock; meters hidden in clips (`!important`, the replay bar sits there). The Wall never counts toward matches / wins (win rate).

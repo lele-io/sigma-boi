@@ -52,13 +52,15 @@ export class MatchHUD {
       // bottom HUD in three groups (owner 2026-12-12: "replace them so it's more organized"): moving (power, dash) | your technique
       // (technique, awakening) | the Event Horizon dock = square ability tiles with a cooldown ring (black hole, Tidal Lock, Photon,
       // Mass / Galactic Core) and the bigger Throne tile with its key
+      // (owner 2026-12-12: Power + Dash sit in a row under the Event Horizon dock, not beside it: `.mrow`, .meters is column-reverse)
       h("div", { class: "meters" },
+        h("div", { class: "mrow" },
         h("div", { class: "mgrp move" },
           h("div", { class: "meter charge" }, h("i"), h("span", {}, "Power")),
           h("div", { class: "meter dash" }, h("i"), h("span", {}, "Dash", h("kbd", {}, keyName(binds().dash))))),
         h("div", { class: "mgrp tech" },
           h("div", { class: "meter skill", hidden: true }, h("i"), h("span", {}, h("em", {}), h("kbd", {}, keyName(binds().skill)))),
-          h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken))))),
+          h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken)))))),
         h("div", { class: "mgrp hzdock", hidden: true },
           h("b", { class: "hzlbl" }, "Event Horizon"),
           hzTile("horizon", "Black hole"), hzTile("tidal", "Tidal Lock"), hzTile("photon", "Photon"), hzTile("sling", "Slingshot", keyName(binds().sling)),

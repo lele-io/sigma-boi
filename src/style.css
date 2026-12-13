@@ -1317,3 +1317,10 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 .pl-nl b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ptitle.pl-ti { margin: 0; flex: none; padding: 0 6px; line-height: 18px; }
 .dname .ptitle.pl-ti { vertical-align: middle; }
+
+/* bottom HUD: Event Horizon dock on top, Power / Dash (+ technique) in one row under it */
+.meters { flex-direction: column-reverse; align-items: center; gap: 10px; }
+.mrow { display: flex; gap: 16px; align-items: flex-end; min-width: 0; }
+.mrow .mgrp.move { min-width: 320px; } .mrow .mgrp.move .meter.charge { flex: 1 1 200px; }
+body:has(.rpwrap) .hud .meters { display: none !important; }   /* clips: no local player, the replay bar sits here */
+.hud:has(.hzdock:not([hidden])) .servehint { bottom: 196px; }   /* above the Event Horizon dock */
