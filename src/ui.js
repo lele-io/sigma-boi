@@ -97,6 +97,10 @@ export class MatchHUD {
   addPop(p) {
     const box = $(".pops", this.root); if (!box) return;
     box.classList.remove("out"); clearTimeout(this.popT); clearTimeout(this.popT2);
+    // owner (2026-12-12): never the same angle twice; each pop lands at a random tilt / offset and shakes like a crit hit (CSS popshake)
+    const rot = (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 11);
+    p.style.setProperty("--rot", rot.toFixed(1) + "deg"); p.style.setProperty("--dx", ((Math.random() - 0.5) * 140).toFixed(0) + "px");
+    p.style.setProperty("--sk", (0.8 + Math.random() * 0.5).toFixed(2));
     box.append(p); while (box.children.length > 3) box.firstChild.remove();
     this.popT = setTimeout(() => { box.classList.add("out"); this.popT2 = setTimeout(() => { box.replaceChildren(); box.classList.remove("out"); }, 280); }, 1100);
   }
@@ -131,6 +135,8 @@ export class MatchHUD {
     if (n < 3) return;
     c.firstChild.textContent = n;
     c.style.setProperty("--heat", n >= 15 ? "#ff6bd5" : n >= 10 ? "#ffb347" : n >= 5 ? "#7fd8ff" : "#fbf6ea");
+    c.firstChild.style.setProperty("--rot", ((Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 10)).toFixed(1) + "deg");   // random tilt each hit
+    c.firstChild.style.setProperty("--sk", (0.6 + Math.min(1, n / 20) * 0.8).toFixed(2));                                        // shakes harder as it grows
     this.replay(c, "hop");
   }
   // The Wall: rally count + time replace the score (live matches and replays)

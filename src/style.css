@@ -280,8 +280,11 @@ details summary { cursor: pointer; margin-top: 12px; font-weight: 700; color: va
 .rallychip.show { opacity: 1; }
 .rallychip b { font-weight: 400; font-size: 30px; display: inline-block; }
 .rallychip span { font-size: 15px; letter-spacing: .02em; }
-.rallychip.hop b { animation: hop .35s cubic-bezier(.2, 1.8, .4, 1); }
-@keyframes hop { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-10px) scale(1.35); } 100% { transform: none; } }
+.rallychip.hop b { animation: hop .35s cubic-bezier(.2, 1.8, .4, 1), rcshake .45s linear .1s; }
+.rallychip b { transform: rotate(var(--rot, 0deg)); }
+@keyframes rcshake { 0%, 100% { translate: 0 0; } 15% { translate: calc(-5px * var(--sk, 1)) calc(2px * var(--sk, 1)); } 30% { translate: calc(4px * var(--sk, 1)) calc(-3px * var(--sk, 1)); }
+  45% { translate: calc(-3px * var(--sk, 1)) calc(-1px * var(--sk, 1)); } 62% { translate: calc(2px * var(--sk, 1)) 2px; } 80% { translate: -1px 0; } }
+@keyframes hop { 0% { transform: translateY(0) scale(1) rotate(var(--rot, 0deg)); } 35% { transform: translateY(-10px) scale(1.35) rotate(var(--rot, 0deg)); } 100% { transform: rotate(var(--rot, 0deg)); } }
 .flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, 0) 40%, rgba(255, 246, 220, .55)); opacity: 0; }
 .flash.go { animation: flash .28s ease-out; }
 @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
@@ -1264,10 +1267,22 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 /* pops v2 (design tip 8): one column, each pops in, the whole group fades out together (ui.addPop) */
 .pops { top: 25%; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: opacity .28s ease, transform .28s ease; }
 .pops.out { opacity: 0; transform: translateY(-24px); }
-.pops .pop { position: relative; left: auto; right: auto; animation: popin .3s var(--ease) both; line-height: 1.05; }
+.pops .pop { position: relative; left: auto; right: auto; animation: popin .3s var(--ease) both, popshake .5s linear .22s both; line-height: 1.05;
+  transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)); }
 .pops .pop.grad .g { left: 0; right: 0; }
-@keyframes popin { 0% { transform: scale(1.7) rotate(-6deg); opacity: 0 } 100% { transform: rotate(-4deg); opacity: 1 } }
-@media (prefers-reduced-motion: reduce) { .pops .pop { animation: none; transform: rotate(-4deg); } .pops { transition: opacity .28s; } .pops.out { transform: none; } }
+@keyframes popin { 0% { transform: translateX(var(--dx, 0)) scale(1.9) rotate(calc(var(--rot, -4deg) * -1.6)); opacity: 0 } 100% { transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)); opacity: 1 } }
+/* crit-hit shake (owner: like a critical hit number in a Roblox bee game): fast jitter that dies out */
+@keyframes popshake {
+  0%   { transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)) translate(0, 0) scale(1); }
+  10%  { transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)) translate(calc(-7px * var(--sk, 1)), calc(3px * var(--sk, 1))) scale(1.12); }
+  20%  { transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)) translate(calc(6px * var(--sk, 1)), calc(-4px * var(--sk, 1))) scale(1.08); }
+  30%  { transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)) translate(calc(-5px * var(--sk, 1)), calc(-2px * var(--sk, 1))) scale(1.06); }
+  42%  { transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)) translate(calc(4px * var(--sk, 1)), calc(3px * var(--sk, 1))) scale(1.04); }
+  56%  { transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)) translate(calc(-3px * var(--sk, 1)), calc(-1px * var(--sk, 1))) scale(1.02); }
+  72%  { transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)) translate(calc(2px * var(--sk, 1)), 1px) scale(1.01); }
+  100% { transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)) translate(0, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .pops .pop { animation: none; transform: translateX(var(--dx, 0)) rotate(var(--rot, -4deg)); } .pops { transition: opacity .28s; } .pops.out { transform: none; } }
 
 /* design tip 5: a button's label stays on one line (cards / shop items that hold blocks of text are left alone) */
 .btn:not(:has(> div, > small, > p, > img)) { white-space: nowrap; }
