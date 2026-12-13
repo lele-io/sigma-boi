@@ -125,12 +125,15 @@ export function startRumbling(scene, side, count = 10) {
   const R = {
     walkers, active: 9,   // walkers beyond `active` are off duty (hidden); the awakening brings all of them
     statueAt: new THREE.Vector3(side * (COURT.arenaX + 16), 16, 0),   // where the Founding Titan hangs (boss intro camera)
-    update(dt, onStomp) {
-      t += dt;
+    get clock() { return t; },
+    // ext (clips): {t, a, z[], d[]} recorded by replay.js; the walkers are placed from it instead of walking on their own
+    update(dt, onStomp, ext) {
+      if (ext) { t = ext.t; this.active = ext.a; } else t += dt;
       walkers.forEach((w, i) => (w.obj.visible = i < this.active));
-      for (const w of walkers) {
+      for (const [i, w] of walkers.entries()) {
         if (!w.obj.visible) continue;
-        if (this.part) {   // boss intro: they step aside to both sidelines so the camera sees the Founding Titan down the middle
+        if (ext) { w.z = ext.z[i] ?? w.z; w.dir = ext.d[i] || w.dir; }
+        else if (this.part) {   // boss intro: they step aside to both sidelines so the camera sees the Founding Titan down the middle
           const side = w.z >= 0 ? 1 : -1;
           w.dir = side; w.z = Math.min(W + 2.5, Math.abs(w.z) + SPEED * 4 * dt) * side;
         } else {

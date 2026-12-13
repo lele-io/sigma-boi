@@ -438,7 +438,7 @@ export class Match {
     if (this.clash && rs) this.tickClash(dt * rs);
     // the game is paused during cutscenes and clashes (nothing recorded): hold the recording while they play in real time
     this.replay.update(this.cine || this.clash || this.thrCine ? 0 : Math.min(dt, 0.1));
-    this.rumbling?.update(dt * rs, () => {});   // wall titans stop when the clip is paused and follow its speed
+    this.rumbling?.update(dt * rs, () => {}, this.replay.rumble());   // recorded titans (older clips: they walk on their own, stopping when paused)
     if (inp.actPressed("menu")) this.requestLeave();
     inp.endTick();
     this.render(dt, 1);

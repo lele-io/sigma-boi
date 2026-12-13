@@ -41,6 +41,9 @@ export class Recorder {
       if ((this.bf.get(p.id) ?? "") !== b) { this.bf.set(p.id, b); this.ev.push([this.frames.length, "b", p.id, b]); }
     }
     f.push(cm(sh.p[0]), cm(sh.p[1]), cm(sh.p[2]), (sh.flying ? 1 : 0) | (Math.max(0, ST.indexOf(m.state)) << 1), m.score[0], m.score[1]);
+    // Founding Titan: the wall titans' clock, how many are on duty and where each one is (clips used to let them walk on their own: out of sync)
+    const R = m.rumbling;
+    if (R) { f.push(cm(R.clock), R.active); for (const w of R.walkers) f.push(cm(w.z), w.dir); }
     this.frames.push(f);
   }
   event(...e) { if (!this.full) this.ev.push([this.frames.length, ...e]); }
@@ -50,7 +53,7 @@ export class Recorder {
     for (let c = 0; c < w; c++) { const col = new Array(n); let prev = 0; for (let i = 0; i < n; i++) { const v = this.frames[i][c]; col[i] = v - prev; prev = v; } cols.push(col); }
     // (model / size / hands: Mahoraga and other model bodies; fv: transformation look; arena: forced arenas like Endless / moon / cyber)
     const players = m.opts.players.map(({ id, name, team, racket, rank, look, skill, boss, wall, model, size, hands, fv, trail, omni }) => ({ id, name, team, racket, rank, look, skill, boss, wall, model, size, hands, fv, trail, omni }));
-    const body = { v: 1, hz: REC_HZ, n, cols, ev: this.ev, players, names, size: m.opts.teamSize, points: m.pointsToWin, courtK: m.courtK, oneRally: !!m.opts.oneRally, arena: m.opts.arena, endless: !!m.opts.endless };
+    const body = { v: 1, hz: REC_HZ, n, cols, ev: this.ev, players, names, size: m.opts.teamSize, points: m.pointsToWin, courtK: m.courtK, oneRally: !!m.opts.oneRally, arena: m.opts.arena, endless: !!m.opts.endless, rum: m.rumbling ? m.rumbling.walkers.length : 0 };
     const data = await gzip(JSON.stringify(body));
     const meta = { names, score: [...m.score], dur: Math.round(n / REC_HZ), mode: modeLabel(cfg) };
     if (cfg?.wall) meta.rally = this.ev.filter((e) => e[1] === "h").length;   // The Wall: the clip card shows the rally length, not a score
@@ -168,6 +171,15 @@ export class ReplayDriver {
     }
     const o = this.ids.length * PF;
     return { pl: out, sh: [lerp(a[o], b[o], k) / 100, lerp(a[o + 1], b[o + 1], k) / 100, lerp(a[o + 2], b[o + 2], k) / 100], fl: a[o + 3] & 1, st: ST[a[o + 3] >> 1] || "rally", score: [a[o + 4], a[o + 5]] };
+  }
+  // the recorded wall titans at the current time (clips with `rum`), for rumbling.update(dt, cb, ext)
+  rumble() {
+    const n = this.clip.rum; if (!n) return null;
+    const { a, b, k } = this.frameAt(this.t), o = this.ids.length * PF + 6;
+    if (a[o] == null) return null;
+    const out = { t: lerp(a[o], b[o], k) / 100, a: a[o + 1], z: [], d: [] };
+    for (let i = 0; i < n; i++) { const j = o + 2 + i * 2; out.z.push(lerp(a[j], b[j], k) / 100); out.d.push(a[j + 1]); }
+    return out;
   }
   apply(dt, jump) {
     const m = this.m, now = this.pose(this.t), before = this.pose(Math.max(0, this.t - 1 / 60)), f = Math.floor(this.t * this.clip.hz);

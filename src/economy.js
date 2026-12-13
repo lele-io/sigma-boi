@@ -55,6 +55,13 @@ export function buySpins(onBuy, kind = "racket") {
     box.innerHTML = "";
     const buy = (label, sub, cost, fn, icon) => h("button", { class: "btn shopitem", disabled: p.yen < cost, onclick: () => { update((q) => { q.yen -= cost; fn(q); }); sfx.summon(0); onBuy(); draw(); } },
       item(icon, 34, "si-item"), h("div", { class: "si-name" }, label), h("small", {}, sub), h("div", { class: "price" }, yenAmt(cost, 16)));
+    // Buy max (owner's ask): as many as the Yen covers, in one go
+    const withMax = (btn, cost, fn) => {
+      const n = Math.floor(p.yen / cost);
+      return h("div", { class: "shopcell" }, btn, h("button", { class: "btn sm shopmax", disabled: n < 2, title: n ? `${n} × for ${n * cost} Yen` : "",
+        onclick: () => { update((q) => { const k = Math.floor(q.yen / cost); q.yen -= k * cost; for (let i = 0; i < k; i++) fn(q); }); sfx.summon(1); onBuy(); draw(); } },
+        n >= 2 ? `Buy max ×${n}` : "Buy max"));
+    };
     box.append(h("div", { class: "qhead" }, h("span", { class: "lbl" }, kind === "skill" ? "Buy scrolls" : "Buy spins"), h("span", { class: "chip yen" }, yenAmt(p.yen, 18))));
     if (kind === "skill") {
       box.append(h("div", { class: "shopgrid" },
@@ -65,8 +72,8 @@ export function buySpins(onBuy, kind = "racket") {
     box.append(
       h("div", { class: "shopgrid" },
         buy("Spin", "1 summon", PRICES.spin, (q) => q.spins++, "spin"),
-        buy("10 spins", "10% off", PRICES.spin10, (q) => (q.spins += 10), "spin"),
-        buy("Lucky spin", "Rare or better", PRICES.lucky, (q) => q.lucky++, "lucky")),
+        withMax(buy("10 spins", "10% off", PRICES.spin10, (q) => (q.spins += 10), "spin"), PRICES.spin10, (q) => (q.spins += 10)),
+        withMax(buy("Lucky spin", "Rare or better", PRICES.lucky, (q) => q.lucky++, "lucky"), PRICES.lucky, (q) => q.lucky++)),
       p.daily === today
         ? h("div", { class: "muted" }, "Daily Spin claimed · back tomorrow")
         : h("button", { class: "btn hot dailybtn", style: "align-self:flex-start", onclick: () => { update((q) => { q.daily = today; q.dspins = (q.dspins || 0) + 1; }); sfx.summon(1); onBuy(); draw(); } },

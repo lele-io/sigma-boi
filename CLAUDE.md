@@ -697,3 +697,6 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   hit carries `gs`, ×1.1 speed, 12 s cd, net `{k:"gs"}`) and Time Dilation Field (R4+, bind `dilate` F, `DIL_*`: 1.5 s, opponents' shots on
   your side step ×0.6 in `stepShuttle` via `match.dilField`, 18 s cd, net `{k:"tdf"}`, clock-dial VFX `hzFx.dilation`). Bots don't use them.
   Mass `MASS_DV` 1.8 -> 1.5. Leaderboard shows the equipped title (`publicCard.ti`, relay BOARD_KEYS `ti`, players.js `plTitle`).
+- 2026-12-12 batch 5: clips record the Founding Titan's wall titans (Recorder adds rumbling clock, active count, each walker's z / dir after the
+  shuttle columns; clip `rum` = walker count; `ReplayDriver.rumble()` → `rumbling.update(dt, cb, ext)` places them) so replays match the match
+  (they used to walk on their own clock from the start positions). Summon → Get tickets: "Buy max ×N" under 10 spins and Lucky spin (`withMax`).

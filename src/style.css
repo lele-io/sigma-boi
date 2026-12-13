@@ -202,6 +202,7 @@ details summary { cursor: pointer; margin-top: 12px; font-weight: 700; color: va
 .shopgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; }
 .shopitem { text-align: left; padding: 16px; display: grid; gap: 4px; background: var(--raised); color: var(--text); border: 1px solid var(--hair); box-shadow: none; border-radius: 14px; }
 .shopitem:hover { background: var(--raised2); }
+.shopcell { display: grid; gap: 6px; grid-template-rows: 1fr auto; } .shopcell .shopmax { padding: 6px 10px; font-size: 14px; white-space: nowrap; }
 .shopitem .si-ico { font-size: 22px; color: var(--text2); margin-bottom: 4px; }
 .shopitem .si-name { font-family: 'RR Display'; font-size: 19px; }
 .shopitem small { font: 700 13px 'RR Body'; color: var(--text2); opacity: 1; margin: 0; }
