@@ -37,7 +37,7 @@ export function publicCard(p = profile()) {
   let tr = 0; for (const id in inv) if (inv[id] && RACKET[id]) tr = Math.max(tr, RARITY[RACKET[id].rarity].tier);
   return { w: st.wins || 0, m: st.matches || 0, sm: st.smashes || 0, br: st.best || 0, c: Object.keys(inv).filter((k) => inv[k] && RACKET[k]).length,
     rk: p.equipped || "practice", rr: (p.ranks || {})[p.equipped] || 0, tr, pt: Math.floor(((p.pass && p.pass.xp) || 0) / 400), sk: p.skill || "",
-    bw: st.bossWins || 0, nw: st.nightmareWins || 0, pf: st.perfects || 0, sw: st.swerves || 0, wl: st.wallBest || 0 };
+    bw: st.bossWins || 0, nw: st.nightmareWins || 0, pf: st.perfects || 0, sw: st.swerves || 0, wl: st.wallBest || 0, ti: (p.cos && p.cos.title) || "" };
 }
 const pubHdr = () => encodeURIComponent(JSON.stringify(publicCard()));
 

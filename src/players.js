@@ -8,6 +8,9 @@ import { SKILL, skillGlyph } from "./skills.js";
 import { profile } from "./save.js";
 import { sfx } from "./sfx.js";
 import { acct } from "./account.js";
+import { TITLES, titleCls } from "./cosmetics.js";
+// equipped title next to the name (owner 2026-12-12), in its own colour / animated look; nothing for no title
+const plTitle = (e) => { const T = TITLES[e.ti]; return T ? h("span", { class: "ptitle pl-ti" + titleCls(T), style: `--tc:${T.color}` }, T.name) : null; };
 
 const rate = (e) => (e.m ? e.w / e.m : 0);
 const BOARDS = [
@@ -44,7 +47,7 @@ export function openPlayers(host) {
       return h("button", { class: "pl-row" + (mine ? " me" : "") + (sel === e ? " sel" : ""), onclick: () => { sel = sel === e ? null : e; sfx.ui(); draw(); } },
         h("span", { class: "pl-rank" + (i < 3 ? " top" + i : "") }, String(i + 1)),
         racketIcon(r),
-        h("span", { class: "pl-name" }, h("b", {}, e.n || "?"), h("small", {}, `${e.w || 0}W · ${e.m || 0} played`)),
+        h("span", { class: "pl-name" }, h("span", { class: "pl-nl" }, h("b", {}, e.n || "?"), plTitle(e)), h("small", {}, `${e.w || 0}W · ${e.m || 0} played`)),
         e.sk && SKILL[e.sk] ? skillGlyph(e.sk, 20) : h("span", {}),
         h("span", { class: "pl-val" }, B[3](e)));
     })));
@@ -54,7 +57,7 @@ export function openPlayers(host) {
     const st = (l, v) => h("div", { class: "pl-st" }, h("span", {}, l), h("b", {}, String(v)));
     return h("div", { class: "pl-card" },
       h("div", { class: "row", style: "justify-content:space-between;align-items:center" },
-        h("div", {}, h("div", { class: "dname" }, e.n), h("div", { class: "muted", style: "font-size:12px" }, "Last save " + ago(e.t))),
+        h("div", {}, h("div", { class: "dname" }, e.n, " ", plTitle(e)), h("div", { class: "muted", style: "font-size:12px" }, "Last save " + ago(e.t))),
         h("button", { class: "x", onclick: () => { sel = null; draw(); } }, "✕")),
       h("div", { class: "pl-eq" }, racketIcon(r), h("div", {}, h("div", {}, h("b", {}, r.name), " ", h("span", { class: "chip" }, rankName(e.rr || 0))), rarityBadge(r.rarity)),
         e.sk && SKILL[e.sk] ? h("div", { class: "pl-sk" }, skillGlyph(e.sk, 28), h("span", {}, SKILL[e.sk].name)) : null),

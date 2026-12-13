@@ -87,7 +87,12 @@ export const tidalTime = (rank) => TIDAL_TS[Math.max(0, Math.min(TIDAL_TS.length
 // A normal shot carrying n stacks gets n × MASS_DV m/s² of extra pull once past the net (the smash-dive mechanic, `dv`, so it stays
 // deterministic online) and is re-solved with it, so it still lands where it was aimed, just plunging steeper and faster. Smashes
 // / serves / special shots keep their own flight. Visuals: massfx.js (hit `ms` = stacks).
-const MASS_DV = 1.8, MASS_MAX = 5;
+const MASS_DV = 1.5, MASS_MAX = 5;   // (1.8 -> 1.5: owner, 2026-12-12 "slightly nerf mass")
+// Gravity Slingshot (Event Horizon R3+, bind `sling` E): for SLING_WIN s your reach grows SLING_REACH m (the shot is pulled to your
+// racket) and the pulled return goes SLING_SPEED× faster; SLING_CD s cooldown. The hitter's own client decides (normal hit rules), the hit
+// carries `gs` so every client draws the pull. Time Dilation Field (R4+, bind `dilate` F): for DIL_T s an opponent's shot on your side of the
+// net steps DIL_K × as fast (stepShuttle; every client starts it from {k:"tdf"}, the next hit re-syncs the flight). DIL_CD s cooldown.
+const SLING_CD = 12, SLING_WIN = 0.9, SLING_REACH = 1.5, SLING_SPEED = 1.1, DIL_CD = 18, DIL_T = 1.5, DIL_K = 0.6;
 // owner 2026-12-12: Mass works on every OTHER hit of a rally (the holder's 2nd, 4th, 6th...); at R5 the hits in between are
 // Galactic Core shots: +GC_STEP faster per hit you made this rally, max +GC_MAX (and the black hole on the racket grows with it)
 const GC_STEP = 0.02, GC_MAX = 0.2;
@@ -299,7 +304,7 @@ export class Match {
       else p.place(h[0], h[1]);
       p.locked = false;
       p.photonN = 0; p.photonAt = 0;   // Photon Sphere: uses per rally
-      p.massN = 0; p.ehN = 0; p.gcPop = 0;          // Mass: stacks per rally; ehN = Event Horizon holder hits this rally (Mass / Galactic Core take turns)
+      p.massN = 0; p.ehN = 0; p.gcPop = 0; p.slingT = 0; this.dilField = null;          // Mass: stacks per rally; ehN = Event Horizon holder hits this rally (Mass / Galactic Core take turns)
     }
     const sh = this.shuttle;
     sh.flying = false; sh.lastTeam = null; sh.lastHitter = null; sh.netted = false; sh.s = 0; sh.t = 0; sh.dv = 0;
@@ -386,6 +391,8 @@ export class Match {
       if (p.buffs.awaken && (p === this.local || p.kind === "bot")) this.keepAwake(p);
       if (inp && inp.awaken) this.awaken(p);
       if (inp && inp.throne) this.throne(p);
+      if (inp && inp.sling) this.sling(p);
+      if (inp && inp.dilate) this.dilate(p);
       if (p.thrT > 0 && this.state === "rally") { p.thrT -= dt; if (p.thrT <= 0) this.throneEnds(p); }   // (rally time only, like awakenings)
       if (!(p.thrT > 0) && (p === this.local || p.kind === "bot") && this.throneFoe(p)) { const was = p.buffs.dilated; p.buffs.dilated = Math.max(was || 0, 0.3); if (!was) p.refreshD(); }   // dilated for as long as the throne stands (buffs tick between points too)
       if (p.thrOff > 0) p.thrOff -= dt;
@@ -445,7 +452,8 @@ export class Match {
   }
 
   stepShuttle(dt) {
-    const sh = this.shuttle, px = sh.p[0], jt0 = sh.jt || 0;
+    const sh = this.shuttle, px = sh.p[0], jt0 = sh.jt || 0, F = this.dilField;
+    if (F && this.time < F.until && sh.p[0] * F.side > 0 && sh.lastTeam !== F.team) dt *= DIL_K;   // Time Dilation Field
     if (sh.orb && sh.orb.id === sh.hitId && sh.hold > 0) this.photonOrbit(sh, dt);
     if (this.ab.flight(sh, dt)) return;   // The World hold / portal + freeze jumps (awabil.js)
     step(sh, dt);
@@ -708,6 +716,33 @@ export class Match {
     if (this.state !== "rally" && this.state !== "serve") return;
     if (this.net && (p === this.local || p.kind === "bot")) this.net.send({ k: "thr", id: p.id });
     this.throneGoes(p);
+  }
+  hasSling(p) { return RACKET[p.racketId]?.perk?.id === "horizon" && (p.rank | 0) >= 2 && !(p.thrOff > 0); }
+  hasDilate(p) { return RACKET[p.racketId]?.perk?.id === "horizon" && (p.rank | 0) >= 3 && !(p.thrOff > 0); }
+  sling(p) {
+    if (!this.hasSling(p) || this.time < (p.slingAt || 0) || this.state !== "rally" || this.cine || this.clash || this.replay) return;
+    p.slingAt = this.time + SLING_CD;
+    if (this.net && (p === this.local || p.kind === "bot")) this.net.send({ k: "gs", id: p.id });
+    this.slingGoes(p);
+  }
+  slingGoes(p) {   // every client: the pull window + a gravity pulse around the racket
+    p.slingT = this.time + SLING_WIN; p.slingAt = Math.max(p.slingAt || 0, this.time + SLING_CD - 0.5);
+    const at = p.pos.clone().setY(p.pos.y + 1.1);
+    this.fx.ring(at, "#c77dff", 2 * SLING_REACH + 1.5, 0.35, false); this.fx.ring(p.pos.clone().setY(0.06), "#c77dff", 2 * (p.d.reach + SLING_REACH), 0.5);
+    if (this.shuttle.flying) this.vfx.bolt(at, new THREE.Vector3(...this.shuttle.p), "#d9a8ff", 0.3);
+    sfx.dash();
+  }
+  dilate(p) {
+    if (!this.hasDilate(p) || this.time < (p.dilAt || 0) || this.state !== "rally" || this.cine || this.clash || this.replay) return;
+    p.dilAt = this.time + DIL_CD;
+    if (this.net && (p === this.local || p.kind === "bot")) this.net.send({ k: "tdf", id: p.id });
+    this.dilateGoes(p);
+  }
+  dilateGoes(p) {   // every client: opponents' shots on p's side step DIL_K × as fast for DIL_T s (stepShuttle)
+    p.dilAt = Math.max(p.dilAt || 0, this.time + DIL_CD - 0.5);
+    this.dilField = { team: p.team, side: p.side, until: this.time + DIL_T };
+    this.hzFx.dilation(p.side, DIL_T, COURT);
+    if (p.team === this.local?.team) this.ui?.popGlowC?.("TIME DILATION!", "#9fd8ff");
   }
   // every client (and clips): open the domain, start the clock, slow the foes
   throneGoes(p) {
@@ -1181,7 +1216,11 @@ export class Match {
     p.swing.hit = true;
     if (!serving) sh.p = [...at];
     const aim = p === this.local ? this.aim : this.brains.get(p).aim;
+    // Gravity Slingshot: a shot caught with the pulled reach is flung back faster (same trick as the Photon sling)
+    const gs = !serving && (p.slingT || 0) > this.time && d > reach - SLING_REACH, A = p.arm, had = A.photon;
+    if (gs) { p.slingT = 0; A.photon = SLING_SPEED * (had || 1); }
     const hit = this.computeShot(p, aim, serving, Math.min(1, d / p.d.reach));
+    if (gs) { if (had) A.photon = had; else delete A.photon; hit.gs = 1; }
     hit.base = sh.hitId;
     this.applyHit(hit);
     this.net?.send({ k: "hit", ...hit, rt: Math.round(this.net.rtt * 1000) / 1000 });
@@ -1320,6 +1359,8 @@ export class Match {
     return { cd, left, tidal: (p.rank | 0) >= 1, well: mine ? W.until - this.time : 0, wellMax: mine ? W.until - W.t0 : 1,
       mass: (p.rank | 0) >= 3 ? p.massN || 0 : -1, massMax: MASS_MAX, massNext: (p.ehN || 0) % 2 === 1, gcPct: Math.round((this.gcOf(p) - 1) * 100), off: Math.max(0, p.thrOff || 0),
       throne: (p.rank | 0) >= 4, thr: p.thr || 0, thrT: Math.max(0, p.thrT || 0), thrDur: THRONE_DUR,
+      sling: (p.rank | 0) >= 2, slLeft: Math.max(0, (p.slingAt || 0) - this.time), slCd: SLING_CD, slOn: (p.slingT || 0) > this.time,
+      dil: (p.rank | 0) >= 3, dlLeft: Math.max(0, (p.dilAt || 0) - this.time), dlCd: DIL_CD, dlOn: !!(this.dilField && this.dilField.team === p.team && this.time < this.dilField.until),
       photon: (p.rank | 0) >= 2, phLeft: PHOTON_N - (p.photonN || 0), phWait: Math.max(0, (p.photonAt || 0) - this.time), phGap: PHOTON_GAP };
   }
   // Photon Sphere (R3+): catch an opponent's smash passing close by, half-orbit it around you, sling it back faster at the open court
@@ -1499,7 +1540,7 @@ export class Match {
   // effective reach: fast incoming shots (smashes) get a generous defensive reach so they can always be blocked back
   reachFor(p) {
     const v = this.shuttle.v, sp = Math.hypot(v[0], v[1], v[2]);
-    return p.d.reach * (1 + 0.6 * THREE.MathUtils.clamp((sp - 11) / 10, 0, 1));
+    return p.d.reach * (1 + 0.6 * THREE.MathUtils.clamp((sp - 11) / 10, 0, 1)) + ((p.slingT || 0) > this.time ? SLING_REACH : 0);
   }
 
   // closest point to `c` on the shuttle's path over the last tick
@@ -1759,6 +1800,10 @@ export class Match {
     // Gura Gura no Mi: the air cracks like glass where it was hit and the game stops while the crack spreads (every client)
     if (h.sk === "quake") this.quakeCrack(p, new THREE.Vector3(...h.p));
     if (h.km && p) this.hollows.kumaHit(p, new THREE.Vector3(...h.p));
+    if (h.gs && p) {   // Gravity Slingshot: the pull from the racket to where it caught the shot
+      const at = new THREE.Vector3(...h.p); this.vfx.bolt(p.pos.clone().setY(p.pos.y + 1.1), at, "#d9a8ff", 0.35); this.hzFx.impact(at, 0.45, { debris: false, crack: false, pillar: 0 });
+      if (p.team === this.local?.team) this.ui?.popGlowC?.("GRAVITY SLINGSHOT!", "#d9a8ff");
+    }
     if (h.hz && p) { this.blackHole(new THREE.Vector3(...h.p)); if (p.team === this.local?.team) this.ui?.popGlowC?.("EVENT HORIZON!", "#c77dff"); }
     this.wheelTurn();
     if (h.gh && p) { this.hollows.dart(p, new THREE.Vector3(...h.p)); if (p.team === this.local?.team) this.ui?.popGlowC?.("MINI HOLLOW!", "#ff9ad5"); }
@@ -1864,6 +1909,9 @@ export class Match {
     } else if (m.k === "aw") {
       const p = this.players.find((q) => q.id === m.id);
       if (p && p !== this.local && p.kind !== "bot" && AWAKEN[m.s] && (this.state === "rally" || this.state === "serve")) { p.skill = m.s; this.awakenGoes(p); }
+    } else if (m.k === "gs" || m.k === "tdf") {
+      const p = this.players.find((q) => q.id === m.id);
+      if (p && p !== this.local && p.kind !== "bot" && this.state === "rally") m.k === "gs" ? this.slingGoes(p) : this.dilateGoes(p);
     } else if (m.k === "thr") {
       const p = this.players.find((q) => q.id === m.id);
       if (p && p !== this.local && p.kind !== "bot" && !(p.thrT > 0) && (this.state === "rally" || this.state === "serve")) this.throneGoes(p);
@@ -2017,7 +2065,7 @@ export class Match {
     return {
       mx, mz, jump: input.act("jump") || input.actPressed("jump"),   // (owner: holding jump keeps jumping, again on every landing)
       dash: input.actPressed("dash"),
-      swing: input.act("swing") || input.actPressed("swing"), tap: input.actPressed("swing"), assist: true, aim: this.aim, skill: input.actPressed("skill"), awaken: input.actPressed("awaken"), throne: input.actPressed("throne"),
+      swing: input.act("swing") || input.actPressed("swing"), tap: input.actPressed("swing"), assist: true, aim: this.aim, skill: input.actPressed("skill"), awaken: input.actPressed("awaken"), throne: input.actPressed("throne"), sling: input.actPressed("sling"), dilate: input.actPressed("dilate"),
       face: [fx, fz], // always face where the camera looks
     };
   }

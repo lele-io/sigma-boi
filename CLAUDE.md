@@ -693,3 +693,7 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   spikes, crescent slashes, flash, thin pillar, debris cubes, glowing floor crack). Tidal well dressing (`wellDress`: floor cracks, floor
   crescents, rising rocks); first grab per well = full burst, later grabs a small pop. Bottom HUD = three groups (`.mgrp` move / tech /
   `.hzdock`): Event Horizon abilities are square tiles (`hzTile`, cooldown ring `--f`, icon, number, caption; Throne tile bigger + key).
+- 2026-12-12 batch 4: Event Horizon actives: Gravity Slingshot (R3+, bind `sling` E, `SLING_*`: 0.9 s +1.5 m reach via `reachFor`, the pulled
+  hit carries `gs`, ×1.1 speed, 12 s cd, net `{k:"gs"}`) and Time Dilation Field (R4+, bind `dilate` F, `DIL_*`: 1.5 s, opponents' shots on
+  your side step ×0.6 in `stepShuttle` via `match.dilField`, 18 s cd, net `{k:"tdf"}`, clock-dial VFX `hzFx.dilation`). Bots don't use them.
+  Mass `MASS_DV` 1.8 -> 1.5. Leaderboard shows the equipped title (`publicCard.ti`, relay BOARD_KEYS `ti`, players.js `plTitle`).

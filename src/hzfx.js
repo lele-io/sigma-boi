@@ -193,6 +193,28 @@ export class HzFX {
     });
   }
 
+  // R4 Time Dilation Field: a clock dial on the owner's half (ticks + two hands turning slowly) and a pale-blue time-glass wall at the net
+  dilation(side, dur, COURT) {
+    if (!this.tx.dial) {
+      const [c, g] = canvas(512); g.translate(256, 256); g.strokeStyle = "#fff"; g.shadowColor = "rgba(120,200,255,1)"; g.shadowBlur = 10;
+      g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 240, 0, Math.PI * 2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 200, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, l = i % 5 ? 14 : 34; g.lineWidth = i % 5 ? 2 : 6; g.beginPath(); g.moveTo(Math.cos(a) * 236, Math.sin(a) * 236); g.lineTo(Math.cos(a) * (236 - l), Math.sin(a) * (236 - l)); g.stroke(); }
+      this.tx.dial = toTex(c);
+    }
+    const g = new THREE.Group(), cx = side * COURT.halfL * 0.5, R = Math.min(COURT.halfL * 0.5, COURT.halfW) * 1.05;
+    const dial = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), addMat(this.tx.dial, hdr(new THREE.Color("#9fd8ff"), 1.3))); dial.rotation.x = -Math.PI / 2; dial.position.set(cx, 0.05, 0); dial.scale.setScalar(R * 2);
+    const hand = (len, w) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), addMat(this.tx.glow, hdr(new THREE.Color("#cfeeff"), 1.5))); m.geometry.translate(0, len / 2, 0); const piv = new THREE.Group(); piv.rotation.x = -Math.PI / 2; piv.position.set(cx, 0.06, 0); piv.add(m); return piv; };
+    const h1 = hand(R * 0.8, 0.35), h2 = hand(R * 0.55, 0.5);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(COURT.halfW * 2.2, 4), addMat(this.tx.pillar, hdr(new THREE.Color("#8fd0ff"), 1))); wall.rotation.y = Math.PI / 2; wall.position.set(side * 0.05, 0, 0); wall.geometry.translate(0, 2, 0);
+    g.add(dial, h1, h2, wall);
+    this.add(g, (t) => {
+      const k = Math.min(1, t / 0.2) * fade(t, dur, dur + 0.4);
+      dial.material.opacity = 0.75 * k; wall.material.opacity = 0.35 * k * (0.8 + 0.2 * Math.sin(t * 9));
+      for (const [hh, sp] of [[h1, 0.6], [h2, 0.12]]) { hh.children[0].material.opacity = 0.9 * k; hh.rotation.z = -t * sp; }
+      dial.rotation.z = t * 0.2; return t < dur + 0.4;
+    });
+  }
+
   // R2 Tidal Lock well dressing: glowing floor cracks under the pool, two crescent slashes circling flat on the floor, and rocks
   // lifting off and spiralling over it. Children of the well group (match.tidalWell removes / disposes it); returns a per-frame
   // tick(t, k = shown 0..1, flare = grab 1..0).

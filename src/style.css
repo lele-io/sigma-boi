@@ -1310,3 +1310,9 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 @keyframes hzthr { to { box-shadow: 0 0 26px var(--core), 0 0 0 2px #fff; } }
 @media (prefers-reduced-motion: reduce) { .hzt.throne.on .ring { animation: none; } }
 .hzt:has(em:not(:empty)) .hzi { opacity: .16; }
+.hzt.sling { --mc: #d9a8ff; } .hzt.dilate { --mc: #9fd8ff; }
+/* leaderboard: equipped title chip next to the name */
+.pl-nl { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pl-nl b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ptitle.pl-ti { margin: 0; flex: none; padding: 0 6px; line-height: 18px; }
+.dname .ptitle.pl-ti { vertical-align: middle; }

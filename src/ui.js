@@ -21,6 +21,8 @@ const HZ_ICON = {
   tidal: '<path d="M12 12.2a1.6 1.6 0 1 1 1.6-1.6M13.6 10.6a3.6 3.6 0 1 1-3.6-3.6M10 7a5.8 5.8 0 1 1-5.8 5.8M4.2 12.8A8.2 8.2 0 0 1 12.4 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   photon: '<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><circle cx="19.5" cy="12" r="2.2" fill="#fff"/>',
   mass: '<circle cx="12" cy="8.6" r="4.4" fill="currentColor"/><path d="M3.6 15.2q8.4 6.4 16.8 0M6.4 19.6q5.6 3.4 11.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  sling: '<path d="M4 18c3-9 9-12 15-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 3.6l4.4 2.4-2.6 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="18" r="2.6" fill="currentColor"/>',
+  dilate: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5s8 3.5 8 8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 18.6h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   throne: '<path d="M4 18.5V8.6l4.2 3.6L12 5.2l3.8 7 4.2-3.6v9.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
 function hzTile(id, cap, key) {
@@ -59,7 +61,8 @@ export class MatchHUD {
           h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken))))),
         h("div", { class: "mgrp hzdock", hidden: true },
           h("b", { class: "hzlbl" }, "Event Horizon"),
-          hzTile("horizon", "Black hole"), hzTile("tidal", "Tidal Lock"), hzTile("photon", "Photon"), hzTile("mass", "Mass"),
+          hzTile("horizon", "Black hole"), hzTile("tidal", "Tidal Lock"), hzTile("photon", "Photon"), hzTile("sling", "Slingshot", keyName(binds().sling)),
+          hzTile("dilate", "Dilation", keyName(binds().dilate)), hzTile("mass", "Mass"),
           hzTile("throne", "Throne", keyName(binds().throne)))),
       h("div", { class: "offarrow" }, h("span", { class: "tip" }), h("b", {})),
       h("div", { class: "keys" }, keyHint()));
@@ -205,8 +208,10 @@ export class MatchHUD {
     const I = mt?.horizonInfo?.(p), R = this.root, q = (c) => (this.hzq ||= {})[c] || (this.hzq[c] = $(".hzt." + c, R));
     const dock = this.hzDock || (this.hzDock = $(".hzdock", R));
     dock.hidden = !I; if (!I) return;
-    const bh = q("horizon"), tw = q("tidal"), ph = q("photon"), ms = q("mass"), th = q("throne");
-    tw.hidden = !I.tidal; ph.hidden = !I.photon; ms.hidden = !(I.mass >= 0); th.hidden = !I.throne;
+    const bh = q("horizon"), tw = q("tidal"), ph = q("photon"), ms = q("mass"), th = q("throne"), sl = q("sling"), dl = q("dilate");
+    tw.hidden = !I.tidal; ph.hidden = !I.photon; ms.hidden = !(I.mass >= 0); th.hidden = !I.throne; sl.hidden = !I.sling; dl.hidden = !I.dil;
+    if (I.sling) { setF(sl, I.slOn ? 1 : 1 - I.slLeft / I.slCd); sl.classList.toggle("ready", I.slLeft <= 0); sl.classList.toggle("on", I.slOn); setT(sl, "em", !I.slOn && I.slLeft > 0 ? String(Math.ceil(I.slLeft)) : ""); }
+    if (I.dil) { setF(dl, I.dlOn ? 1 : 1 - I.dlLeft / I.dlCd); dl.classList.toggle("ready", I.dlLeft <= 0); dl.classList.toggle("on", I.dlOn); setT(dl, "em", !I.dlOn && I.dlLeft > 0 ? String(Math.ceil(I.dlLeft)) : ""); }
     // black hole: ring refills over the cooldown, seconds in the middle
     setF(bh, 1 - I.left / I.cd); bh.classList.toggle("ready", I.left <= 0); setT(bh, "em", I.left > 0 ? String(Math.ceil(I.left)) : "");
     if (I.tidal) {   // Tidal Lock (R2+): idle until you smash; then the well's time left drains the ring
