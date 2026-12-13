@@ -91,7 +91,7 @@ const UPD = [
         "Mass / Galactic Core and the Throne sit bottom right"],
       "Other": ["Patch notes (this page)", "A new poll: should Stands be an addition to techniques or replace them?"] } },
 ].map((u, i) => ({ ...u, n: i + 1 })).reverse();   // shown newest first
-const KEY = "rallyriot.seenUpd";
+const KEY = "rallyriot.seenUpd", VIEWED = "rallyriot.viewedUpd";
 const ver = () => "p" + UPD[0].n;
 const sect = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Array.isArray(v) ? v : v.when() ? v.l : null]).filter(([, l]) => l));
 const live = () => UPD.map((u) => ({ ...u, s: sect(u.s), x: sect(u.x || u.s) }));
@@ -102,15 +102,18 @@ export const updUnseen = () => acctGet(KEY, "") !== ver();
 export function openUpdateLog(onSeen) {
   acctSet(KEY, ver()); onSeen?.();
   const esc = (e) => { if (e.code === "Escape") close(); };
-  const close = () => { el.remove(); removeEventListener("keydown", esc, true); };
+  // NEW badge (owner): only on a patch you haven't finished viewing; leaving it (another patch or closing) marks it viewed
+  const viewed = new Set(String(acctGet(VIEWED, "") || "").split(",").filter(Boolean).map(Number));
+  const leave = () => { const n = L[pick]?.n; if (n && !viewed.has(n)) { viewed.add(n); acctSet(VIEWED, [...viewed].join(",")); } };
+  const close = () => { leave(); el.remove(); removeEventListener("keydown", esc, true); };
   addEventListener("keydown", esc, true);
   const L = live();
   let pick = 0;
   const list = h("div", { class: "pn-list" }), side = h("div", { class: "pn-side" });
   const draw = () => {
     list.innerHTML = "";
-    list.append(...L.map((u, i) => h("button", { class: "pn-row" + (i === pick ? " on" : ""), onclick: () => { pick = i; draw(); } },
-      h("span", { class: "pn-tag" }, `Patch ${u.n}`), h("b", {}, u.t || "Update", i === 0 ? h("span", { class: "updnew" }, "NEW") : null), h("small", {}, u.d))));
+    list.append(...L.map((u, i) => h("button", { class: "pn-row" + (i === pick ? " on" : ""), onclick: () => { if (i !== pick) leave(); pick = i; draw(); } },
+      h("span", { class: "pn-tag" }, `Patch ${u.n}`), h("b", {}, u.t || "Update", i === 0 && !viewed.has(u.n) ? h("span", { class: "updnew" }, "NEW") : null), h("small", {}, u.d))));
     const u = L[pick];
     side.innerHTML = "";
     side.style.setProperty("--pc", u.c || "#ffd98a");

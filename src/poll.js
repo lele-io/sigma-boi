@@ -95,7 +95,7 @@ function ideasCard(P) {
 // title screen (owner 2026-12-11): the community polls (POLLS) are off the public screen and only on dev.html; the title shows the
 // racket ranking vote instead (RANK_POLL)
 // (owner 2026-12-13) Stands poll: should Stands sit next to techniques or replace them? Plain two-option poll, results after voting.
-export const STAND_POLL = { id: "stands-slot", q: "Stands", cls: "stands", opts: [
+export const STAND_POLL = { id: "stands-slot", q: "Stands (for JJBA)", cls: "stands", opts: [
   ["addition", "Stands should be an addition to techniques (you can equip both simultaneously)"],
   ["replace", "Stands should replace techniques (you can only have either a technique equipped or a stand equipped, never both at the same time)"],
 ] };
