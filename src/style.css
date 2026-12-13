@@ -467,7 +467,7 @@ details summary { cursor: pointer; margin-top: 12px; font-weight: 700; color: va
 .pl-list { display: flex; flex-direction: column; gap: 4px; }
 .pl-row { display: grid; grid-template-columns: 34px 44px 1fr 24px auto; align-items: center; gap: 10px; padding: 4px 12px 4px 6px; border-radius: 12px; border: 1px solid var(--hair); background: var(--raised); text-align: left; }
 .pl-row:hover { background: var(--raised2); }
-.pl-row.me { border-color: var(--clay); box-shadow: inset 4px 0 0 var(--clay), 0 3px 0 #6e2f10; background: color-mix(in srgb, var(--clay) 16%, var(--raised)); transform: translateX(10px); }   /* design tip 9: your row juts out of the column */
+.pl-row.me { border-color: var(--clay); box-shadow: inset 4px 0 0 var(--clay), 0 3px 0 #6e2f10; background: color-mix(in srgb, var(--clay) 16%, var(--raised)); margin-left: -10px; padding-left: 16px; }   /* design tip 9: your row juts out to the LEFT only, so its columns stay aligned with the others (owner: translateX cut the right side off) */
 .pl-row.sel { box-shadow: inset 0 0 0 2px var(--chalk); }
 .pl-row .ricon svg { width: 30px; height: 40px; }
 .pl-rank { font: 18px 'RR Display'; color: var(--muted); text-align: center; }
