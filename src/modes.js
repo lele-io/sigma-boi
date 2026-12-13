@@ -612,7 +612,7 @@ function keyArt(id, dim) {
   return el;
 }
 // item tiles (WuWa: square art, count bottom-right, rarity-colored underline; a check over claimed ones)
-const RW_COL = { racket: "#ffd166", weapon: "#ff6b6b", skill: "#c18bff", trail: "#5ce1ff", title: "#ff8fc7", lucky: "#f5c542", scrolls: "#b27cff", dspins: "#5cc8ff", spins: "#5c9dff", yen: "#e8b35a", xp: "#7dffb0", tok: "#ff9a3d" };
+const RW_COL = { stand: "#c77dff", racket: "#ffd166", weapon: "#ff6b6b", skill: "#c18bff", trail: "#5ce1ff", title: "#ff8fc7", lucky: "#f5c542", scrolls: "#b27cff", dspins: "#5cc8ff", spins: "#5c9dff", yen: "#e8b35a", xp: "#7dffb0", tok: "#ff9a3d" };
 const splitRw = (r) => Object.keys(RW_COL).filter((k) => r[k]).map((k) => ({ [k]: r[k] }));
 function itemTile(r, got) {
   const k = Object.keys(r)[0], v = r[k];

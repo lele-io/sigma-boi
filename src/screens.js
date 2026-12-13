@@ -10,7 +10,8 @@ import { buySpins, PRICES } from "./economy.js";
 import { formVariants } from "./bossmodel.js";
 import { SKILLS, SKILL, SKILL_RATES, SKILL_DUPE_YEN, summonSkill, skillGlyph, techRarityColor } from "./skills.js";
 import { item, yenAmt } from "./tickets.js";
-import { questEvent } from "./pass.js";
+import { questEvent, standArt } from "./pass.js";
+import { STANDS, kitText, jojoLive } from "./jojo/data.js";
 import { TRAILS, TITLES, cos, titleCls } from "./cosmetics.js";
 import { binds, keyName } from "./keybinds.js";
 import { sfx } from "./sfx.js";
@@ -133,7 +134,7 @@ function sellSpares(ids) {
 }
 export function openLoadout(host, lobby, onChange) {
   const p = profile();
-  let sel = p.equipped, section = "rackets", fusing = false, skSel = p.skill || Object.keys(p.skills || {})[0] || null, trSel = cos().trail || "", tiSel = cos().title || "";
+  let sel = p.equipped, section = "rackets", fusing = false, skSel = p.skill || Object.keys(p.skills || {})[0] || null, stSel = p.stand || Object.keys(p.stands || {})[0] || "star", trSel = cos().trail || "", tiSel = cos().title || "";
   const detail = h("div", { class: "detail" });
   const grid = h("div", { class: "rgrid" });
   const bar = h("div", { class: "tabs" });
@@ -141,7 +142,7 @@ export function openLoadout(host, lobby, onChange) {
   let sellArm = 0, sold = "";   // "Sell duplicates" needs a second click within 4 s
   const drawBar = () => {
     bar.innerHTML = "";
-    for (const [k, n] of [["rackets", "Rackets"], ["skills", "Techniques"], ["trails", "Trails"], ["titles", "Titles"]])
+    for (const [k, n] of [["rackets", "Rackets"], ["skills", "Techniques"], ...(jojoLive() ? [["stands", "Stands"]] : []), ["trails", "Trails"], ["titles", "Titles"]])
       bar.append(h("button", { class: section === k ? "on" : "", onclick: () => { section = k; fusing = false; sfx.ui(); draw(); } }, n));
     if (section !== "rackets") return;
     const ids = RACKETS.map((r) => r.id).filter((id) => spareCopies(id) > 0);
@@ -154,6 +155,13 @@ export function openLoadout(host, lobby, onChange) {
   };
   const drawGrid = () => {
     grid.innerHTML = "";
+    if (section === "stands") {   // JoJo pass Stands (jojo/data.js): owned ones equip on top of your technique
+      const own = profile().stands || {};
+      for (const [id, S] of Object.entries(STANDS))
+        grid.append(h("button", { class: "rcard stcard" + (own[id] ? "" : " locked") + (id === stSel ? " sel" : "") + (id === profile().stand ? " eq" : ""), style: `--rc:${S.color}`,
+          onclick: () => { stSel = id; sfx.ui(); draw(); } }, standArt(id, "", 52), h("div", { class: "rn" }, S.name), own[id] ? null : h("div", { class: "cnt" }, "PASS")));
+      return;
+    }
     if (section === "titles") {
       const c = cos();
       for (const [id, T] of [["", { name: "No title", color: "#9a93a8" }], ...Object.entries(TITLES)]) {
@@ -244,6 +252,22 @@ export function openLoadout(host, lobby, onChange) {
   };
   const drawDetail = () => {
     detail.innerHTML = "";
+    if (section === "stands") {
+      const S = STANDS[stSel], own = !!profile().stands?.[stSel], eq = profile().stand === stSel, k = binds();
+      detail.append(
+        h("div", { class: "dhead" }, h("div", { class: "row", style: "gap:12px;justify-content:flex-start" }, standArt(stSel, "", 44),
+          h("div", {}, h("div", { class: "dname", style: `color:${S.color}` }, S.name), h("span", { class: "chip" }, S.user + "'s Stand"))),
+          eq ? h("button", { class: "btn", onclick: () => { update((q) => (q.stand = null)); sfx.ui(); draw(); } }, "Unequip")
+            : h("button", { class: "btn hot", disabled: !own, onclick: () => { update((q) => (q.stand = stSel)); sfx.ui(); onChange && onChange(); draw(); } }, own ? "Equip" : "Locked")),
+        h("div", { class: "muted", style: "margin:8px 0" }, S.lore),
+        h("div", { class: "row", style: "justify-content:flex-start;gap:8px;flex-wrap:wrap" }, h("span", { class: "chip" }, kitText(S)),
+          S.kit.includes("rush") ? h("span", { class: "chip" }, `Rush: ${keyName(k.standRush)}`) : null,
+          S.kit.includes("duo") ? h("span", { class: "chip" }, `Duo: ${keyName(k.standDuo)}`) : null,
+          S.kit.includes("guard") ? h("span", { class: "chip" }, "Guard: automatic") : null),
+        h("div", { class: "muted", style: "font-size:13px;margin-top:10px" }, own ? "A Stand fights next to you on top of your technique, in matches vs bots (and when you host a party)."
+          : "Unlock it in the Rally Pass (JoJo season)."));
+      return;
+    }
     if (section === "skills") return drawSkill();
     if (section === "titles") {
       const c = cos(), T = TITLES[tiSel] || { name: "No title", color: "#9a93a8" }, own = !tiSel || !!c.titles[tiSel], eq = (c.title || "") === tiSel;

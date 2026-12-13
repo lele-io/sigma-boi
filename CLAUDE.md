@@ -707,3 +707,15 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   (ui.addPop `--rot/--dx/--sk`, CSS popshake; rally chip too); swing recovery `recover` 0.36 - 0.019·speed (was 0.42 - 0.022);
   Simulation results = Back · Next · Again (`simResult` next: holo next level, simu next open objective, moon next leg; runs → their page;
   Next only to a next level / objective / leg / floor of the same mode, never to another mode). Back on a hologram result reopens that boss (`openSim` start "holo:<boss>"). Lucy's Monowire is orange-gold (#ffa11f, wire + Monowire Arc trail). Shipped + local-bosses GLB textures re-encoded to WebP at the same size (headless Chrome encoder, scratch script).
+- JoJo pass (2026-12-13, owner: "still cyberpunk after the push, JJBA on Monday 00:00"): `src/jojo/` (data.js = content + `JOJO_START`
+  2026-12-14 00:00 local = season S1486, `jojoLive()`; techniques.js `installJojoContent` + match patches; stands.js `installStands`; index.js
+  `bootJojo` in main.js installs it at boot if live, else a timer / tab-visible check switches it on and toasts). Before that nothing JoJo exists
+  in the running game. Dev preview: localStorage `rallyriot.jojo` = "1" (npm run dev only); lab.html always on (`__RR_LAB`).
+  pass.js: `PASS_THEMES` (cyber / jojo: free / gold tables), `themeOf(season)`, `tierReward(t, th)` / `goldReward(t, th)` (rollover pays the ENDED
+  season's theme; old Edgerunners repairs use "cyber"; a fresh pass carries rest1/v2/v3 so they never re-run). Reward kind `stand`
+  (`p.stands`, `p.stand`; `standArt`). Loadout → Stands tab (only when live). Binds standRush Z / standDuo X (ACTIONS gets them when live).
+  Stand models: ids `STAND_MODEL_IDS` (stand_*; The World = dio_stand) are on dev.html → Boss models now; npm run dev reads local-bosses/stand_*.glb.
+  Stands are local player + bots only (online peers' Stands aren't sent yet).
+- Battle passes archive (TDX style, pass page "Battle passes": Active / All): ended passes unlock for `ARC_PRICE` 1200 event tokens (`unlockArc`),
+  carry on from `p.arcSave[theme]` (written at the rollover); `p.arc[theme]` {xp, claimed, claimedGold, gold}; match XP also goes to `p.arcOn`
+  (capped at tier 50, no bonus); `claimArc`, `arcGold`. No Gift button yet.

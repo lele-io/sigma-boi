@@ -1,0 +1,23 @@
+/* JoJo pass: technique overlays (King Crimson, Bites the Dust, To Be Continued, Made in Heaven) + the Stand HUD (moved from lab.css) */
+.jj-kc { position: fixed; inset: 0; z-index: 80; pointer-events: none; background: radial-gradient(circle, transparent 30%, #d9304a88); mix-blend-mode: screen; animation: jjkc .7s ease-out forwards; }
+@keyframes jjkc { 0% { opacity: 1; filter: invert(1); } 30% { filter: none; } 100% { opacity: 0; } }
+.jj-btd { position: fixed; inset: 0; z-index: 80; pointer-events: none; display: grid; place-content: center; text-align: center; background: #ff5a8a33; animation: jjbtd 1.8s ease forwards; }
+.jj-btd b { font: 900 56px 'RR Display'; color: #fff; text-shadow: 0 0 20px #ff5a8a, 0 4px 0 #5a1030; } .jj-btd span { color: #fff; font: 700 18px 'RR Body'; }
+@keyframes jjbtd { 0% { opacity: 0; transform: scale(1.3); filter: hue-rotate(90deg) invert(.6); } 15% { opacity: 1; transform: none; filter: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.jj-tbc { position: fixed; inset: 0; z-index: 80; pointer-events: none; backdrop-filter: sepia(.9) contrast(1.1); animation: jjtbc 1.5s ease forwards; }
+.jj-arrow { position: absolute; left: 4%; bottom: 8%; padding: 10px 46px 10px 22px; background: #f0d080; color: #3a2a10; font: 900 26px 'RR Display'; font-style: italic;
+  clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 6% 50%); box-shadow: 0 0 0 3px #3a2a10; }
+@keyframes jjtbc { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.jj-mih { position: fixed; inset: 0; z-index: 40; pointer-events: none; background: radial-gradient(circle, transparent 55%, #e6e6ff33); }
+.jj-mih i { position: absolute; left: 50%; top: 50%; width: 2px; height: 34vh; background: linear-gradient(#fff0, #ffffffaa); transform-origin: 50% 100%; translate: -50% -100%; animation: jjhand 1.2s linear infinite; }
+.jj-mih i + i { height: 22vh; animation-duration: 7s; }
+.jj-mih b { position: absolute; top: 12%; width: 100%; text-align: center; font: 900 24px 'RR Display'; color: #fff; letter-spacing: .1em; text-shadow: 0 0 14px #b9b9ff; }
+@keyframes jjhand { to { rotate: 360deg; } }
+.st-hud { position: fixed; left: 18px; bottom: 120px; z-index: 30; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; min-width: 190px; border-radius: 14px;
+  background: #140d07d9; border: 2px solid var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 40%, transparent); color: #f4efe6; pointer-events: none; font-family: "RR Body"; }
+.st-hud b { font: 400 18px "RR Display"; color: var(--c); }
+.st-hud small { font-size: 12px; opacity: .8; margin-top: -4px; }
+.st-k { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px; font-weight: 700; font-size: 13px; }
+.st-k kbd { min-width: 26px; padding: 2px 6px; text-align: center; border-radius: 6px; background: #ffffff22; font: 700 12px "RR Body"; }
+.st-k.ready kbd { background: var(--c); color: #140d07; }
+.st-k i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--c) calc(var(--f, 0) * 100%), #ffffff1f 0); }

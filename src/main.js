@@ -23,6 +23,7 @@ import { tierFor, NIGHTMARE_MUL } from "./bot.js";
 import { ACTIONS, binds, setBind, resetBinds, keyName } from "./keybinds.js";
 import { matchRewards } from "./economy.js";
 import { openPass, claimable } from "./pass.js";
+import { bootJojo } from "./jojo/index.js";
 import { initChat, chatVisible, chatInGame, setName } from "./chat.js";
 import { gateBoot } from "./gate.js";
 import { acct, sync, pull, onRemoteProfile, changePassword, logOut } from "./account.js";
@@ -713,6 +714,8 @@ function howTo() {
 loadFlags();
 gateBoot().then(banGate).then(() => Promise.race([pull(), new Promise((r) => setTimeout(r, 5000))])).then(() => {
   applyBarLabels();   // the pulled save may carry a different setting
+  // JoJo pass: on now if its season started (before the Game reads techniques / rackets), else it switches itself on at JOJO_START
+  bootJojo(() => { g.toast("The JoJo's Bizarre Adventure Rally Pass has started! Open the Pass."); g.drawTopbar?.(); });
   const g = new Game();
   // boss models (shipped + uploaded); boss portraits (portrait.js) are drawn only once they are in
   setFormIds(Object.keys(AWAKEN_FORMS));   // awakening transformations (aw_<technique>.glb in local-bosses/ while developing)

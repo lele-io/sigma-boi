@@ -11,6 +11,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { RELAY_URL } from "./net.js";
 import { toonRamp } from "./assets.js";
 import { SKILL } from "./skills.js";
+import { STAND_MODEL_IDS } from "./jojo/data.js";
 
 // Per boss id. Shipped files in public/models (FILES: only freely licensed models, credited in CREDITS below and in CLAUDE.md);
 // everything else is uploaded by the owner on dev.html (relay /bmodel/<id>, index /bmodels: models ripped from games never go
@@ -39,6 +40,8 @@ const loadGlb = async (buf) => { const g = await new GLTFLoader().setMeshoptDeco
 const src = new Map(), loading = new Map();
 const isForm = (id) => /^(aw[wt]?|ab)_/.test(id) || id === "perona_ghost" || id === "kumacy";
 const formIdsOf = (k) => [formId(k), ...(FORM_VARIANTS.includes(k) ? [2, 3, 4, 5].map((n) => formId(k) + "_" + n) : [])];
+// a model that lives at a known url (extra pages register theirs before a match asks for it)
+export const registerModel = (id, url) => { if (!src.has(id) && !models[id]) src.set(id, url); };
 export function needModel(id) {
   if (models[id]) return Promise.resolve(models[id]);
   const url = src.get(id); if (!url) return Promise.resolve(null);
@@ -79,6 +82,8 @@ async function loadIndex() {
     try { const r = await fetch(RELAY_URL + "/bmodel?info", { cache: "no-store" }); if (r.ok) idx = { ironclad: (await r.json()).at }; } catch (e) { idx = {}; }
   }
   for (const [id, at] of Object.entries(idx || {})) if (!local.has(id) && at) src.set(id, RELAY_URL + "/bmodel" + (id === "ironclad" ? "" : "/" + id) + "?v=" + at);   // ?v: cached for good
+  // JoJo Stands (jojo/stands.js loads them when a match has one): in npm run dev the local-bosses/stand_*.glb files win, unparsed until needed
+  if (import.meta.env.DEV) for (const id of STAND_MODEL_IDS) src.set(id, "/local-bosses/" + id + ".glb");
   // (owner: "the menu page is laggy"): boss models are NOT downloaded / parsed while the title is up any more (a dozen multi-MB
   // models decoded on the menu). A match waits for the ones it needs (`bodyModelsFor`, main.startMatch), portraits load their
   // boss on demand (portrait.js), and Party preloads them all (`preloadBosses`) since an online match can't wait at its start.

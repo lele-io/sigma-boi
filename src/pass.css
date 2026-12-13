@@ -194,3 +194,64 @@
 
 /* named rewards (technique / racket / trail / title): the name under the art, up to two lines */
 .pp-cname { max-width: 100%; font: 12px/1.15 'RR Display'; color: var(--text); text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+
+/* ---------- JoJo season (Bizarre Adventure): deep violet + gold, menacing ゴゴゴ drifting over the page ---------- */
+.ppage.jojo { --pg: #ffd23d; --pg2: #c77dff; --pline: rgba(199, 125, 255, .2);
+  background: radial-gradient(90% 80% at 12% 30%, rgba(199, 125, 255, .22), transparent 55%), radial-gradient(70% 70% at 92% 100%, rgba(255, 210, 61, .14), transparent 60%),
+    repeating-linear-gradient(135deg, rgba(255, 210, 61, .03) 0 2px, transparent 2px 14px),
+    linear-gradient(160deg, rgba(26, 10, 38, .98), rgba(10, 4, 16, .99)); }
+.ppage.jojo::before { content: "ゴ ゴ ゴ ゴ"; position: absolute; right: 4%; top: 9%; font: 900 64px 'RR Display'; color: rgba(199, 125, 255, .16); letter-spacing: .2em;
+  writing-mode: vertical-rl; pointer-events: none; animation: ppmenace 3.2s ease-in-out infinite; }
+@keyframes ppmenace { 50% { transform: translate(-6px, 4px) skewY(-4deg); color: rgba(255, 210, 61, .14); } }
+.jojo .pp-name { color: #ffd23d; font-style: italic; letter-spacing: .04em; text-shadow: 3px 3px 0 #5a1f86, 0 0 18px rgba(199, 125, 255, .55); }
+.jojo .pp-season b { color: #c77dff; letter-spacing: .12em; }
+.jojo .pp-badge { border-color: #ffd23d; background: linear-gradient(135deg, rgba(199, 125, 255, .3), rgba(255, 210, 61, .12)); box-shadow: 0 0 18px rgba(199, 125, 255, .4); }
+.jojo .pp-bar i { background: linear-gradient(90deg, #7a2fd0, #ffd23d); box-shadow: 0 0 12px rgba(255, 210, 61, .5); }
+.jojo .pp-card.g { background: linear-gradient(180deg, rgba(255, 210, 61, .16), rgba(255, 210, 61, .03)); border-color: rgba(255, 210, 61, .38); }
+.jojo .pp-rl.g { color: #ffd23d; border-color: rgba(255, 210, 61, .45); background: rgba(255, 210, 61, .08); }
+.jojo .pp-goldbox { border-color: rgba(255, 210, 61, .5); background: linear-gradient(90deg, rgba(255, 210, 61, .14), rgba(199, 125, 255, .05)); }
+.jojo .pp-gname { color: #ffd23d; }
+.jojo .pp-halo { background: radial-gradient(circle, rgba(199, 125, 255, .28), transparent 62%); border-color: rgba(199, 125, 255, .35); }
+.jojo .pp-pins .pp-pin.racket { border-color: #ffd23d; background: radial-gradient(circle at 50% 40%, rgba(199, 125, 255, .35), rgba(255, 210, 61, .06) 70%); }
+.jojo .pp-pins .pp-pin.racket .pp-pink { color: #ffd23d; }
+.jojo .pp-card.racket, .jojo .pp-card.trail, .jojo .pp-card.titlerw, .jojo .pp-card.stand { background: linear-gradient(180deg, rgba(199, 125, 255, .2), rgba(199, 125, 255, .03)); border-color: rgba(199, 125, 255, .5); }
+.jojo .pp-card.racket::after, .jojo .pp-card.trail::after, .jojo .pp-card.stand::after { background: #ffd23d; }
+
+/* a Stand reward: its colour, a menacing ゴ, the initials */
+.stdart { position: relative; display: inline-grid; place-items: center; border-radius: 22%; color: #fff; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--sc) 70%, #fff 0%), color-mix(in srgb, var(--sc) 35%, #140a1e) 75%);
+  box-shadow: 0 0 0 2px var(--sc), 0 0 14px color-mix(in srgb, var(--sc) 55%, transparent); }
+.stdart i { position: absolute; right: 6%; top: 2%; font: 900 1em 'RR Display'; font-style: normal; color: #ffffffaa; transform: skewY(-8deg); }
+.stdart b { font: 1.15em 'RR Display'; letter-spacing: .04em; text-shadow: 0 2px 0 #0008; }
+.pp-artico.stdart { font-size: 54px !important; }
+
+/* ---------- Battle passes (past-pass archive, Tower Defense X style) ---------- */
+.pp-arcbtn { padding: 6px 14px; font-size: 14px; white-space: nowrap; }
+.pp-arc { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(6, 3, 10, .72); backdrop-filter: blur(4px); }
+.pp-abox { width: min(980px, 94vw); max-height: 88vh; overflow: auto; padding: 18px 20px; border-radius: 18px; background: linear-gradient(160deg, #1d1428, #0e0a14); border: 1px solid #ffffff22;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+.pp-ahead { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.pp-ahead > b { font: 26px 'RR Display'; letter-spacing: .06em; color: #fff; }
+.pp-ahead .x { margin-left: auto; }
+.pp-agrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.pp-acard { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 1px solid #ffffff22; background: #15101d; }
+.pp-acard.active { border-color: #7dffb0aa; }
+.pp-aart { position: relative; height: 128px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
+.pp-acard.cyber .pp-aart { background: radial-gradient(80% 90% at 20% 30%, rgba(255, 45, 110, .35), transparent 60%), repeating-linear-gradient(0deg, rgba(0, 240, 255, .08) 0 1px, transparent 1px 4px), #0a0814; }
+.pp-acard.jojo .pp-aart { background: radial-gradient(80% 90% at 20% 30%, rgba(199, 125, 255, .45), transparent 60%), repeating-linear-gradient(135deg, rgba(255, 210, 61, .07) 0 2px, transparent 2px 12px), #1a0a26; }
+.pp-aname { font: 26px/1 'RR Display'; font-style: italic; max-width: 60%; }
+.pp-acard.cyber .pp-aname { color: #fcee0a; text-shadow: 2px 0 #ff2d6e, -2px 0 #00f0ff; }
+.pp-acard.jojo .pp-aname { color: #ffd23d; text-shadow: 2px 2px 0 #5a1f86; }
+.pp-arally { position: absolute; left: 18px; bottom: 10px; font: 800 12px 'RR Body'; letter-spacing: .2em; color: #ffffffaa; }
+.pp-ainfo { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; }
+.pp-arow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pp-arow b { font: 18px 'RR Display'; color: #fff; }
+.pp-astat { font: 800 12px 'RR Body'; padding: 2px 8px; border-radius: 999px; background: #ffffff1a; color: #d9d2e6; }
+.pp-astat.on { background: #7dffb033; color: #7dffb0; }
+.pp-astat.own { background: #ffd23d33; color: #ffd23d; }
+.pp-ablurb { font-size: 13px; }
+.pp-adate { font: 700 13px 'RR Body'; color: #cfc6dd; }
+.pp-ainfo .btn { align-self: flex-start; padding: 6px 14px; font-size: 14px; }
+.pp-aunlock { display: grid; gap: 1px; }
+.pp-aunlock small { font: 700 12px 'RR Body'; opacity: .75; }
+.pp-anote { margin-top: 12px; font-size: 13px; }
