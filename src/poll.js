@@ -58,6 +58,7 @@ function ideasBlock(P, placeholder, tag) {
     busy = false; draw();
   };
   inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") send(); });
+  el.submit = (t) => { inp.value = t; return send(); };   // for a text box that lives outside this block (inlineIdea poll option)
   const rate = async (id, r) => {
     if (busy) return;
     const now = rated[id] === r ? 0 : r; rated[id] = now; store.set(rk, JSON.stringify(rated)); sfx.ui();
@@ -98,9 +99,9 @@ function ideasCard(P) {
 export const STAND_POLL = { id: "stands-slot", q: "Stands (for JJBA)", cls: "stands", opts: [
   ["addition", "Stands should be an addition to techniques (you can equip both simultaneously)"],
   ["replace", "Stands should replace techniques (you can only have either a technique equipped or a stand equipped, never both at the same time)"],
-  ["compromise", "Compromise? (Type here)"],
+  ["compromise", "Compromise? (Type here)"],   // (owner 2026-12-13) this option IS the text box (inlineIdea)
 // (owner 2026-12-13) "Compromise?": picking it opens a text box; typed compromises show to everyone (voted or not), rated up / down (ideas system)
-], ideasOn: "compromise", ideasAll: true, ideasQ: "Compromises" };
+], ideasOn: "compromise", ideasAll: true, inlineIdea: true, ideasQ: "Compromises" };
 export const pollCards = () => h("div", { class: "polls" }, voteCard(), pollCard(STAND_POLL));
 
 // "PLEASE VOTE! URGENT (kinda)": players rank their top 5 of the ultra-rare racket ideas (owner 2026-12-12: was 1-9) by dragging names into numbered boxes, then answer
@@ -263,11 +264,27 @@ export function pollCard(P = POLLS[0]) {
   const key = "rallyriot.poll." + P.id;
   let mine = store.get(key), counts = null, busy = false, failed = false, typing = false, sent = store.get(key + ".text") || "", extra = null;
   const el = h("div", { class: "poll" + (P.ideasOn ? " ideas" : "") + (P.cls ? " " + P.cls : "") });
+  // inlineIdea: the P.ideasOn option is itself a text box; Enter votes for it and posts the typed idea. Built once (kept across redraws).
+  let ibox = null;
+  if (P.inlineIdea) {
+    const label = (P.opts.find(([v]) => v === P.ideasOn) || [])[1] || "Type here";
+    ibox = h("input", { class: "popt-in", maxlength: 140, placeholder: label });
+    ibox.addEventListener("keydown", async (e) => {
+      e.stopPropagation(); if (e.key !== "Enter") return;
+      const t = ibox.value.trim(); if (!t) return;
+      if (mine !== P.ideasOn) await vote(P.ideasOn);
+      extra ||= ideasBlock(P, "", P.ideasQ);
+      await extra.submit(t); ibox.value = "";
+    });
+  }
   const draw = () => {
     el.innerHTML = "";
     const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
     const pct = (n) => (total ? Math.round(((n || 0) / total) * 100) : 0);
-    const opt = ([v, label]) => h("button", {
+    const opt = ([v, label]) => ibox && v === P.ideasOn
+      ? h("label", { class: "popt typed" + (mine === v ? " on" : "") }, h("i", { style: `width:${mine && counts ? pct(counts[v]) : 0}%` }), ibox,
+        mine && counts ? h("b", {}, pct(counts[v]) + "%") : null)
+      : h("button", {
       class: "popt" + (mine === v ? " on" : ""), disabled: busy || null,
       onclick: () => (v === "other" ? ((typing = true), draw()) : vote(v)),
     }, h("i", { style: `width:${mine && counts ? pct(counts[v]) : 0}%` }), h("span", {}, label), mine && counts ? h("b", {}, pct(counts[v]) + "%") : null);
@@ -285,7 +302,7 @@ export function pollCard(P = POLLS[0]) {
       box,
       // "Like what?" (optional): only after picking P.ideasOn; built once so its list / typed text survive redraws
       // ideasAll (owner 2026-12-13): the list shows to everyone, voted or not; the text box only after picking P.ideasOn
-      P.ideasOn && (mine === P.ideasOn || P.ideasAll) ? (() => { extra ||= ideasBlock(P, "Type it here… (Enter to send)", P.ideasQ); extra.classList.toggle("noinput", mine !== P.ideasOn); return extra; })() : null,
+      P.ideasOn && (mine === P.ideasOn || P.ideasAll) ? (() => { extra ||= ideasBlock(P, "Type it here… (Enter to send)", P.ideasQ); extra.classList.toggle("noinput", !!P.inlineIdea || mine !== P.ideasOn); return extra; })() : null,
       h("div", { class: "pfoot" }, failed ? "Couldn't reach the server" : mine === "other" && sent ? "Answer sent · tap Other to change it" : mine ? `${total} vote${total === 1 ? "" : "s"} · tap to change` : "Vote to see results")].filter(Boolean));   // (append(null) would print "null")
   };
   const vote = async (v, text = "") => {
