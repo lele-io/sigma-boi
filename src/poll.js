@@ -263,6 +263,7 @@ export function pollCard(P = POLLS[0]) {
   if (P.ideas) return ideasCard(P);
   const key = "rallyriot.poll." + P.id;
   let mine = store.get(key), counts = null, busy = false, failed = false, typing = false, sent = store.get(key + ".text") || "", extra = null;
+  if (P.inlineIdea && mine === P.ideasOn) mine = null;   // a "compromise" vote from before it stopped being a vote: you haven't voted yet
   const el = h("div", { class: "poll" + (P.ideasOn ? " ideas" : "") + (P.cls ? " " + P.cls : "") });
   // inlineIdea: the P.ideasOn option is itself a text box; Enter votes for it and posts the typed idea. Built once (kept across redraws).
   let ibox = null;
@@ -272,18 +273,18 @@ export function pollCard(P = POLLS[0]) {
     ibox.addEventListener("keydown", async (e) => {
       e.stopPropagation(); if (e.key !== "Enter") return;
       const t = ibox.value.trim(); if (!t) return;
-      if (mine !== P.ideasOn) await vote(P.ideasOn);
       extra ||= ideasBlock(P, "", P.ideasQ);
       await extra.submit(t); ibox.value = "";
     });
   }
   const draw = () => {
     el.innerHTML = "";
-    const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
+    // inlineIdea (owner 2026-12-13): the typed-compromise row is NOT a vote: it has no % and is left out of the total
+    const voteOpts = ibox ? P.opts.filter(([v]) => v !== P.ideasOn) : P.opts;
+    const total = counts ? voteOpts.reduce((a, [v]) => a + (counts[v] || 0), 0) : 0;
     const pct = (n) => (total ? Math.round(((n || 0) / total) * 100) : 0);
     const opt = ([v, label]) => ibox && v === P.ideasOn
-      ? h("label", { class: "popt typed" + (mine === v ? " on" : "") }, h("i", { style: `width:${mine && counts ? pct(counts[v]) : 0}%` }), ibox,
-        mine && counts ? h("b", {}, pct(counts[v]) + "%") : null)
+      ? h("label", { class: "popt typed" }, ibox)
       : h("button", {
       class: "popt" + (mine === v ? " on" : ""), disabled: busy || null,
       onclick: () => (v === "other" ? ((typing = true), draw()) : vote(v)),
@@ -298,7 +299,7 @@ export function pollCard(P = POLLS[0]) {
     el.append(...[
       h("div", { class: "ptag" }, "Community poll"),
       h("div", { class: "pq" }, P.q),
-      h("div", { class: "popts" }, ...P.opts.map(opt)),
+      h("div", { class: "popts" }, ...voteOpts.map(opt), ...(ibox ? [opt([P.ideasOn])] : [])),
       box,
       // "Like what?" (optional): only after picking P.ideasOn; built once so its list / typed text survive redraws
       // ideasAll (owner 2026-12-13): the list shows to everyone, voted or not; the text box only after picking P.ideasOn
