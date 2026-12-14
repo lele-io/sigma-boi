@@ -1370,3 +1370,4 @@ body:has(.rpwrap) .hud .meters { display: none !important; }   /* clips: no loca
 }
 /* (owner 2026-12-13) Stands poll "Compromise?" list: smaller heading than the poll question */
 .polls > .poll.stands .pideas .pq { font-size: 15px !important; margin: 10px 0 6px !important; }
+.pideas.noinput > .pother { display: none; }   /* list-only until you pick the option that lets you type (poll.js ideasAll) */

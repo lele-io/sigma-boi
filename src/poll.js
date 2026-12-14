@@ -99,7 +99,7 @@ export const STAND_POLL = { id: "stands-slot", q: "Stands (for JJBA)", cls: "sta
   ["addition", "Stands should be an addition to techniques (you can equip both simultaneously)"],
   ["replace", "Stands should replace techniques (you can only have either a technique equipped or a stand equipped, never both at the same time)"],
   ["compromise", "Compromise? (Type here)"],
-// (owner 2026-12-13) "Compromise?": picking it opens a text box; typed compromises show to everyone who voted, rated up / down (ideas system)
+// (owner 2026-12-13) "Compromise?": picking it opens a text box; typed compromises show to everyone (voted or not), rated up / down (ideas system)
 ], ideasOn: "compromise", ideasAll: true, ideasQ: "Compromises" };
 export const pollCards = () => h("div", { class: "polls" }, voteCard(), pollCard(STAND_POLL));
 
@@ -284,7 +284,8 @@ export function pollCard(P = POLLS[0]) {
       h("div", { class: "popts" }, ...P.opts.map(opt)),
       box,
       // "Like what?" (optional): only after picking P.ideasOn; built once so its list / typed text survive redraws
-      P.ideasOn && (mine === P.ideasOn || (P.ideasAll && mine)) ? (extra ||= ideasBlock(P, "Type it here… (Enter to send)", P.ideasQ)) : null,
+      // ideasAll (owner 2026-12-13): the list shows to everyone, voted or not; the text box only after picking P.ideasOn
+      P.ideasOn && (mine === P.ideasOn || P.ideasAll) ? (() => { extra ||= ideasBlock(P, "Type it here… (Enter to send)", P.ideasQ); extra.classList.toggle("noinput", mine !== P.ideasOn); return extra; })() : null,
       h("div", { class: "pfoot" }, failed ? "Couldn't reach the server" : mine === "other" && sent ? "Answer sent · tap Other to change it" : mine ? `${total} vote${total === 1 ? "" : "s"} · tap to change` : "Vote to see results")].filter(Boolean));   // (append(null) would print "null")
   };
   const vote = async (v, text = "") => {
