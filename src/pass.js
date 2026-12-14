@@ -396,6 +396,22 @@ function arcOpen(p, th) {
   for (let t = 1; t <= tierOfXp(A.xp); t++) { if (!A.claimed.includes(t)) o.free.push(t); if (A.gold && !A.claimedGold.includes(t)) o.gold.push(t); }
   o.count = o.free.length + o.gold.length; return o;
 }
+// Redo a past pass you unlocked (owner 2026-12-14): same rules as redoPass, on p.arc[th] (unclaimed tiers paid first, Gold stays)
+export function redoArc(th) {
+  let ok = false;
+  update((q) => {
+    refresh(q);
+    const A = q.arc?.[th], tok = (q.event && q.event.tok) || 0;
+    if (!A || th === curTheme() || tierOfXp(A.xp) < TIERS || tok < REDO_TOK) return;
+    q.event.tok = tok - REDO_TOK;
+    for (let t = 1; t <= TIERS; t++) {
+      if (!A.claimed.includes(t)) grant(q, tierReward(t, th));
+      if (A.gold && !A.claimedGold.includes(t)) grant(q, goldReward(t, th));
+    }
+    A.xp = 0; A.claimed = []; A.claimedGold = []; A.redo = (A.redo || 0) + 1; ok = true;
+  });
+  return ok;
+}
 export function claimArc(th, o) {
   const got = [];
   update((q) => {
@@ -504,6 +520,9 @@ export function openPass(host, onChange) {
         maxed && !view ? h("button", { class: "btn pp-buytier", disabled: tok < REDO_TOK, title: "Start the pass over at tier 0 and earn every reward again (unclaimed rewards are paid first, Gold stays unlocked)",
           onclick: () => { if (confirm(`Redo the Rally Pass for ${REDO_TOK} tokens? You go back to tier 0 and can earn every reward again.`) && redoPass()) { sfx.summon(3); redraw(); } } },
           h("div", {}, "Redo pass · ", h("span", { class: "tok sm" }), ` ${REDO_TOK}`), h("small", {}, (state().pass.redo ? `done ${state().pass.redo}× · ` : "") + `${tok} tokens`)) : null,
+        view && tier >= TIERS ? h("button", { class: "btn pp-buytier", disabled: tok < REDO_TOK, title: "Start this past pass over at tier 0 and earn every reward again (unclaimed rewards are paid first, Gold stays unlocked)",
+          onclick: () => { if (confirm(`Redo the ${T.name} pass for ${REDO_TOK} tokens? You go back to tier 0 and can earn every reward again.`) && redoArc(view)) { sfx.summon(3); redraw(); } } },
+          h("div", {}, "Redo pass · ", h("span", { class: "tok sm" }), ` ${REDO_TOK}`), h("small", {}, (P.redo ? `done ${P.redo}× · ` : "") + `${tok} tokens`)) : null,
         h("div", { class: "pp-badge" }, h("b", {}, String(tier))),
         h("div", { class: "pp-xp" },
           h("div", { class: "pp-xpt" }, h("span", {}, maxed ? `Bonus ${bonus + 1}` : "Tier"), h("span", {}, `${xp % XP_PER_TIER} / ${XP_PER_TIER} XP`)),

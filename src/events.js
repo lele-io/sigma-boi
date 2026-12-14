@@ -12,7 +12,7 @@ import { PASS_THEMES, curTheme } from "./pass.js";
 import { profile, update } from "./save.js";
 import { sfx } from "./sfx.js";
 import { BOSSES } from "./bosses.js";
-import { state, eventDef, claimSet, showClaimed, COND, STEP_RW, STEP_TOK, FIN_TOK, untilText, weekStart, dayKey, seasonKey, grant, rewardArt, rewardName, buyTier, redoPass, tierPrice, REDO_TOK, TIERS, tierOfXp, bonusOfXp } from "./pass.js";
+import { state, eventDef, claimSet, showClaimed, COND, STEP_RW, STEP_TOK, FIN_TOK, untilText, weekStart, dayKey, seasonKey, grant, rewardArt, rewardName, buyTier, redoPass, redoArc, tierPrice, REDO_TOK, TIERS, tierOfXp, bonusOfXp } from "./pass.js";
 
 // ---------------------------------------------------------------- check-in
 export const CHECKIN = [{ yen: 300 }, { spins: 1 }, { yen: 500 }, { scrolls: 1 }, { dspins: 2 }, { yen: 800 }, { lucky: 1 }];
@@ -120,7 +120,7 @@ export function openEvents(host, play, onChange, start) {
       ["trials", "Court Trials", "#ff7a5c", `Ends in ${untilText(monthEnd - now)}`, `${stars} / ${TRIALS.length * 3} ★`],
       ["op", E.name, E.color, `Ends in ${untilText(nextWeek - now)}`, "Weekly operation"],
       ["shop", "Token Exchange", "#ffcf5c", `Restocks in ${untilText(nextWeek - now)}`, `${p.event.tok || 0} tokens`],
-      ["passev", "Pass events", "#c77dff", "Every Rally Pass", `${passEvents().length} events`],
+      ["passev", "Pass events", "#c77dff", "Past passes · reruns", `${passEvents().length} events`],
     ];
     const nav = h("div", { class: "ev-nav" }, ...NAV.map(([id, name, col, ends, sub]) =>
       h("button", { class: "ev-tab" + (sel === id ? " on" : "") + (done[id] ? " done" : ""), style: `--ec:${col}`, onclick: () => { sel = id; sfx.ui(); draw(); } },
@@ -183,12 +183,13 @@ export function openEvents(host, play, onChange, start) {
             h("button", { class: "btn big " + (B ? "bossbtn" : "hot"), disabled: !open, onclick: () => { sfx.ui(); api.close(); play(trialCfg(tr)); } }, !open ? "Locked" : got ? "Challenge again" : "Challenge"),
             h("div", { class: "muted", style: "font-size:12px" }, `Each new star: +${STAR_TOK} event tokens`))));
     } else if (sel === "passev") {
-      // owner 2026-12-13: themed Rally Pass events live here; this season's first, past passes' events stay playable as reruns
-      const L = passEvents(), cur = curTheme(), themes = [...new Set([cur, ...L.map((e) => e.theme)])];
+      // past passes' events, playable as reruns (this season's pass events are on the Simulation page, owner 2026-12-14)
+      const L = passEvents(), cur = curTheme(), themes = [...new Set(L.map((e) => e.theme))];
       const play = (id) => { sfx.ui(); api.close(); window.__game?.openMenu?.("sim", id); };
       main = h("div", { class: "ev-body", style: "--ec:#c77dff" },
         h("div", { class: "ev-hero" }, h("div", { class: "ev-tag" }, "Rally Pass events"), h("div", { class: "ev-name" }, "Pass events"),
-          h("div", { class: "muted" }, "Events that come with a themed Rally Pass. Past passes' events stay here as reruns.")),
+          h("div", { class: "muted" }, "Past Rally Passes' events, playable as reruns. This season's pass events are on the Simulation page.")),
+        themes.length ? null : h("div", { class: "muted pe-none" }, "No past pass events yet."),
         ...themes.map((th) => {
           const evs = L.filter((e) => e.theme === th), T = PASS_THEMES[th];
           return h("div", { class: "pe-group" },
@@ -235,7 +236,11 @@ export function openEvents(host, play, onChange, start) {
               card("+1", maxed ? "Pass bonus reward" : "Pass tier", maxed ? `bonus ${bonusOfXp(P.xp) + 1}` : `tier ${tier} → ${tier + 1}`, price, tok >= price,
                 () => { if (buyTier()) { sfx.summon(2); redraw(); } }),
               maxed ? card("↺", "Redo pass", "back to tier 0, earn every reward again" + (P.redo ? ` · done ${P.redo}×` : ""), REDO_TOK, tok >= REDO_TOK,
-                () => { if (confirm(`Redo the Rally Pass for ${REDO_TOK} tokens? You go back to tier 0 and can earn every reward again.`) && redoPass()) { sfx.summon(3); redraw(); } }) : null),
+                () => { if (confirm(`Redo the Rally Pass for ${REDO_TOK} tokens? You go back to tier 0 and can earn every reward again.`) && redoPass()) { sfx.summon(3); redraw(); } }) : null,
+              // past passes you unlocked (Battle passes) and maxed can be redone too (owner 2026-12-14)
+              ...Object.entries(p.arc || {}).filter(([th, A]) => th !== curTheme() && tierOfXp(A.xp) >= TIERS).map(([th, A]) =>
+                card("↺", `Redo ${PASS_THEMES[th]?.name || th} pass`, "past pass back to tier 0, earn every reward again" + (A.redo ? ` · done ${A.redo}×` : ""), REDO_TOK, tok >= REDO_TOK,
+                  () => { if (confirm(`Redo the ${PASS_THEMES[th]?.name || th} pass for ${REDO_TOK} tokens? You go back to tier 0 and can earn every reward again.`) && redoArc(th)) { sfx.summon(3); redraw(); } }))),
             h("div", { class: "ev-tag", style: "margin:14px 0 8px" }, "This week's stock"));
         })(),
         h("div", { class: "shop-grid" }, ...SHOP.map((it) => {

@@ -16,7 +16,7 @@ import { FLAGS } from "./flags.js";
 import { h } from "./ui.js";
 import { profile, update } from "./save.js";
 import { sfx } from "./sfx.js";
-import { curTheme, state, grant, weekStart, dayKey, untilText, passKey, passEnd, rewardArt, rewardName, XP_PER_TIER } from "./pass.js";
+import { PASS_THEMES, curTheme, state, grant, weekStart, dayKey, untilText, passKey, passEnd, rewardArt, rewardName, XP_PER_TIER } from "./pass.js";
 import { BOSSES, BOSS_ORDER, bossDef, bossLive } from "./bosses.js";
 import { RACKET, RARITY } from "./rackets.js";
 import { SKILL, skillGlyph } from "./skills.js";
@@ -293,7 +293,7 @@ export const ENCORE = [
 ];
 // the Stamp Campaign is a regular event (owner); the Rally Pass season's own events are PASS_EVENTS (Edgerunners)
 export const CAMP = { name: "Stamp Campaign", color: "#ffb347", cur: "stamps", one: "stamp" };
-export const PASS_EVENT = { season: "Edgerunners" };
+export const PASS_EVENT = { get season() { return PASS_THEMES[curTheme()]?.name || "Rally Pass"; } };
 function campSpin(p) {
   const C = sim(p).camp;
   if (C.w >= WHEELS.length) {
@@ -507,15 +507,15 @@ const NAV = {   // one list, no Featured / Recurring / Permanent split (owner); 
   crisis: { name: "Virtual Crisis", color: "#ff4d6d", tags: ["Modifiers"] },
 };
 const ALL_ORDER = ["tower", "moon", "camp", "rush", "simu", "end", "gate", "holo", "crisis"];
-// pass events (NAV `pass` + `theme`) live in Events → Pass events (owner 2026-12-13), not in this list; opening one from there goes
-// straight to its stage and Back returns to Events
-const navOn = (m) => !NAV[m].pass;
-// Events → Pass events: every themed pass's events (this season's first; past seasons' stay playable as reruns)
+// pass events (NAV `pass` + `theme`): THIS season's are in the Simulation list (owner 2026-12-14: JoJo pass events go in Simulation,
+// not Events); past passes' events are reruns in Events → Pass events (opening one goes straight to its stage, Back returns to Events)
+const navOn = (m) => !NAV[m].pass || NAV[m].theme === curTheme();
+// Events → Pass events: past passes' events only (reruns); the current season's are on the Simulation page
 export function passEvents() {
   const S = simState(), cur = curTheme();
   const prog = { tower: `Highest floor ${S.tower.best}/${TOWER.length}`, moon: `Legs cleared ${S.moon.best}/${MOON.length}` };
   return ALL_ORDER.filter((m) => NAV[m].pass).map((id) => ({ id, theme: NAV[id].theme, name: NAV[id].name, color: NAV[id].color, now: NAV[id].theme === cur,
-    art: ART[id], desc: PASS_DESC[id], prog: prog[id] || "" })).sort((a, b) => b.now - a.now);
+    art: ART[id], desc: PASS_DESC[id], prog: prog[id] || "" })).filter((e) => !e.now);
 }
 const PASS_DESC = { tower: "Climb 8 floors of Arasaka Tower to Adam Smasher. Pick chrome before every floor; it costs Humanity. One life.",
   moon: "Five legs from Night City to the moon. Lower gravity every leg, Nightmare bots all the way." };
@@ -662,7 +662,7 @@ const SIGIL_ART = { soles: "Featured", reach: "Strategy", power: "Combat", sprin
 export function openSim(host, play, onChange, start) {
   // "holo:<boss>" opens Tactical Holograms on that boss (owner: Back on a hologram result returns to the boss you were doing)
   let startBoss = null; if (typeof start === "string" && start.startsWith("holo:")) { startBoss = start.slice(5); start = "holo"; }
-  const passEv = !!(start && NAV[start]?.pass);   // opened from Events → Pass events
+  const passEv = !!(start && NAV[start]?.pass && !navOn(start));   // a past pass's rerun, opened from Events → Pass events
   let sel = start && NAV[start] && (navOn(start) || passEv) ? start : order()[0], stage = !!start && start === sel && start !== "camp", holoBoss = startBoss && BOSSES[startBoss] ? startBoss : null, holoLv = holoBoss ? holoOpen(sim(profile()), holoBoss) : null, rwGroup = null;
   let endPick = { rk: null, sk: "" }, sigil = null, modal = null;
   let crisis = { foe: "bot", level: 0.85, boss: liveBosses()[0], mods: [] }, rushLv = 0.4, spinMsg = "", spinning = false;
