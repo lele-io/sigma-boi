@@ -98,7 +98,9 @@ function ideasCard(P) {
 export const STAND_POLL = { id: "stands-slot", q: "Stands (for JJBA)", cls: "stands", opts: [
   ["addition", "Stands should be an addition to techniques (you can equip both simultaneously)"],
   ["replace", "Stands should replace techniques (you can only have either a technique equipped or a stand equipped, never both at the same time)"],
-] };
+  ["compromise", "Compromise? (Type here)"],
+// (owner 2026-12-13) "Compromise?": picking it opens a text box; typed compromises show to everyone who voted, rated up / down (ideas system)
+], ideasOn: "compromise", ideasAll: true, ideasQ: "Compromises" };
 export const pollCards = () => h("div", { class: "polls" }, voteCard(), pollCard(STAND_POLL));
 
 // "PLEASE VOTE! URGENT (kinda)": players rank their top 5 of the ultra-rare racket ideas (owner 2026-12-12: was 1-9) by dragging names into numbered boxes, then answer
@@ -282,7 +284,7 @@ export function pollCard(P = POLLS[0]) {
       h("div", { class: "popts" }, ...P.opts.map(opt)),
       box,
       // "Like what?" (optional): only after picking P.ideasOn; built once so its list / typed text survive redraws
-      P.ideasOn && mine === P.ideasOn ? (extra ||= ideasBlock(P, "Type it here… (Enter to send)", P.ideasQ)) : null,
+      P.ideasOn && (mine === P.ideasOn || (P.ideasAll && mine)) ? (extra ||= ideasBlock(P, "Type it here… (Enter to send)", P.ideasQ)) : null,
       h("div", { class: "pfoot" }, failed ? "Couldn't reach the server" : mine === "other" && sent ? "Answer sent · tap Other to change it" : mine ? `${total} vote${total === 1 ? "" : "s"} · tap to change` : "Vote to see results")].filter(Boolean));   // (append(null) would print "null")
   };
   const vote = async (v, text = "") => {
