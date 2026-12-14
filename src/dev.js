@@ -567,7 +567,10 @@ function passwordsCard() {
   };
   if (!S.pws && !S.pwNote) load();
   const u = h("input", { placeholder: "username", maxlength: 16, style: "flex:1", value: P.u, autocomplete: "off", spellcheck: "false", oninput: (e) => { P.u = e.target.value; } });
-  const pw = h("input", { placeholder: "new password", maxlength: 64, style: "flex:1", autocomplete: "off", spellcheck: "false", value: P.pw, oninput: (e) => { P.pw = e.target.value; } });
+  // passwords stay hidden (****) until Show is pressed (owner 2026-12-14)
+  const shown = S.pwShown || (S.pwShown = new Set());
+  const pw = h("input", { type: P.show ? "text" : "password", placeholder: "new password", maxlength: 64, style: "flex:1", autocomplete: "new-password", spellcheck: "false", value: P.pw, oninput: (e) => { P.pw = e.target.value; } });
+  const pwShow = h("button", { onclick: () => { P.show = !P.show; pw.type = P.show ? "text" : "password"; pwShow.textContent = P.show ? "Hide" : "Show"; } }, P.show ? "Hide" : "Show");
   const set = async () => {
     const name = P.u.trim(), pass = P.pw;
     if (name.length < 2) { P.note = "Type a username."; return render(); }
@@ -593,7 +596,7 @@ function passwordsCard() {
   const L = S.pws || [];
   return h("div", { class: "card" }, h("h2", {}, "Set a password"),
     h("div", { class: "sub", style: "margin-bottom:8px" }, "Set the password for an existing account by username (it won't create a new one). A player who's already signed in keeps playing without logging in again — the new password is only needed to log in on a new device (or after logging out)."),
-    h("div", { class: "row" }, u, pw, h("button", { class: "hot", onclick: set }, "Set password")),
+    h("div", { class: "row" }, u, pw, pwShow, h("button", { class: "hot", onclick: set }, "Set password")),
     h("div", { class: "sub" }, P.note || ""),
     h("div", { class: "row", style: "justify-content:space-between;margin:14px 0 6px" }, h("h2", { style: "margin:0" }, `Passwords you set (${L.length})`), h("button", { onclick: load }, "Refresh")),
     h("div", { class: "sub", style: "margin-bottom:8px" }, "Only passwords set here are shown — players' own passwords are never stored."),
@@ -601,7 +604,8 @@ function passwordsCard() {
       h("thead", {}, h("tr", {}, h("th", {}, "Username"), h("th", {}, "Password"), h("th", {}, "Set"), h("th", {}, ""))),
       h("tbody", {}, ...L.map((x) => h("tr", {},
         h("td", {}, h("b", {}, x.u || "—")),
-        h("td", { class: "mono" }, x.pw || "—"),
+        h("td", { class: "mono" }, shown.has(x.key) ? (x.pw || "—") : "••••••••", " ",
+          h("button", { onclick: () => { shown.has(x.key) ? shown.delete(x.key) : shown.add(x.key); render(); } }, shown.has(x.key) ? "Hide" : "Show")),
         h("td", { class: "sub", title: fmt(x.at) }, ago(x.at)),
         h("td", { style: "text-align:right" }, h("button", { class: "bad", onclick: () => forget(x) }, "Forget")))))))
       : h("div", { class: "sub" }, S.pwNote || "You haven't set any passwords yet."),
