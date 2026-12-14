@@ -1376,3 +1376,12 @@ body:has(.rpwrap) .hud .meters { display: none !important; }   /* clips: no loca
 .poll .popt .popt-in { position: relative; flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--text); font: inherit; padding: 0; }
 .poll .popt .popt-in::placeholder { color: var(--text); opacity: .85; }
 .poll .popt.typed:focus-within { border-color: var(--clay); }
+/* (owner 2026-12-13) the Compromises list was squeezed to nothing: the Stands card keeps its full height (list 110-220 px, scrolls inside)
+   and the poll stack scrolls instead when the window is short */
+.polls { overflow-y: auto; }
+.polls > .poll.stands { flex-shrink: 0; }
+.polls > .poll.stands .plist { flex: 0 0 auto; min-height: 110px; max-height: 220px; }
+.polls > .poll.rvote { flex-shrink: 0; }   /* keep the racket vote card whole now that the stack scrolls */
+.polls { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }   /* short windows: show that the stack scrolls */
+.polls::-webkit-scrollbar { display: block; width: 6px; }
+.polls::-webkit-scrollbar-thumb { background: rgba(255,255,255,.35); border-radius: 3px; }
