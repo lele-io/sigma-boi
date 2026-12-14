@@ -19,7 +19,10 @@ import { JOJO_START, JOJO_FREE, JOJO_GOLD, STANDS, jojoForced } from "./jojo/dat
 
 // Rally Pass seasons last 2 weeks (owner's poll result) and have 50 tiers; past tier 50 every XP_PER_TIER more XP is a repeatable
 // bonus reward (bonusReward). Tiers can also be bought with weekly event tokens (tierPrice: gets dearer the higher you are).
-export const TIERS = 50, XP_PER_TIER = 400, GOLD_PRICE = 4000, SEASON_WEEKS = 2;
+export const TIERS = 50, XP_PER_TIER = 400, GOLD_PRICE = 10000, SEASON_WEEKS = 2;
+// Gold track XP boost (owner 2026-12-14, like Roblox BedWars' premium pass): every pass XP you earn this season is worth GOLD_XP_K more
+export const GOLD_XP_K = 1.25;
+export const goldXp = (p, xp) => (p.pass?.gold ? Math.round(xp * GOLD_XP_K) : xp);
 // tokens for the next tier (owner: 60 flat was too cheap): 108 for tier 1 .. 500 for tier 50, bonus rewards 520
 export const tierPrice = (xp) => 100 + 8 * Math.min(TIERS + 2.5, Math.floor(xp / XP_PER_TIER) + 1);
 // owner (2026-12-06): tiers 30 -> 50 in one day was far too fast. XP earned is cut to ~35% everywhere (matches, missions, event
@@ -293,6 +296,7 @@ export function recordMatch(m) {
     // rally (2600 -> +1300 before PASS_XP_K, ~2 tiers); every other match pays 1 per hit you made (max 250) + 4 per point you won
     out.xp += m.wall ? Math.round((m.longest || 0) * 0.5) : Math.min(250, m.hits || 0) + (m.myPoints || 0) * 4;
     out.xp = Math.round(out.xp * Math.max(0.2, m.xpK || 1) * PASS_XP_K);   // Virtual Crisis modifiers scale XP like Yen
+    out.xp = goldXp(p, out.xp);   // Gold track: +25% XP
     out.done = bump(p, (id, C) => (C.ev ? 0 : C.inc(m)));
     p.pass.xp += out.xp;   // no cap: XP past the last tier earns bonus rewards
     const A = arcPlaying(p); if (A) A.xp = Math.min(TIERS * XP_PER_TIER, A.xp + out.xp);   // and the old pass you unlocked (Battle passes)
@@ -316,7 +320,7 @@ export function claimSet(o) {
     const E = eventDef(q);
     for (const i of o.ev || []) if (q.event.n[i] >= E.steps[i][1] && !q.event.got[i]) { q.event.got[i] = true; xp += STEP_RW.xp; q.yen += STEP_RW.yen; q.event.tok = (q.event.tok || 0) + STEP_TOK; got.push({ yen: STEP_RW.yen, tok: STEP_TOK }); }
     if (o.fin && !q.event.fin && E.steps.every(([, n], i) => q.event.n[i] >= n)) { q.event.fin = true; give(q, E.fin); q.event.tok = (q.event.tok || 0) + FIN_TOK; got.push({ tok: FIN_TOK }); }
-    q.pass.xp += xp; if (xp) got.push({ xp });
+    xp = goldXp(q, xp); q.pass.xp += xp; if (xp) got.push({ xp });   // Gold track: +25% XP
     if (o.bonus) { const top = bonusOfXp(q.pass.xp); for (let k = q.pass.bonus + 1; k <= top; k++) give(q, bonusReward(k)); q.pass.bonus = top; }
   });
   return got;
@@ -575,7 +579,7 @@ export function openPass(host, onChange) {
         h("div", { class: "pp-right" },
           h("div", { class: "pp-goldbox" + (gold ? " on" : "") },
             h("div", {}, h("div", { class: "pp-gname" }, gold ? "Gold track unlocked" : "Gold track"),
-              h("div", { class: "pp-gsub" }, gold ? (view ? "Every tier of this pass pays a second, bigger reward." : "Every tier pays a second, bigger reward this season.") : "A second, bigger reward on every tier. Paid for with Yen.")),
+              h("div", { class: "pp-gsub" }, gold ? (view ? "Every tier of this pass pays a second, bigger reward." : `Every tier pays a second, bigger reward this season · +${Math.round((GOLD_XP_K - 1) * 100)}% pass XP.`) : `A second, bigger reward on every tier and +${Math.round((GOLD_XP_K - 1) * 100)}% pass XP for the season. Paid for with Yen.`)),
             gold ? null : h("button", { class: "btn gold", disabled: p.yen < GOLD_PRICE, onclick: buyGold }, h("div", {}, "Unlock · ", yenAmt(GOLD_PRICE, 16)), h("small", {}, `you have ¥${p.yen.toLocaleString()}`))),
           h("div", { class: "pp-trackrow" },
             h("div", { class: "pp-rows" }, h("div", { class: "pp-rl tn" }), h("div", { class: "pp-rl" }, "Free"), h("div", { class: "pp-rl g" }, "Gold")),

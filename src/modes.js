@@ -16,7 +16,7 @@ import { FLAGS } from "./flags.js";
 import { h } from "./ui.js";
 import { profile, update } from "./save.js";
 import { sfx } from "./sfx.js";
-import { PASS_THEMES, curTheme, state, grant, weekStart, dayKey, untilText, passKey, passEnd, rewardArt, rewardName, XP_PER_TIER } from "./pass.js";
+import { PASS_THEMES, curTheme, state, grant, weekStart, dayKey, untilText, passKey, passEnd, rewardArt, rewardName, XP_PER_TIER, goldXp } from "./pass.js";
 import { BOSSES, BOSS_ORDER, bossDef, bossLive } from "./bosses.js";
 import { RACKET, RARITY } from "./rackets.js";
 import { SKILL, skillGlyph } from "./skills.js";
@@ -34,7 +34,7 @@ const nextLevel = (l) => (l < 0.3 ? 0.3 : l < 0.4 ? 0.4 : l < 0.85 ? 0.85 : 1);
 const liveBosses = () => BOSS_ORDER.filter((id) => BOSSES[id] && bossLive(id) && !BOSSES[id].titans);
 const mergeMul = (a, b) => { const o = { ...(a || {}) }; for (const k in b) o[k] = (o[k] || 1) * b[k]; return o; };
 // pass XP outside matches (Simulation rewards)
-function addXp(p, xp) { if (p.pass) p.pass.xp += xp; }
+function addXp(p, xp) { if (p.pass) p.pass.xp += goldXp(p, xp); }   // Gold track: +25% XP
 function giveAll(p, r) { grant(p, r); if (r.xp) addXp(p, r.xp); if (r.tok) { state(); p.event.tok = (p.event.tok || 0) + r.tok; } }
 const rwText = (r) => [rewardName(r), r.xp && `${r.xp} pass XP`, r.tok && `${r.tok} tokens`].filter(Boolean).join(" + ");
 

@@ -167,6 +167,19 @@ export async function storeRoute(req, env, url, parts, json, CORS) {
     if (r.ok && index) await index.bmodelMark(bid || "ironclad", q.at);
     return json(r);
   }
+  // reaction-time pool (domain clash "Reaction time" bots, owner 2026-12-14): every player's valid reaction presses go in, the bots
+  // react at the average. GET /rt -> {avg, n}; POST /rt {i: device id, v: [seconds]} folds them into that device's running mean (one
+  // device = one vote, so a single player can't drag the average). Times outside 0.1-1.2 s are dropped.
+  if (parts[0] === "rt") {
+    const st = env.STORE.get(env.STORE.idFromName("__rt__"));
+    if (req.method === "GET") return new Response(JSON.stringify(await st.rtGet()), { headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+    const body = await req.text(); if (body.length > 2000) return json({ error: "too large" }, 413);
+    let j; try { j = JSON.parse(body); } catch (e) { return json({ error: "bad json" }, 400); }
+    const id = String(j?.i || ""), v = Array.isArray(j?.v) ? j.v.filter((x) => typeof x === "number" && x >= 0.1 && x <= 1.2).slice(0, 10) : [];
+    if (!/^[A-Za-z0-9_-]{4,64}$/.test(id) || !v.length) return json({ error: "bad" }, 400);
+    return json(await st.rtAdd(id, v));
+  }
   if (parts[0] === "flags") {
     const st = env.STORE.get(env.STORE.idFromName("__flags__"));
     if (req.method === "GET") return new Response(JSON.stringify((await st.flagsGet()) || {}), { headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
@@ -318,6 +331,19 @@ export async function storeRoute(req, env, url, parts, json, CORS) {
 // "__approved__": { gate: {p, sig, at} }.  "__acct__<name>": { a: {s: salt, h: sha256(salt+key)}, f: failures, s0.. / sn: gzipped save pieces }.
 // "__rate__": at most 10 new accounts per hour per network.
 export class Store extends DurableObject {
+  // reaction-time pool: d = {deviceId: [mean, count, last seen]}; avg = mean of the device means (max 2000 devices, oldest dropped)
+  async rtGet() {
+    const d = (await this.ctx.storage.get("d")) || {}, m = Object.values(d).map((x) => x[0]);
+    return { avg: m.length ? m.reduce((t, x) => t + x, 0) / m.length : null, n: m.length };
+  }
+  async rtAdd(id, v) {
+    const d = (await this.ctx.storage.get("d")) || {}, o = d[id] || [0, 0, 0];
+    const w = Math.max(0, Math.min(o[1], 50 - v.length)), mean = (o[0] * w + v.reduce((t, x) => t + x, 0)) / (w + v.length), n = w + v.length;   // last ~50 presses weigh in
+    d[id] = [+mean.toFixed(4), n, Date.now()];
+    const ids = Object.keys(d); if (ids.length > 2000) ids.sort((a, b) => d[a][2] - d[b][2]).slice(0, ids.length - 2000).forEach((k) => delete d[k]);
+    await this.ctx.storage.put("d", d);
+    return { ok: true, ...(await this.rtGet()) };
+  }
   async flagsGet() { return (await this.ctx.storage.get("flags")) || {}; }
   async flagsSet(f) { const cur = (await this.ctx.storage.get("flags")) || {}; const next = { ...cur, ...f }; await this.ctx.storage.put("flags", next); return { ok: true, flags: next }; }
   async approvedGet() { return (await this.ctx.storage.get("gate")) || null; }

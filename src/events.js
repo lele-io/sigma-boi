@@ -1,7 +1,7 @@
 // Events page (owner asked for Wuthering Waves-style events): a full-screen hub with a list of event banners on the left and
 // the selected event on the right. Every event is something you DO, not just a progress bar:
 //   Check-in      7-day sign-in (one claim per calendar day, the cycle restarts every Monday)
-//   Court Trials  monthly challenge stages you play from here (special match setups and bosses), 1-3 stars each, star milestones
+//   Court Trials  per-Rally-Pass-season challenge stages you play from here (special match setups and bosses), 1-3 stars each, star milestones
 //   Weekly event  the rotating operation from pass.js (steps pay XP + Yen + tokens) + its token shop (weekly stock)
 // State (profile): p.checkin = { week, n, last }   p.trials = { season, stars: {id: best}, got: [milestone idx] }
 //                  p.event.tok (kept across weeks) / p.event.shop = { item id: bought } (stock resets with the weekly event, pass.js refresh)
@@ -12,7 +12,7 @@ import { PASS_THEMES, curTheme } from "./pass.js";
 import { profile, update } from "./save.js";
 import { sfx } from "./sfx.js";
 import { BOSSES } from "./bosses.js";
-import { state, eventDef, claimSet, showClaimed, COND, STEP_RW, STEP_TOK, FIN_TOK, untilText, weekStart, dayKey, seasonKey, grant, rewardArt, rewardName, buyTier, redoPass, redoArc, tierPrice, REDO_TOK, TIERS, tierOfXp, bonusOfXp } from "./pass.js";
+import { state, eventDef, claimSet, showClaimed, COND, STEP_RW, STEP_TOK, FIN_TOK, untilText, weekStart, dayKey, passKey, passEnd, grant, rewardArt, rewardName, buyTier, redoPass, redoArc, tierPrice, REDO_TOK, TIERS, tierOfXp, bonusOfXp } from "./pass.js";
 
 // ---------------------------------------------------------------- check-in
 export const CHECKIN = [{ yen: 300 }, { spins: 1 }, { yen: 500 }, { scrolls: 1 }, { dspins: 2 }, { yen: 800 }, { lucky: 1 }];
@@ -41,7 +41,7 @@ export const TRIAL = Object.fromEntries(TRIALS.map((t) => [t.id, t]));
 const MILESTONES = [[4, { yen: 800 }], [10, { scrolls: 2 }], [16, { lucky: 2 }], [24, { lucky: 3, scrolls: 3 }]];
 const STAR_TOK = 10;   // every new star also pays event tokens
 function trials(p) {
-  const season = seasonKey();
+  const season = passKey();   // (owner 2026-12-14) resets with each Rally Pass season, not each month
   if (!p.trials || p.trials.season !== season) p.trials = { season, stars: {}, got: [] };
   return p.trials;
 }
@@ -100,7 +100,7 @@ export function openEvents(host, play, onChange, start) {
     const p = state();
     update((q) => { checkin(q); trials(q); });
     const now = new Date(), nextWeek = weekStart(now); nextWeek.setDate(nextWeek.getDate() + 7);
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const monthEnd = passEnd(now);   // the Rally Pass season's end (Court Trials reset with it)
     const E = eventDef(p), T = p.trials, stars = totalStars(T);
     const redraw = () => { onChange && onChange(); draw(); };
     const dots = {
@@ -151,7 +151,7 @@ export function openEvents(host, play, onChange, start) {
       const goals = [["Win the match", 1], ["Win by 4 points or more", 2], ["Hold them to 2 points or fewer", 3]];
       main = h("div", { class: "ev-body tr-page", style: "--ec:#ff7a5c" },
         h("div", { class: "tr-head" },
-          h("div", {}, h("div", { class: "ev-tag" }, `Monthly challenge · ends in ${untilText(monthEnd - now)}`), h("div", { class: "ev-name" }, "Court Trials")),
+          h("div", {}, h("div", { class: "ev-tag" }, `Season challenge · ends in ${untilText(monthEnd - now)}`), h("div", { class: "ev-name" }, "Court Trials")),
           // star track: one bar, the four milestone rewards sit on it
           h("div", { class: "tr-track" },
             h("div", { class: "tr-bar" }, h("i", { style: `width:${Math.min(1, stars / maxStars) * 100}%` })),

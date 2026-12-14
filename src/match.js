@@ -28,6 +28,7 @@ import { Hollows } from "./hollow.js";
 import { EndlessAdapter } from "./endless.js";
 import { AwAbil, LN } from "./awabil.js";
 import { upd } from "./flags.js";
+import { rtBot, rtRefresh, rtRecord } from "./reactavg.js";
 import { MassFX } from "./massfx.js";
 import { HzFX } from "./hzfx.js";
 import { startHorizonDomain } from "./horizondomain.js";
@@ -990,6 +991,7 @@ export class Match {
       const go = el?.querySelector(".cl-go") || (el && el.appendChild(h("div", { class: "cl-go" }, "WAIT…")));
       if (go && c.t >= c.goAt && !go.classList.contains("on") && !c.rx[me.id]) { go.classList.add("on"); go.textContent = "GO!"; sfx.boom(); }
       if (c.rx[me.id]) return;
+      rtRefresh();
       if (clHit(inp)) {
         const rt = c.t - c.goAt;
         if (rt < 0) { c.rx[me.id] = "early"; this.clashAdd(c, me.id, 0); if (go) { go.classList.add("bad"); go.textContent = "TOO EARLY!"; } }
@@ -1048,13 +1050,14 @@ export class Match {
       while (B.acc >= 1) { B.acc--; this.clashAdd(c, q.id, c.mode === "slice" && Math.random() < 0.06 ? -2 : 1); }
     } else if (c.mode === "react") {
       if (B.done) return;
-      B.rt ??= Math.random() < 0.03 * (1 - lv) ? -0.3 : maho ? Math.max(0.12, 0.24 / c.mahoK) : 0.17 + (1 - lv) * 0.22 + Math.random() * 0.1;
+      B.rt ??= Math.random() < 0.05 * (1 - lv) ? -0.3 : maho ? Math.max(0.12, 0.24 / c.mahoK) : rtBot(lv);   // (owner 2026-12-14: players' average ± 60 ms, reactavg.js)
       if (c.t >= c.goAt + B.rt) { B.done = true; this.clashAdd(c, q.id, B.rt < 0 ? 0 : clReact(B.rt)); }
     }
   }
   endClash(w) {
     const c = this.clash; if (!c) return;
     this.clash = null; c.el?.remove(); this.clashSliceOff(c);
+    if (c.mode === "react" && !this.replay && this.local && this.local.kind !== "bot" && typeof c.rx?.[this.local.id] === "number") rtRecord([c.rx[this.local.id]]);   // players' reaction pool (reactavg.js)
     if (c.mahoAcc && this.endless) this.endless.learnAcc(c.mahoAcc);   // Mahoraga remembers your timing
     this.rec?.event("ce", w, c.tl);
     let won = null;
