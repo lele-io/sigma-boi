@@ -144,6 +144,7 @@ const JUKE_OVERRIDE = { pickle: { chance: 0.72, dist: 3.5, late: 0 } };   // the
 // rank = fuse rank (0 = R1 .. 4 = R5): every rank adds +3% swerve chance
 export const jukeFor = (id, rank = 0) => {
   const r = RACKET[id] || RACKET.practice, J = JUKE_OVERRIDE[r.id] || JUKE[r.rarity];
+  if (r.id === "pickle" && rank >= MAX_RANK) return { ...J, chance: 1 };   // owner 2026-12-15: an R5 paddle swerves every shot
   return rank ? { ...J, chance: Math.min(0.9, J.chance + (isBossWeapon(r) ? 0.05 : 0.03) * rank) } : J;   // boss weapons +5% / rank
 };
 // a boss's own weapon (exclusive to a boss id; Rally Pass items are exclusive "pass")
