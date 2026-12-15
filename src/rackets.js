@@ -89,9 +89,9 @@ export const RACKETS = [
   R("aurora", "Aurora Paradox", "transcendent", "wing", "#f4f0ff", "#8ffcff", [10, 10, 10, 11, 10, 10, 10], "Every color at once. Every answer at once."),
   R("genesis", "Genesis Prism", "transcendent", "wing", "#1a1030", "#ff9df5", [11, 11, 9, 10, 11, 9, 10], "The first light, split into a weapon."),
   // Penny Pincher (owner 2026-12-15): Transcendent, every stat 1 (+1 to EVERY stat per fuse rank, racketStats), but every match played
-  // with it pays jackpotMult(rank) = 5x Yen at R1, +1x per rank (9x at R5) (economy.payout); bots never get it (randomRacket)
+  // with it pays jackpotMult(rank) = 3x Yen at R1, +1x per rank (7x at R5) (economy.payout); bots never get it (randomRacket)
   { ...R("jackpot", "Penny Pincher", "transcendent", "wing", "#c9a227", "#fff1a8", [1, 1, 1, 1, 1, 1, 1], "Plays like a fly swatter. Pays like a slot machine."),
-    perk: { id: "jackpot", name: "Jackpot", text: "5x Yen from every match you play with it, +1x per fuse rank (9x at R5). Each fuse rank also adds +1 to every stat." } },
+    perk: { id: "jackpot", name: "Jackpot", text: "3x Yen from every match you play with it, +1x per fuse rank (7x at R5). Each fuse rank also adds +1 to every stat." } },
   // Singular (1 in 137,500, see SINGULAR_ODDS): every stat at 14, the fused maximum (owner: "14 is the max"; Singular skips the 12 base cap) + its own perk (match.horizonSave)
   { ...R("horizon", "Event Horizon", "singular", "horizon", "#050208", "#c77dff", [14, 14, 14, 14, 14, 14, 14], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
     perk: { id: "horizon", name: "Event Horizon", text: "once every 10 s (9 s at R2, 8 R3, 7 R4, 6.5 R5), a shot about to land in your court falls into a black hole and is fired straight back. R2+ Tidal Lock: your smashes leave a gravity well where they land that drags every return made while it is up short toward it (1.5 s R2, 3 s R3, 4.5 s R4, 6 s R5). R3+ Photon Sphere: an opponent's smash that passes close to you is caught in a half orbit around you and slung back 30% faster at the most open spot of their court (twice per point, 3 s apart). R3+ Gravity Slingshot (E, every 12 s): for 0.9 s your reach grows 1.5 m as the shot is pulled to your racket, and that return goes 10% faster. R4+ Time Dilation Field (F, every 18 s): for 1.5 s the opponents' shots move 40% slower while they are on your side of the net. R4+ Mass: every hit you make in a rally adds a stack (max 5); every other shot plunges harder past the net with each stack, still landing where you aimed. R5 Galactic Core: the shots between your Mass shots are 2% faster per hit you made this rally (max +20%), and the black hole on your racket grows. R5 Domain Expansion · Schwarzschild Throne (H when full; hits, black-hole saves and photon catches fill it): for 10 s of rally time the arena becomes deep space around a giant black hole, your black hole recharges in 2 s, Photon Sphere has no limit (1 s apart), opponents are Time Dilated (25% slower, 15% weaker shots) and their returns bend toward you. Afterwards your Event Horizon perks are off for 8 s and you are 30% slower for 3 s." } },
@@ -165,7 +165,7 @@ export function fuseBoost(id) { return byBest(RACKET[id] || RACKET.practice).sli
 // the other five stats, weakest first, and which of them a rank has lifted (rank 1 -> 1 stat ... rank 4 -> all 5)
 const OTHER_BY_RANK = [0, 1, 2, 3, 5];
 export function fuseOthers(id, rank) { return byBest(RACKET[id] || RACKET.practice).slice(2).reverse().slice(0, OTHER_BY_RANK[rank] || 0); }
-export const jackpotMult = (rank = 0) => 5 + Math.max(0, Math.min(MAX_RANK, rank | 0));   // Penny Pincher Yen multiplier: 5x at R1 .. 9x at R5
+export const jackpotMult = (rank = 0) => 3 + Math.max(0, Math.min(MAX_RANK, rank | 0));   // Penny Pincher Yen multiplier: 3x at R1 .. 7x at R5
 export function racketStats(id, rank = 0) {
   const r = RACKET[id] || RACKET.practice;
   const adj = PATCH.adjust[r.id] || {};

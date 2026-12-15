@@ -116,6 +116,10 @@
 #chatHud.typing .chg-in { display: block; }
 .chg-hint { font: 800 12px 'RR Body'; color: #fff; opacity: .55; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); padding-left: 4px; }
 #chatHud.typing .chg-hint { display: none; }
+.chg-top { display: flex; }
+.chg-x { pointer-events: auto; cursor: pointer; padding: 3px 9px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(20, 16, 12, .6); color: #fff; font: 800 12px 'RR Body'; }
+.chg-x:hover { background: rgba(20, 16, 12, .85); }
+#chatHud.closed:not(.typing) .chg-log, #chatHud.closed:not(.typing) .chg-hint { display: none; }
 
 @media (max-width: 720px) { #chatBtn { bottom: auto; top: 140px; } #chatDrawer { bottom: auto; top: 196px; height: calc(100vh - 212px); height: calc(100svh - 212px); } }
 

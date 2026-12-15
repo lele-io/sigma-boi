@@ -13,7 +13,6 @@ import { step } from "../shuttle.js";
 import { JOJO_SKILLS, JOJO_AWAKEN, JOJO_RACKETS, JOJO_TITLES, JOJO_TRAILS } from "./data.js";
 
 const FAMILY = { transcendent: "celestial", mythical: "seraph", legendary: "storm", epic: "blade" };
-const JOJO_IDS = new Set(JOJO_SKILLS.map((s) => s.id));
 
 export function installJojoContent() {
   if (globalThis.__jojoContent) return; globalThis.__jojoContent = true;
@@ -31,8 +30,6 @@ export function installJojoContent() {
   patchMatch();
 }
 
-// the local player plays JoJo (a JoJo technique or a Stand): "To Be Continued" on a lost point
-const jojoPlayer = (m) => !!m.local && (JOJO_IDS.has(m.local.skill) || !!m.local.jstand);
 function patchMatch() {
   const M = Match.prototype, P = Player.prototype;
   const useSkill = M.useSkill;
@@ -106,9 +103,7 @@ function patchMatch() {
       this.score[team]--; this.serveTeam = st; this.serveIdx = si;
       bitesTheDust(); return;
     }
-    const lost = this.local && team !== this.local.team && this.state === "rally" && jojoPlayer(this);
     awardPoint.call(this, team, reason, at);
-    if (lost) toBeContinued();
   };
   // Made in Heaven: while awake, the whole sim runs 1.5× and the other team is held back to their normal pace
   const update = M.update;
@@ -162,7 +157,6 @@ function emeraldCopies(m) {
 }
 function crimsonFlash() { const d = h("div", { class: "jj-kc" }); document.body.append(d); setTimeout(() => d.remove(), 700); }
 function bitesTheDust() { const d = h("div", { class: "jj-btd" }, h("b", {}, "BITES THE DUST"), h("span", {}, "That point never happened.")); document.body.append(d); setTimeout(() => d.remove(), 1800); }
-function toBeContinued() { const d = h("div", { class: "jj-tbc" }, h("div", { class: "jj-arrow" }, h("span", {}, "To Be Continued"))); document.body.append(d); setTimeout(() => d.remove(), 1500); }
 let mihEl = null;
 function mihOverlay(on) {
   if (on && !mihEl) { mihEl = h("div", { class: "jj-mih" }, h("i"), h("i"), h("b", {}, "MADE IN HEAVEN")); document.body.append(mihEl); }
