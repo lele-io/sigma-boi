@@ -235,6 +235,7 @@ export class Match {
     this.phShadow = upd("oth"); this.vfx = new SkillVFX(s, this.fx); this.hollows = new Hollows(this); this.ab = new AwAbil(this); if (this.opts.endless) this.endless = new EndlessAdapter(this);
 
     this.players = this.opts.players.map((pd, i) => new Player(this, { ...pd, slot: i }));
+    this.wallGame = this.players.some((q) => q.wall);   // The Wall: net clips roll over (stepShuttle)
     this.local = this.players.find((p) => p.id === this.opts.localId) || null;
     this.brains = new Map();
     // (the skill level lives on the player *description*: Player doesn't keep it, so reading p.level here made every bot Normal)
@@ -515,7 +516,17 @@ export class Match {
     step(sh, dt);
     if (sh.j && jt0 <= sh.j.at && sh.jt > sh.j.at) this.onJuke();
     // net: tape catches anything crossing low
-    if (!sh.netted && Math.sign(sh.p[0]) !== Math.sign(px) && sh.p[1] < this.ab.netH(sh) && Math.abs(sh.p[2]) < COURT.halfW + 0.4) {
+    const netH = this.ab.netH(sh);
+    // The Wall (owner 2026-12-15): a net clip never ends the rally. Either side's shot rolls over the tape and drops just past
+    // the net: the Wall dives for yours (wallSave), its own falls in your court like a net-cord drop.
+    if (!sh.netted && this.wallGame && Math.sign(sh.p[0]) !== Math.sign(px) && sh.p[1] < netH && Math.abs(sh.p[2]) < COURT.halfW + 0.4) {
+      const dir = px > 0 ? -1 : 1;
+      sh.p[0] = dir * 0.12; sh.p[1] = netH + 0.06;
+      sh.v = [dir * 2.2, 2.4, sh.v[2] * 0.3]; sh.s = 0; sh.t = 0; sh.dv = 0; sh.j = null;
+      this.fx.emit(new THREE.Vector3(...sh.p), "#ffffff", 16, 2.5, 0.4);
+      this.ui?.banner("NET CORD!", "#ffffff", 0.8);
+    }
+    if (!sh.netted && Math.sign(sh.p[0]) !== Math.sign(px) && sh.p[1] < netH && Math.abs(sh.p[2]) < COURT.halfW + 0.4) {
       sh.netted = true; sh.p[0] = px > 0 ? 0.08 : -0.08;
       sh.v = [-sh.v[0] * 0.15, Math.min(0, sh.v[1]) * 0.2, sh.v[2] * 0.2]; sh.s = 0; sh.t = 0; sh.dv = 0; sh.j = null;
       this.fx.emit(new THREE.Vector3(...sh.p), "#ffffff", 16, 2.5, 0.4);
