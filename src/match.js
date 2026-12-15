@@ -633,7 +633,7 @@ export class Match {
     this.state = "over";
     this.game.input.setWantLock(false); // free the cursor for the end screen
     const won = this.local ? w === this.local.team : null;
-    this.opts.onEnd?.({ won, winner: w, score: [...this.score], myPoints: this.local ? this.score[this.local.team] : 0, stats: { ...this.stats, dur: this.playT || 0 }, adapts: this.endless?.adapts || 0 });
+    this.opts.onEnd?.({ won, winner: w, score: [...this.score], myPoints: this.local ? this.score[this.local.team] : 0, stats: { ...this.stats, dur: this.playT || 0, wallT: this.wallT || 0 }, adapts: this.endless?.adapts || 0 });
   }
 
   // ---------------------------------------------------------------- pause (offline only: online the others keep playing)

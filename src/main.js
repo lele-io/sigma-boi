@@ -523,7 +523,8 @@ class Game {
         // The Wall: the score is always 0 – 1, so the rally length takes its place (owner)
         cfg.wall && !r.aborted ? h("div", { class: "final" }, String(r.stats.longest || 0), h("small", {}, "shot rally"))
           : h("div", { class: "final" }, `${r.score[0]} – ${r.score[1]}`),
-        h("div", { class: "endstats" }, stat("Hits", r.stats.hits), stat("Smashes", r.stats.smashes), stat("Longest rally", r.stats.longest)),
+        cfg.wall ? h("div", { class: "endstats" }, stat("Hits", r.stats.hits), stat("Time", (() => { const s = Math.floor(r.stats.wallT || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; })()), stat("Longest rally", r.stats.longest))
+          : h("div", { class: "endstats" }, stat("Hits", r.stats.hits), stat("Smashes", r.stats.smashes), stat("Longest rally", r.stats.longest)),
         wallRes, reward, techWon, racketWon, trialRes, simRes, clipBox,
         cfg.type === "online" && !r.aborted ? rematchBox(this, cfg) : null,
         h("div", { class: "row" },

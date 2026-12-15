@@ -628,7 +628,7 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   trail while the X cuts burst and white shockwave arches rise (shot 4 aimed at the real midpoint), then Asura. Dash runs along ±z.
 - First visit (no account): `accountGate` opens on a chooser page (Log in / Create account), then the form (owner, 2026-12-10). Cupidium's nameGate does the same.
 - Clips follow the ACCOUNT (owner lost his clips after the address change = new profile id): signed-in requests to /clips carry x-acct-u/k; the relay stores `ou` on upload and `clipAcctMine` (store.js) treats a clip as yours if `ou` matches, or (older clips) its `by` name is your account name.
-- End screens (owner, 2026-12-10): result card comes up 0.45 s after the match (was 1.2 s). The Wall's card shows the rally length (`N` shot rally) instead of 0 – 1.
+- End screens (owner, 2026-12-10): result card comes up 0.45 s after the match (was 1.2 s). The Wall's card shows the rally length (`N` shot rally) instead of 0 – 1, and Time (`stats.wallT`, from onOver) instead of Smashes.
   Endless has its own card (`.endrun`: points scored, best, score, adaptations = `EndlessAdapter.adapts`, New run / Menu), shown at once when you leave; the menu key is ignored once
   a match is over (a second M used to drop you on the title with the result card still coming). Restart bind `restart` (R, press twice, offline only: `match.requestRestart` -> `Game.restartMatch`).
 - 2026-12-11 batch:
