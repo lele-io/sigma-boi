@@ -67,6 +67,7 @@ export function blockedImage(el) {
 
 // ---- the "not approved" page
 function block(msg) {
+  if (CLOSED) return;   // the site-off page stays up
   let el = document.getElementById("gateBlock");
   if (!el) {
     el = document.createElement("div"); el.id = "gateBlock";
@@ -81,8 +82,16 @@ function block(msg) {
   }
   const m = el.querySelector("#gbMsg"); if (msg && m) m.textContent = msg;
 }
-// ---- site switch (dev.html → Access → Sites): this site is turned off → a "not available here" page with links to the sites that are on
+// ---- site switch (dev.html → Access → Sites): this site is turned off → a "not available here" page with links to the sites that are on.
+// It is final for this page load: the access check answering later must not take it down (unblock / block check CLOSED).
+// Devices with the dev key see it too, with an "Open anyway" button (they used to go straight in, so a site that was off looked on).
+let CLOSED = false;
+const PASS = "rallyriot.siteopen";   // sessionStorage: "Open anyway" was pressed in this tab
+const devPass = () => { try { return isDev() && sessionStorage.getItem(PASS) === "1"; } catch (e) { return false; } };
 function closed() {
+  if (CLOSED) return;
+  CLOSED = true;
+  try { window.__game?.renderer?.setAnimationLoop(null); } catch (e) {}
   document.getElementById("gateBlock")?.remove();
   const el = document.createElement("div"); el.id = "gateBlock";
   const on = SITES.filter((x) => x !== thisSite() && !siteIsOff(x, FL));
@@ -90,14 +99,25 @@ function closed() {
     <h1>This page isn’t available</h1>
     <p>Rally Riot isn’t played on <span class="nxurl">${esc(location.host + location.pathname)}</span> any more.</p>
     ${on.length ? `<p>Play here instead:</p>${on.map((x) => `<p><a class="nxbtn" href="${esc(x.url)}">${esc(x.name)}</a></p>`).join("")}` : "<p>The game is closed right now. Check back later.</p>"}
+    ${isDev() ? `<p>This site is switched off for players. This device has the dev key, so it can still go in.</p><p><button class="nxbtn" id="gbDev">Open anyway</button></p>` : ""}
     <p class="nxcode">SITE_CLOSED</p></div>`;
   document.body.classList.add("gated"); document.body.append(el);
+  el.querySelector("#gbDev")?.addEventListener("click", () => { try { sessionStorage.setItem(PASS, "1"); } catch (e) {} location.reload(); });
 }
 let FL = store.get("rallyriot.flags", null);   // game switches as last seen (flags.js caches them under the same key)
-const fetchFlags = () => fetch(RELAY_URL + "/flags", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-const siteOff = () => !isDev() && siteIsOff(thisSite(), FL);
+const fetchFlags = () => fetch(RELAY_URL + "/flags", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((f) => { if (f) store.set("rallyriot.flags", f); return f; }).catch(() => null);
+const siteOff = () => !devPass() && siteIsOff(thisSite(), FL);
+// tabs that were already open when the site was turned off: re-check every 3 minutes (visible tabs, never in the middle of a match)
+function watchSite() {
+  setInterval(async () => {
+    if (CLOSED || document.hidden) return;
+    const f = await fetchFlags(); if (f) FL = f;
+    const g = window.__game;
+    if (siteOff() && (!g || g.view === g.lobby)) closed();
+  }, 3 * 60e3);
+}
 
-const unblock = () => { document.getElementById("gateBlock")?.remove(); document.body.classList.remove("gated"); };
+const unblock = () => { if (CLOSED) return; document.getElementById("gateBlock")?.remove(); document.body.classList.remove("gated"); };
 
 // Resolves once this device is approved. The blocked page is already on screen by then and never goes away otherwise.
 export function gateBoot() {
@@ -109,10 +129,13 @@ export function gateBoot() {
     if (!FL) FL = (await fresh) || {};
     else fresh.then((f) => { if (f) { FL = f; if (siteOff()) closed(); } });
     if (siteOff()) { closed(); fresh.then((f) => { if (f && !siteIsOff(thisSite(), f)) location.reload(); }); return; }   // never resolves: the game doesn't start
+    watchSite();
     const cached = store.get("rallyriot.gate", null);
     if (cached) await take(cached);
+    if (CLOSED) return;
     if (allowed()) { unblock(); done(); fetchList().then(() => { if (!allowed()) { block("Your access was removed."); setTimeout(() => location.reload(), 1500); } }); return; }
     const ok = await fetchList();
+    if (CLOSED) return;
     if (allowed()) { unblock(); done(); return; }
     block(ok ? "" : "Couldn't reach the server.");
     knock(); let k = 0;

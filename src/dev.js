@@ -280,12 +280,12 @@ async function setFlag(k, v) {
     render();
 }
 // Sites (owner, 2026-12-11): turn each copy of the game on / off (relay flag site_<id>_off). Off = that site shows "not available
-// here" with links to the sites still on; devices with the dev key still get in everywhere.
+// here" with links to the sites still on; devices with the dev key get an "Open anyway" button there.
 function sitesCard() {
   loadFlagsOnce();
   const here = thisSite(), off = (x) => !!S.flags[siteKey(x.id)], nOn = SITES.filter((x) => !off(x)).length;
   return h("div", { class: "card" }, h("h2", {}, "Sites"),
-    h("div", { class: "sub", style: "margin-bottom:8px" }, "Where the game can be played. A site that's off shows \"This page isn't available\" with links to the sites that are on. Your devices with the dev key still get in everywhere."),
+    h("div", { class: "sub", style: "margin-bottom:8px" }, "Where the game can be played. A site that's off shows \"This page isn't available\" with links to the sites that are on. Your devices with the dev key see that page too, with an \"Open anyway\" button."),
     ...SITES.map((x) => h("div", { class: "row" },
       h("b", {}, x.name + (x === here ? " (this site)" : "")),
       h("span", { class: "sub" }, off(x) ? "OFF: players see the not-available page" : "ON: players can play here"),
