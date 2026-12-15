@@ -5,7 +5,7 @@ import { h } from "./ui.js";
 import { profile, update } from "./save.js";
 import { sfx } from "./sfx.js";
 import { recordMatch, passSummary } from "./pass.js";
-import { RACKET, RARITY } from "./rackets.js";
+import { RACKET, RARITY, jackpotMult } from "./rackets.js";
 import { bossDef } from "./bosses.js";
 
 export const PRICES = { spin: 250, spin10: 2250, lucky: 1200, scroll: 600, scroll10: 5400 };
@@ -31,9 +31,9 @@ export function difficultyMult(cfg) {
 // owner (2026-12-06): "increase money earned": every match pays YEN_K x what it used to (The Wall too)
 const YEN_K = 1.5;
 // rackets that multiply the Yen of every match played with them (Penny Pincher: all stats 1, owner 2026-12-15)
-export const YEN_RACKET = { jackpot: 5 };
 export function payout(r, cfg) {
-  const out = payoutBase(r, cfg), k = YEN_RACKET[cfg.racket || profile().equipped] || 1;
+  const id = cfg.racket || profile().equipped, out = payoutBase(r, cfg);
+  const k = id === "jackpot" ? jackpotMult((profile().ranks || {}).jackpot || 0) : 1;
   if (k === 1) return out;
   return { yen: out.yen * k, mult: Math.round(out.mult * k * 100) / 100, label: (out.mult !== 1 || out.label) ? `${out.label} · Jackpot` : "Jackpot" };
 }

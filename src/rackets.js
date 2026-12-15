@@ -46,9 +46,6 @@ export const RACKETS = [
   R("tide", "Tidebreaker", "rare", "blade", "#1f6fd1", "#5ff0ff", [5, 5, 5, 8, 5, 8, 4], "Rolls in like a wave."),
   R("frost", "Frostfang", "rare", "blade", "#bfe8ff", "#7fd6ff", [6, 6, 5, 5, 8, 4, 6], "Quick bite, cold finish."),
   R("thorn", "Thornwhip", "rare", "blade", "#2f8a3e", "#a6ff4d", [5, 5, 5, 5, 5, 7, 8], "Snaps sideways."),
-  // owner 2026-12-15: every stat at 1, but every match played with it pays 5x Yen (economy.payout `YEN_RACKET`); bots never get it (randomRacket)
-  { ...R("jackpot", "Penny Pincher", "rare", "blade", "#c9a227", "#fff1a8", [1, 1, 1, 1, 1, 1, 1], "Plays like a fly swatter. Pays like a slot machine."),
-    perk: { id: "jackpot", name: "Jackpot", text: "5x Yen from every match you play with it." } },
   R("storm", "Stormcaller", "epic", "blade", "#3a3f9e", "#8a9bff", [6, 9, 6, 9, 6, 5, 5], "Dash in. Thunder down."),
   R("venom", "Venom Curl", "epic", "blade", "#3d1a52", "#b6ff3d", [6, 6, 6, 6, 7, 6, 9], "The shuttle never flies straight."),
   R("comet", "Comet Tail", "epic", "round", "#ff7a3d", "#ffd23d", [6, 6, 9, 8, 6, 6, 5], "Leave a streak in the sky."),
@@ -91,6 +88,10 @@ export const RACKETS = [
     exclusive: "pass" },
   R("aurora", "Aurora Paradox", "transcendent", "wing", "#f4f0ff", "#8ffcff", [10, 10, 10, 11, 10, 10, 10], "Every color at once. Every answer at once."),
   R("genesis", "Genesis Prism", "transcendent", "wing", "#1a1030", "#ff9df5", [11, 11, 9, 10, 11, 9, 10], "The first light, split into a weapon."),
+  // Penny Pincher (owner 2026-12-15): Transcendent, every stat 1 (+1 to EVERY stat per fuse rank, racketStats), but every match played
+  // with it pays jackpotMult(rank) = 5x Yen at R1, +1x per rank (9x at R5) (economy.payout); bots never get it (randomRacket)
+  { ...R("jackpot", "Penny Pincher", "transcendent", "wing", "#c9a227", "#fff1a8", [1, 1, 1, 1, 1, 1, 1], "Plays like a fly swatter. Pays like a slot machine."),
+    perk: { id: "jackpot", name: "Jackpot", text: "5x Yen from every match you play with it, +1x per fuse rank (9x at R5). Each fuse rank also adds +1 to every stat." } },
   // Singular (1 in 137,500, see SINGULAR_ODDS): every stat at 14, the fused maximum (owner: "14 is the max"; Singular skips the 12 base cap) + its own perk (match.horizonSave)
   { ...R("horizon", "Event Horizon", "singular", "horizon", "#050208", "#c77dff", [14, 14, 14, 14, 14, 14, 14], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
     perk: { id: "horizon", name: "Event Horizon", text: "once every 10 s (9 s at R2, 8 R3, 7 R4, 6.5 R5), a shot about to land in your court falls into a black hole and is fired straight back. R2+ Tidal Lock: your smashes leave a gravity well where they land that drags every return made while it is up short toward it (1.5 s R2, 3 s R3, 4.5 s R4, 6 s R5). R3+ Photon Sphere: an opponent's smash that passes close to you is caught in a half orbit around you and slung back 30% faster at the most open spot of their court (twice per point, 3 s apart). R3+ Gravity Slingshot (E, every 12 s): for 0.9 s your reach grows 1.5 m as the shot is pulled to your racket, and that return goes 10% faster. R4+ Time Dilation Field (F, every 18 s): for 1.5 s the opponents' shots move 40% slower while they are on your side of the net. R4+ Mass: every hit you make in a rally adds a stack (max 5); every other shot plunges harder past the net with each stack, still landing where you aimed. R5 Galactic Core: the shots between your Mass shots are 2% faster per hit you made this rally (max +20%), and the black hole on your racket grows. R5 Domain Expansion · Schwarzschild Throne (H when full; hits, black-hole saves and photon catches fill it): for 10 s of rally time the arena becomes deep space around a giant black hole, your black hole recharges in 2 s, Photon Sphere has no limit (1 s apart), opponents are Time Dilated (25% slower, 15% weaker shots) and their returns bend toward you. Afterwards your Event Horizon perks are off for 8 s and you are 30% slower for 3 s." } },
@@ -105,7 +106,7 @@ const PAINT = {
   horizon: ["#c77dff", "stars", "horizon"], cupidium: ["#ffd25c", "solid", "cupidium"],
   practice: ["#8a93a3", "rings"], birch: ["#8a5a32", "gradient"], rec: ["#ff9d5c", "stripes"],
   gale: ["#2f9e8a", "gradient"], copper: ["#7a3b1d", "rings"], pebble: ["#4a4f5a", "carbon"],
-  jackpot: ["#fff1a8", "stars"], tide: ["#5ff0ff", "gradient"], frost: ["#ffffff", "stripes"], thorn: ["#a6ff4d", "carbon"],
+  jackpot: ["#fff1a8", "prism"], tide: ["#5ff0ff", "gradient"], frost: ["#ffffff", "stripes"], thorn: ["#a6ff4d", "carbon"],
   storm: ["#8a9bff", "flames"], venom: ["#b6ff3d", "stripes"], comet: ["#ffd23d", "flames"],
   solar: ["#fff1a8", "gradient"], abyss: ["#6b5cff", "stars"], thunderhook: ["#4ef2ff", "split", "storm"],
   starfall: ["#ff5ce1", "stars"], eclipse: ["#ff3d3d", "split"], seraph: ["#5cfff0", "gradient"],
@@ -164,10 +165,12 @@ export function fuseBoost(id) { return byBest(RACKET[id] || RACKET.practice).sli
 // the other five stats, weakest first, and which of them a rank has lifted (rank 1 -> 1 stat ... rank 4 -> all 5)
 const OTHER_BY_RANK = [0, 1, 2, 3, 5];
 export function fuseOthers(id, rank) { return byBest(RACKET[id] || RACKET.practice).slice(2).reverse().slice(0, OTHER_BY_RANK[rank] || 0); }
+export const jackpotMult = (rank = 0) => 5 + Math.max(0, Math.min(MAX_RANK, rank | 0));   // Penny Pincher Yen multiplier: 5x at R1 .. 9x at R5
 export function racketStats(id, rank = 0) {
   const r = RACKET[id] || RACKET.practice;
   const adj = PATCH.adjust[r.id] || {};
   const s = {};
+  if (r.id === "jackpot") { for (const k of STAT_KEYS) s[k] = 1 + Math.max(0, Math.min(MAX_RANK, rank | 0)); return s; }   // Penny Pincher: 1 .. 5 everywhere
   if (r.rarity === "cupidium") { for (const k of STAT_KEYS) s[k] = r.stats[k] + 0.5 * Math.max(0, Math.min(MAX_RANK, rank | 0)); return s; }   // 17 .. 19 everywhere, its own cap
   const cap = RARITY[r.rarity]?.singular ? 14 : 12;
   for (const k of STAT_KEYS) s[k] = Math.max(1, Math.min(cap, r.stats[k] + (adj[k] || 0)));
