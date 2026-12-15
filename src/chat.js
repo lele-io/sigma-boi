@@ -440,9 +440,14 @@ export function chatInGame(on, opts = {}) {
   hudIn.addEventListener("keyup", (e) => e.stopPropagation());
   hudIn.addEventListener("blur", () => { if (hud && hud.classList.contains("typing")) { hud.classList.remove("typing"); onTypingFn(false); } });
   const key = binds().chat;
-  const shut = h("button", { class: "chg-x", title: "Close chat" }, "✕");
-  shut.addEventListener("click", (e) => { e.stopPropagation(); const c = hud.classList.toggle("closed"); shut.textContent = c ? "Chat" : "✕"; shut.title = c ? "Open chat" : "Close chat"; });
-  hud = h("div", { id: "chatHud" }, h("div", { class: "chg-top" }, shut), hudLog, hudIn, h("div", { class: "chg-hint" }, `Press ${keyName(key)} to chat`));
+  const shut = h("button", { class: "chg-x" });
+  const look = (c) => { shut.textContent = c ? "Chat" : "✕"; shut.title = c ? "Open chat" : "Close chat"; };
+  shut.addEventListener("click", (e) => { e.stopPropagation(); const c = hud.classList.toggle("closed"); look(c); acctSet("rallyriot.chatClosed", c ? 1 : 0); });
+  const dms = h("button", { class: "chg-x", title: "Open your DMs" }, "DMs");
+  dms.addEventListener("click", (e) => { e.stopPropagation(); document.exitPointerLock?.(); show("dms"); });
+  const closed = !!acctGet("rallyriot.chatClosed", 0);
+  look(closed);
+  hud = h("div", { id: "chatHud", class: closed ? "closed" : "" }, h("div", { class: "chg-top" }, shut, dms), hudLog, hudIn, h("div", { class: "chg-hint" }, `Press ${keyName(key)} to chat`));
   document.body.append(hud);
   addEventListener("keydown", hudKey, true);
   hudRender();
