@@ -85,6 +85,7 @@ const SHUTTLE_SVG = `<svg viewBox="0 0 100 100"><path class="sk" d="M16 6 L84 6 
 <path class="rib" d="M27 6 L42 62 M39 6 L47 62 M50 6 L50 62 M61 6 L53 62 M73 6 L58 62 M22 22 L78 22 M27 38 L73 38"/>
 <rect class="band" x="34" y="58" width="32" height="7" rx="2"/><path class="cork" d="M35 64 L65 64 L65 72 A15 15 0 0 1 35 72 Z"/></svg>`;
 const CL_MODES = ["keys", "mash", "react", "slice"];
+const CLASH_AFTER = 2;   // s the game holds still after a clash, with the shuttle highlighted (renderPostClash)
 const CL_DUR = { keys: CLASH, mash: 6, slice: 8 };   // react: 3 rounds (clashMode builds c.goAts)
 const CL_REACT_N = 3, CL_REACT_LATE = 1.2, CL_REACT_GAP = 1.3;   // reaction rounds, "too slow" after GO, s from one GO to the next round's start
 const CL_NAME = { keys: "Key prompts", mash: "Button mash", react: "Reaction time", slice: "Slice" };
@@ -380,8 +381,9 @@ export class Match {
     const stop = this.hitstop > 0; this.hitstop = Math.max(0, this.hitstop - dt);
     if (this.clash) this.tickClash(dt);
     this.quakeStop = Math.max(0, (this.quakeStop || 0) - dt);
+    this.postClash = Math.max(0, (this.postClash || 0) - dt);
     // awakening cutscenes and domain clashes pause the game completely (owner); the cutscene / clash runs on real time
-    const scale = this.cine || this.clash || this.thrCine ? 0 : this.quakeStop > 0 ? QUAKE_SLOW : stop ? 0 : this.warp && !awPause ? WARP : this.slowmo > 0 ? 0.35 : 1;
+    const scale = this.cine || this.clash || this.thrCine || this.postClash > 0 ? 0 : this.quakeStop > 0 ? QUAKE_SLOW : stop ? 0 : this.warp && !awPause ? WARP : this.slowmo > 0 ? 0.35 : 1;
     this.acc += Math.min(dt, 0.1) * scale;
     while (this.acc >= TICK) { this.tick(TICK); this.acc -= TICK; }
     this.render(dt, this.acc / TICK);
@@ -389,6 +391,23 @@ export class Match {
     else if (this.clash) this.renderClash(dt);
     else if (this.thrCine) this.renderThrone(dt);
     if (this.cracks?.length) this.cracks = this.cracks.filter((c) => c.update(dt, this.camera));
+    this.renderPostClash(dt);
+  }
+  // after a domain clash the game holds still for CLASH_AFTER s and points out the shuttle (owner: you lost track of it)
+  renderPostClash(dt) {
+    const on = this.postClash > 0 && this.shuttleObj.visible;
+    if (!this.pcBeam) {
+      this.pcBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: "#ffe36b", transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }));
+      this.scene.add(this.pcBeam);
+    }
+    this.pcBeam.visible = on; if (!on) { this.pcRingT = 0; return; }
+    const sp = this.shuttleObj.position, h = Math.max(0.2, sp.y);
+    this.pcBeam.scale.set(1, h, 1); this.pcBeam.position.set(sp.x, h / 2, sp.z);
+    this.pcBeam.material.opacity = 0.5 + 0.4 * Math.sin(performance.now() / 90);
+    this.shHalo.scale.setScalar(0.9 + 0.3 * Math.sin(performance.now() / 120));
+    this.pcRingT = (this.pcRingT || 0) - dt;
+    if (this.pcRingT <= 0) { this.pcRingT = 0.35; this.fx.ring(sp.clone(), "#ffe36b", 2.2, 0.5, false); this.fx.ring(new THREE.Vector3(sp.x, 0.08, sp.z), "#ffe36b", 1.6, 0.5); }
   }
 
   tick(dt) {
@@ -1180,6 +1199,7 @@ export class Match {
         if (W?.hz && s.D.swallow) s.D.swallow(W.bh); else s.D.shatter(); this.fading = [...(this.fading || []), s.D]; this.burnout(s.p); }
     }
     this.fx.shake(1.4); this.ui?.flash(); sfx.boom();
+    if (!this.replay) { this.postClash = CLASH_AFTER; this.ui?.popGlowC?.("FIND THE SHUTTLE!", "#ffe36b"); }
     const lost = won ? (won === c.L ? c.R : c.L).p : null;
     this.ui?.banner(won ? `${won.p.name.toUpperCase()}'S DOMAIN WINS` : "BOTH DOMAINS SHATTER", won ? SKILL[won.p.skill]?.color || "#fff" : "#fff", 1.6);
     if (lost === this.local || !won && (this.local === c.L.p || this.local === c.R.p)) this.ui?.popGlowC?.("BURNOUT: TECHNIQUE SEALED", DEBUFF.burnout.color);
