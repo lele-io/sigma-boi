@@ -46,6 +46,9 @@ export const RACKETS = [
   R("tide", "Tidebreaker", "rare", "blade", "#1f6fd1", "#5ff0ff", [5, 5, 5, 8, 5, 8, 4], "Rolls in like a wave."),
   R("frost", "Frostfang", "rare", "blade", "#bfe8ff", "#7fd6ff", [6, 6, 5, 5, 8, 4, 6], "Quick bite, cold finish."),
   R("thorn", "Thornwhip", "rare", "blade", "#2f8a3e", "#a6ff4d", [5, 5, 5, 5, 5, 7, 8], "Snaps sideways."),
+  // owner 2026-12-15: every stat at 1, but every match played with it pays 5x Yen (economy.payout `YEN_RACKET`); bots never get it (randomRacket)
+  { ...R("jackpot", "Penny Pincher", "rare", "blade", "#c9a227", "#fff1a8", [1, 1, 1, 1, 1, 1, 1], "Plays like a fly swatter. Pays like a slot machine."),
+    perk: { id: "jackpot", name: "Jackpot", text: "5x Yen from every match you play with it." } },
   R("storm", "Stormcaller", "epic", "blade", "#3a3f9e", "#8a9bff", [6, 9, 6, 9, 6, 5, 5], "Dash in. Thunder down."),
   R("venom", "Venom Curl", "epic", "blade", "#3d1a52", "#b6ff3d", [6, 6, 6, 6, 7, 6, 9], "The shuttle never flies straight."),
   R("comet", "Comet Tail", "epic", "round", "#ff7a3d", "#ffd23d", [6, 6, 9, 8, 6, 6, 5], "Leave a streak in the sky."),
@@ -102,7 +105,7 @@ const PAINT = {
   horizon: ["#c77dff", "stars", "horizon"], cupidium: ["#ffd25c", "solid", "cupidium"],
   practice: ["#8a93a3", "rings"], birch: ["#8a5a32", "gradient"], rec: ["#ff9d5c", "stripes"],
   gale: ["#2f9e8a", "gradient"], copper: ["#7a3b1d", "rings"], pebble: ["#4a4f5a", "carbon"],
-  tide: ["#5ff0ff", "gradient"], frost: ["#ffffff", "stripes"], thorn: ["#a6ff4d", "carbon"],
+  jackpot: ["#fff1a8", "stars"], tide: ["#5ff0ff", "gradient"], frost: ["#ffffff", "stripes"], thorn: ["#a6ff4d", "carbon"],
   storm: ["#8a9bff", "flames"], venom: ["#b6ff3d", "stripes"], comet: ["#ffd23d", "flames"],
   solar: ["#fff1a8", "gradient"], abyss: ["#6b5cff", "stars"], thunderhook: ["#4ef2ff", "split", "storm"],
   starfall: ["#ff5ce1", "stars"], eclipse: ["#ff3d3d", "split"], seraph: ["#5cfff0", "gradient"],
@@ -199,7 +202,7 @@ export function summon(lucky, pity) {
 }
 export const statTotal = (id, rank = 0) => Object.values(racketStats(id, rank)).reduce((a, b) => a + b, 0);
 export function randomRacket(maxTier) {
-  const pool = RACKETS.filter((r) => RARITY[r.rarity].tier <= Math.min(5, maxTier) && !r.exclusive);
+  const pool = RACKETS.filter((r) => RARITY[r.rarity].tier <= Math.min(5, maxTier) && !r.exclusive && r.id !== "jackpot");
   return pool[Math.floor(Math.random() * pool.length)].id;
 }
 

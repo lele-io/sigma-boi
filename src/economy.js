@@ -30,7 +30,14 @@ export function difficultyMult(cfg) {
 // 11-3 with long rallies paid more than an 11-0 against the same bot).
 // owner (2026-12-06): "increase money earned": every match pays YEN_K x what it used to (The Wall too)
 const YEN_K = 1.5;
+// rackets that multiply the Yen of every match played with them (Penny Pincher: all stats 1, owner 2026-12-15)
+export const YEN_RACKET = { jackpot: 5 };
 export function payout(r, cfg) {
+  const out = payoutBase(r, cfg), k = YEN_RACKET[cfg.racket || profile().equipped] || 1;
+  if (k === 1) return out;
+  return { yen: out.yen * k, mult: Math.round(out.mult * k * 100) / 100, label: (out.mult !== 1 || out.label) ? `${out.label} · Jackpot` : "Jackpot" };
+}
+function payoutBase(r, cfg) {
   const mine = r.myPoints ?? 0, theirs = (r.score?.[0] ?? 0) + (r.score?.[1] ?? 0) - mine;
   let yen;
   if (cfg.wall) {   // The Wall: one rally; Yen grows faster the longer it lasts
