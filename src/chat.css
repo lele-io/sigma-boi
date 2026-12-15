@@ -36,8 +36,11 @@
 .chpull small { font-size: 12px; color: var(--p1); opacity: .85; }
 .chpull::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .28) 50%, transparent 58%) no-repeat; background-size: 250% 100%; animation: chshine 3.6s linear infinite; }
 @keyframes chshine { from { background-position: 130% 0; } 60%, to { background-position: -60% 0; } }
-.chpull.hud { margin: 6px 0; padding: 10px 12px; width: auto; }
-.chpull.hud strong { font-size: 24px; }
+.chpull.hud { margin: 3px 0; padding: 5px 9px; gap: 7px; width: auto; }
+.chpull.hud > svg, .chpull.hud > img { width: 26px; height: 26px; }
+.chpull.hud .chp-t { gap: 0; font-size: 12px; }
+.chpull.hud strong { font-size: 15px; }
+.chpull.hud small { font-size: 12px; }
 #chatBtn.horizon, #chatBtn.cupidium { --g: #f0a92b; border-color: var(--g); animation: chglow 1.4s ease-in-out infinite alternate; }
 #chatBtn.cupidium { --g: #ff5c9a; }
 @keyframes chglow { from { box-shadow: 0 0 0 1px var(--g); } to { box-shadow: 0 0 0 4px var(--g); } }

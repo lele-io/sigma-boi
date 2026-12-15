@@ -1,14 +1,14 @@
 // Which Event Horizon convene plays (screens.js reveal). "cine" = horizoncine.js (Singularity), "mosaic" = horizonmosaic.js (Silver Palace style),
-// "classic" = convene.js, the first one, which also covers weak graphics settings and a failed download. The owner picks: change HZ_VERSION.
+// "classic" = convene.js, the first one, which also covers a failed download. The owner picks: change HZ_VERSION.
+// Graphics settings (Ultra low / Performance / Low graphics) do NOT switch it to classic (owner 2026-12-15: Singularity plays no matter what).
 // localStorage "rallyriot.hz" overrides it on one device (for comparing them).
 import { h } from "./ui.js";
 import { playHorizonConvene } from "./convene.js";
-import { profile } from "./save.js";
 export const HZ_VERSION = "cine";
 
 export async function playHorizon(opts) {
-  const s = profile().settings || {}, v = localStorage.getItem("rallyriot.hz") || HZ_VERSION;
-  if (v === "classic" || s.potato || s.perf || s.lowFx) return playHorizonConvene(opts);
+  const v = localStorage.getItem("rallyriot.hz") || HZ_VERSION;
+  if (v === "classic") return playHorizonConvene(opts);
   const black = h("div", { class: "hzc" }); document.body.append(black);   // it opens on black anyway: the models load behind it
   try {
     const K = v === "mosaic" ? (await import("./horizonmosaic.js")).HorizonMosaic : (await import("./horizoncine.js")).HorizonCine; await K.load();

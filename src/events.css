@@ -39,8 +39,10 @@
 
 /* trials: star track + stage nodes + one detail card */
 .tr-page { gap: 18px; }
-.tr-head { display: grid; grid-template-columns: auto 1fr auto; gap: 40px; align-items: center; }
-.tr-track { position: relative; height: 64px; margin: 0 30px 0 20px; }
+/* .tr-page prefix: modes.css also has a .tr-head (flex), loaded later, which squashed the star track to 0 px and stacked every
+   milestone node on one spot (the disabled 24★ node on top ate the clicks on the ones under it) */
+.tr-page .tr-head { display: grid; grid-template-columns: auto 1fr auto; gap: 40px; align-items: center; }
+.tr-page .tr-track { position: relative; height: 64px; margin: 0 30px 0 20px; min-width: 240px; }
 .tr-bar { position: absolute; left: 0; right: 0; top: 30px; height: 4px; background: rgba(255, 255, 255, .1); }
 .tr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb35a, var(--ec)); box-shadow: 0 0 10px var(--ec); }
 .tr-node { position: absolute; top: 6px; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; width: 52px; padding: 4px 0; border: 1px solid var(--pline);
@@ -87,7 +89,7 @@
 .tr-detail.done .tr-stat { color: var(--win); }
 .tr-dr .btn.big { font-size: 22px; padding: 14px 34px; }
 .tr-dr .btn.bossbtn { border-color: var(--bc); box-shadow: 0 4px 0 color-mix(in srgb, var(--bc) 40%, #000); }
-@media (max-width: 1000px) { .tr-nodes { grid-template-columns: repeat(4, 1fr); } .tr-head, .tr-detail { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .tr-nodes { grid-template-columns: repeat(4, 1fr); } .tr-page .tr-head, .tr-detail { grid-template-columns: 1fr; } }
 
 /* token shop */
 .tok { display: inline-block; width: 26px; height: 26px; border-radius: 50%; vertical-align: -6px;
