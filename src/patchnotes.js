@@ -117,7 +117,7 @@ const UPD = [
       "Loadout": ["Rackets and techniques are split into sections: spins, Rally Pass, bosses"],
       "Chat": ["Your equipped title shows next to your name in chat", "During a match the big-pull card in the chat log is smaller"],
       "Fixes": ["Court Trials: the star milestone rewards (like the Lucky Spins) could not be claimed; the reward track is back and every milestone claims",
-        "The Event Horizon and Cupidium cutscenes now play on every graphics setting, Ultra low included"],
+        "The old Event Horizon cutscene is gone: the new one (and Cupidium's) plays on every graphics setting, Ultra low included", "While a big-pull cutscene plays, the title screen behind it stops drawing, so the cutscene runs smoother"],
       "Techniques": ["Flow's icon is now a soccer ball", "Watch every Cupidium power in slow motion: Techniques → Racket powers"] } },
 ].map((u, i) => ({ ...u, n: i + 1 })).reverse();   // shown newest first
 const KEY = "rallyriot.seenUpd", VIEWED = "rallyriot.viewedUpd";

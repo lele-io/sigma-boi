@@ -491,7 +491,8 @@ function reveal(host, lobby, results, done) {
   const next = () => {
     if (i >= results.length) return results.length > 1 ? summary() : finish();
     const x = results[i++], { r, isNew, refund } = x;
-    if (RARITY[r.rarity].singular && !shownHz.has(x)) { convene(x).then(next); return; }
+    // a cutscene that could not load (false) falls back to the normal reveal card for this pull (shownHz already has it)
+    if (RARITY[r.rarity].singular && !shownHz.has(x)) { convene(x).then((ok) => { if (ok === false) i--; next(); }); return; }
     box.innerHTML = "";
     const skip = results.length > 1 ? h("button", { class: "btn", onclick: () => { lobby.endSummon(); summary(); } }, "Skip all") : null;
     const skipAnim = h("button", { class: "btn hot", onclick: () => { sfx.ui(); lobby.skipSummon(); } }, "Skip animation");

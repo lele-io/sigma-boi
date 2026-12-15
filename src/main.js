@@ -188,6 +188,9 @@ class Game {
     if (this.grade) this.grade.uniforms.uTime.value = t / 1000;
     // a view can turn the glow down (bloomK: the summon reveal, bright domains) so the racket / the shuttle stay readable
     if (!this.view) return;
+    // a full-screen convene (Event Horizon Singularity / Cupidium, overlay `.hzc`) covers the island and has its own renderer: the title
+    // island is neither updated nor drawn while it plays, so the GPU / CPU only work on the cutscene (owner 2026-12-15: no lag, same quality)
+    if (this.view === this.lobby && document.querySelector(".hzc")) return;
     this.view.update(dt);
     // Ultra low (gfx.js): draw at most POTATO_FPS times a second (the game still updates every frame) and keep scenery hidden
     if (gfx().potato) {
