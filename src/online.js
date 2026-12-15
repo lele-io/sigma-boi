@@ -12,8 +12,11 @@ import { BOSS_IDS, bossDef, bossLive } from "./bosses.js";
 import { h } from "./ui.js";
 import { connect, Session, RELAY_URL } from "./net.js";
 import { gateToken } from "./ban.js";
-import { profile } from "./save.js";
-import { randomRacket } from "./rackets.js";
+import { profile, update } from "./save.js";
+import { randomRacket, RACKET, RARITY } from "./rackets.js";
+import { SKILL, skillGlyph, techRarityColor } from "./skills.js";
+import { racketIcon } from "./screens.js";
+import { standArt } from "./pass.js";
 import { normalizeLook, randomLook } from "./looks.js";
 import { sfx } from "./sfx.js";
 
@@ -88,6 +91,10 @@ function makeParty(game, conn, code, me, isHost, pub) {
   };
   party.setPublic = (on) => { party.pub = on; party.bump(); };
   if (isHost) {
+    // owner: an ended party stayed listed for a while. Leaving from the match / end screen closes the room through Session.close
+    // (not the lobby's Leave), which never told the list; now every close of the host's room takes it off the list at once
+    const close0 = conn.close.bind(conn);
+    conn.close = () => { close0(); if (party.listed) { party.listed = false; post({ gone: true }); } };
     const iv = setInterval(() => { party.bump(); if (!conn.open) { clearInterval(iv); removeEventListener("pagehide", bye); } }, 15000);
     const bye = () => { if (party.listed) post({ gone: true }); };
     addEventListener("pagehide", bye);
@@ -115,9 +122,11 @@ async function room(game, box, code, isHost, { pub = true, spectate = false } = 
   const conn = connect("p-" + code, me);
   const party = makeParty(game, conn, code, me, isHost, pub);
   const myLook = normalizeLook(p.look);
-  const myRank = (p.ranks || {})[p.equipped] || 0, mySkill = p.skill || "";
+  // party loadout (owner 2026-12-13): racket + technique can be changed in the lobby; everyone presses Ready, the host can start once all are
+  const mine = () => { const q = profile(); return { name: q.name, racket: q.equipped, rank: (q.ranks || {})[q.equipped] || 0, skill: q.skill || "", look: myLook, trail: trailColor() || "", fv: myFv(), stand: myStand(), ready }; };
+  let ready = false, connected = false;
   const members = new Map(), specs = new Map();
-  if (spectate) specs.set(me, { name: p.name }); else members.set(me, { name: p.name, racket: p.equipped, rank: myRank, skill: mySkill, look: myLook, trail: trailColor() || "", fv: myFv(), stand: myStand() });
+  if (spectate) specs.set(me, { name: p.name }); else members.set(me, mine());
   let hostId = isHost ? me : null, size = 1, done = false;
   box.innerHTML = "";
   const list = h("div", { class: "col", style: "gap:6px" }), info = h("div", { class: "muted" }), specLine = h("div", { class: "muted" });
@@ -130,25 +139,66 @@ async function room(game, box, code, isHost, { pub = true, spectate = false } = 
   const drawMode = () => { modeSeg.innerHTML = ""; for (const [n, v] of [["Teams", "teams"], ["vs Boss", "boss"]]) modeSeg.append(h("button", { class: (mode === v ? "on" : "") + (v === "boss" ? " bossseg" : ""), onclick: () => { mode = v; drawMode(); drawBoss(); draw(); } }, n)); sizeSeg.style.display = mode === "boss" ? "none" : ""; };
   const visSeg = h("div", { class: "seg" });
   const drawVis = () => { visSeg.innerHTML = ""; for (const [n, v] of [["Public", true], ["Private", false]]) visSeg.append(h("button", { class: party.pub === v ? "on" : "", onclick: () => { party.setPublic(v); drawVis(); } }, n)); };
-  const start = h("button", { class: "btn start", disabled: true, onclick: () => go() }, "Start");   // enabled once the room is connected
+  const start = h("button", { class: "btn start", disabled: true, onclick: () => go() }, "Start");   // enabled once connected + everyone is Ready
+  // your racket / technique / Stand pickers: the Loadout's icon cards (owned only, rarest first); picking one equips it and un-readies you
+  const tier = (r) => RARITY[r]?.tier ?? 0;
+  let tab = "rackets";
+  const tabs = h("div", { class: "seg pltabs" }), pgrid = h("div", { class: "rgrid plgrid" });
+  const pick = (fn) => { update(fn); ready = false; sfx.ui(); fillSel(); refreshMe(); };
+  const card = (on, cls, rc, art, name, onclick, extra) => h("button", { class: "rcard " + cls + (on ? " eq" : ""), style: `--rc:${rc}`, onclick }, art, h("div", { class: "rn" }, name), extra || null);
+  function fillSel() {
+    const q = profile(), standsOn = jojoLive() && Object.keys(q.stands || {}).some((id) => STANDS[id]);
+    if (tab === "stands" && !standsOn) tab = "rackets";
+    tabs.innerHTML = "";
+    for (const [k, n] of [["rackets", "Racket"], ["skills", "Technique"], ...(standsOn ? [["stands", "Stand"]] : [])])
+      tabs.append(h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; sfx.ui(); fillSel(); } }, n));
+    pgrid.innerHTML = "";
+    if (tab === "rackets") {
+      Object.keys(q.inv || {}).filter((id) => q.inv[id] > 0 && RACKET[id]).sort((a, b) => tier(RACKET[b].rarity) - tier(RACKET[a].rarity) || RACKET[a].name.localeCompare(RACKET[b].name))
+        .forEach((id) => { const r = RACKET[id], rk = (q.ranks || {})[id] || 0;
+          pgrid.append(card(id === q.equipped, RARITY[r.rarity]?.prism ? "prism" : "", RARITY[r.rarity]?.color, racketIcon(r), r.name, () => pick((x) => (x.equipped = id)), rk ? h("div", { class: "rank" }, "R" + (1 + rk)) : null)); });
+    } else if (tab === "skills") {
+      pgrid.append(card(!q.skill, "skcard", "#8a8a92", h("span", { class: "plnone" }, "—"), "No technique", () => pick((x) => (x.skill = ""))));
+      Object.keys(q.skills || {}).filter((id) => q.skills[id] > 0 && SKILL[id]).sort((a, b) => tier(SKILL[b].rarity) - tier(SKILL[a].rarity) || SKILL[a].name.localeCompare(SKILL[b].name))
+        .forEach((id) => pgrid.append(card(id === q.skill, "skcard", techRarityColor(id), skillGlyph(id, 52), SKILL[id].name, () => pick((x) => (x.skill = id)))));
+    } else {
+      pgrid.append(card(!q.stand, "stcard", "#8a8a92", h("span", { class: "plnone" }, "—"), "No Stand", () => pick((x) => (x.stand = ""))));
+      Object.keys(q.stands || {}).filter((id) => q.stands[id] && STANDS[id])
+        .forEach((id) => pgrid.append(card(id === q.stand, "stcard", STANDS[id].color, standArt(id, "", 52), STANDS[id].name, () => pick((x) => (x.stand = id)))));
+    }
+  }
+  const readyBtn = h("button", { class: "btn hot", onclick: () => { ready = !ready; sfx.ui(); refreshMe(); } }, "Ready");
+  const loadout = spectate ? null : h("div", { class: "plload" }, h("div", { class: "plhead" }, tabs, readyBtn), pgrid);
+  function refreshMe() {
+    if (spectate) return;
+    members.set(me, mine());
+    readyBtn.textContent = ready ? "Ready ✓" : "Ready"; readyBtn.classList.toggle("on", ready);
+    draw(); if (connected) hi();
+  }
   const leave = h("button", { class: "btn", onclick: () => { done = true; conn.close(); party.bump(); box.replaceWith(privateTab(game)); } }, "Leave");
-  box.append(h("div", { class: "roomcode" }, spectate ? "SPECTATING " : "PARTY ", h("b", {}, code)), list, specLine, info,
+  box.append(h("div", { class: "roomcode" }, spectate ? "SPECTATING " : "PARTY ", h("b", {}, code)), list, specLine, loadout, info,
     isHost ? h("div", { class: "row", style: "justify-content:flex-start;flex-wrap:wrap" }, modeSeg, bossSeg, sizeSeg, visSeg, start, leave) : h("div", { class: "row" }, leave));
   const draw = () => {
     list.innerHTML = "";
-    [...members].forEach(([id, m], i) => list.append(h("div", { class: "member" }, h("span", { class: "dot t" + (mode === "boss" ? 0 : i % 2) }), m.name, id === hostId ? h("span", { class: "chip" }, "HOST") : null, id === me ? h("span", { class: "muted" }, "(you)") : null)));
+    [...members].forEach(([id, m], i) => list.append(h("div", { class: "member" }, h("span", { class: "dot t" + (mode === "boss" ? 0 : i % 2) }), m.name, id === hostId ? h("span", { class: "chip" }, "HOST") : null, id === me ? h("span", { class: "muted" }, "(you)") : null,
+      h("span", { class: "plgear muted" }, `${RACKET[m.racket]?.name || "Racket"}${m.rank ? " R" + (1 + m.rank) : ""} · ${SKILL[m.skill]?.name || "No technique"}${m.stand && STANDS[m.stand] ? " · " + STANDS[m.stand].name : ""}`),
+      h("span", { class: "plready" + (m.ready ? " on" : "") }, m.ready ? "READY" : "NOT READY"))));
+    const allReady = [...members.values()].every((m) => m.ready);
+    if (start.dataset.conn) start.disabled = !allReady;
+    start.title = allReady ? "" : "Everyone has to press Ready first";
     specLine.textContent = specs.size ? "👻 Watching: " + [...specs.values()].map((s) => s.name).join(", ") : "";
     info.textContent = isHost && mode === "boss" ? `Everyone teams up against ${bossDef(bossId).name} (${Math.min(4, members.size)}v1, Yen ×${bossDef(bossId).mult}${members.size >= 3 ? ", bigger court" : ""})${members.size > 4 ? ". Only the first 4 play, the rest watch" : ""}. · code ${code}`
       : isHost ? `Teams alternate in join order. Empty seats are bots. ${party.pub ? "Listed under Active parties." : "Private: only people with the code"} · code ${code}`
-      : spectate ? "You'll watch as a ghost when the match starts (WASD, Space up, Shift down; change them in Settings)." : "Waiting for the host to start…";
+      : spectate ? "You'll watch as a ghost when the match starts (WASD, Space up, Shift down; change them in Settings)." : ready ? "Waiting for the host to start…" : "Pick your racket and technique, then press Ready.";
+    if (isHost && ![...members.values()].every((m) => m.ready)) info.textContent += " · Start unlocks when everyone is Ready.";
     if (isHost && size * 2 < members.size) { size = Math.min(3, Math.ceil(members.size / 2)); party.size = size; drawSize(); }
     party.players = members.size;
   };
-  drawSize(); drawVis(); drawMode(); drawBoss();
+  drawSize(); drawVis(); drawMode(); drawBoss(); fillSel();
   try { await conn.ready; } catch (e) { info.textContent = "Can't reach the online server right now."; return; }
   if (isHost) party.bump();
-  start.disabled = false;
-  const hi = (to) => conn.send({ k: "hi", from: me, name: p.name, racket: p.equipped, rank: myRank, skill: mySkill, look: myLook, trail: trailColor() || "", fv: myFv(), stand: myStand(), host: isHost, spec: spectate }, to);
+  start.dataset.conn = 1; connected = true;
+  function hi(to) { const m = mine(); conn.send({ k: "hi", from: me, name: m.name, racket: m.racket, rank: m.rank, skill: m.skill, look: myLook, trail: m.trail, fv: m.fv, stand: m.stand, ready: spectate ? false : ready, host: isHost, spec: spectate }, to); }
   const off = conn.on((m) => {
     if (m.k === "hello") { if (!isHost && !m.members.length) info.textContent = "No party with that code (yet)."; hi(); }
     if (m.k === "join") hi(m.id);
@@ -156,7 +206,7 @@ async function room(game, box, code, isHost, { pub = true, spectate = false } = 
       if (m.host) hostId = m.from;
       // a party holds 6 players; anyone past that (or asking to watch) spectates
       if (m.spec || (!members.has(m.from) && members.size >= 6)) specs.set(m.from, { name: m.name });
-      else members.set(m.from, { name: m.name, racket: m.racket, rank: m.rank | 0, skill: String(m.skill || ""), look: normalizeLook(m.look), trail: /^#[0-9a-f]{6}$/i.test(m.trail || "") ? m.trail : "", fv: Math.max(0, Math.min(4, m.fv | 0)), stand: okStand(m.stand) });
+      else members.set(m.from, { name: m.name, racket: m.racket, rank: m.rank | 0, skill: String(m.skill || ""), look: normalizeLook(m.look), trail: /^#[0-9a-f]{6}$/i.test(m.trail || "") ? m.trail : "", fv: Math.max(0, Math.min(4, m.fv | 0)), stand: okStand(m.stand), ready: !!m.ready });
       draw(); if (isHost) party.bump();
     }
     if (m.k === "leave") { members.delete(m.id); specs.delete(m.id); if (m.id === hostId) info.textContent = "The host left."; draw(); if (isHost) party.bump(); }
@@ -165,7 +215,15 @@ async function room(game, box, code, isHost, { pub = true, spectate = false } = 
     if (m.k === "start") { off(); begin(m); }
   });
   draw();
+  // owner: a party stayed listed with nobody in it. Closing the Party panel (X / Esc / another menu) without pressing Leave kept
+  // the room open and the host kept re-listing it every 15 s. Now the lobby panel going away before a match starts = Leave.
+  let begun = false;
+  const gone = setInterval(() => {
+    if (done || begun || !conn.open) { clearInterval(gone); return; }
+    if (!box.isConnected) { clearInterval(gone); done = true; off(); conn.close(); party.bump(); }
+  }, 1000);
   function go() {
+    if (![...members.values()].every((m) => m.ready)) return;
     const boss = mode === "boss";
     const humans = [...members].slice(0, boss ? 4 : 99).map(([id, m], i) => ({ id, name: m.name, racket: m.racket, rank: m.rank || 0, skill: m.skill || "", look: m.look, trail: m.trail || "", fv: m.fv | 0, stand: m.stand || "", team: boss ? 0 : i % 2 }));
     const n = boss ? humans.length : size;
@@ -175,6 +233,7 @@ async function room(game, box, code, isHost, { pub = true, spectate = false } = 
   }
   function begin(m) {
     if (done) return;
+    begun = true;
     const watching = spectate || !m.roster.some((q) => q.id === me);
     if (!game.RAPIER) { game.physics.then(() => begin(m)); return; }   // physics loads after the title (main.js): wait for it
     startOnline(game, { conn, me, hostId: m.host, size: m.size, roster: m.roster, points: m.points, spectate: watching, party });
@@ -182,6 +241,7 @@ async function room(game, box, code, isHost, { pub = true, spectate = false } = 
   // joined mid-match: build the same match with no player of our own, then jump to the host's snapshot
   function watch(start, snap) {
     if (done) return;
+    begun = true;
     if (!game.RAPIER) { game.physics.then(() => watch(start, snap)); return; }
     const mt = startOnline(game, { conn, me, hostId: start.host, size: start.size, roster: start.roster, points: start.points, spectate: true, party });
     if (snap) mt.applySync(snap);

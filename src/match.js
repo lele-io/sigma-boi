@@ -63,14 +63,35 @@ const clStreakK = (n) => (n >= 3 ? 2 : n >= 2 ? 1.5 : 1);
 // (Easy ~1.6 points a prompt, Nightmare ~2.5; a human who perfects everything gets 3)
 const clBotRoll = (lv) => { const r = Math.random(), pf = 0.25 + 0.5 * lv, gd = (1 - pf) * 0.6; return r < pf ? CL_PTS.perfect : r < pf + gd ? CL_PTS.good : 0; };
 // One round, its mechanism rolled per clash (owner 2026-12-13, after Wayground's Tug of War mini-games): key prompts (above), button
-// mash (Space / click), reaction time (press on GO, early = foul) or slice (hold click and swipe the orbs, fruit-ninja style; bombs
+// mash (Space / click), reaction time (press on GO, early = foul) or slice (move the mouse through the orbs, no click needed, fruit-ninja style; bombs
 // cost points). The mode comes from both owners' ids + the clash count (same on every client); the host also sends it in "clp".
+const SLICE_TRAIL = 0.3;   // s a cursor trail point stays (slice clash)
+// slice clash shuttlecocks: positions / speeds in % of the screen per second, g = gravity. Plain projectile arcs (fruit-ninja style):
+// thrown up at an angle from the bottom or from low on a side, they rise, peak and fall back out; the cork leads along the flight.
+const SLICE_BOMBS = 2;   // guaranteed bombs per slice round (more can still come from the 15% roll)
+const SLICE_MAX = 3;   // at most this many uncut shuttles on screen at once
+const SLICE_PATTERNS = ["toss", "toss", "side"];
+const rnd = (a, b) => a + Math.random() * (b - a), sgn = () => (Math.random() < 0.5 ? -1 : 1);
+function sliceSpawn(pat) {
+  if (pat === "side") {   // from low on the left / right edge, angled up and in
+    const d = sgn(), y = rnd(68, 92), g = 75; return [{ x: 50 - d * 56, y, vx: d * rnd(22, 34), vy: -Math.sqrt(2 * g * (y - rnd(12, 32))), g }];   // peaks 12-32% from the top
+  }
+  // toss: up from the bottom at an angle, landing somewhere across the screen
+  const x = rnd(12, 88), to = Math.max(8, Math.min(92, x + (x < 50 ? 1 : -1) * rnd(15, 50))), g = 80, vy = -Math.sqrt(2 * g * (110 - rnd(10, 30)));   // peaks 10-30% from the top
+  const T = 2 * -vy / g + 0.2;   // about the time to fall back below the screen
+  return [{ x, y: 110, vx: (to - x) / T, vy, g }];
+}
+const SHUTTLE_SVG = `<svg viewBox="0 0 100 100"><path class="sk" d="M16 6 L84 6 L64 62 L36 62 Z"/>
+<path class="rib" d="M27 6 L42 62 M39 6 L47 62 M50 6 L50 62 M61 6 L53 62 M73 6 L58 62 M22 22 L78 22 M27 38 L73 38"/>
+<rect class="band" x="34" y="58" width="32" height="7" rx="2"/><path class="cork" d="M35 64 L65 64 L65 72 A15 15 0 0 1 35 72 Z"/></svg>`;
 const CL_MODES = ["keys", "mash", "react", "slice"];
-const CL_DUR = { keys: CLASH, mash: 6, slice: 8 };   // react: until 1.6 s after GO
+const CL_DUR = { keys: CLASH, mash: 6, slice: 8 };   // react: 3 rounds (clashMode builds c.goAts)
+const CL_REACT_N = 3, CL_REACT_LATE = 1.2, CL_REACT_GAP = 1.3;   // reaction rounds, "too slow" after GO, s from one GO to the next round's start
 const CL_NAME = { keys: "Key prompts", mash: "Button mash", react: "Reaction time", slice: "Slice" };
-const CL_TEXT = { keys: "PRESS THE KEY YOU SEE (W A S D)", mash: "MASH SPACE / CLICK!", react: "WAIT FOR GO… THEN PRESS SPACE / CLICK", slice: "HOLD CLICK AND SWIPE THE ORBS!" };
+const CL_TEXT = { keys: "PRESS THE KEY YOU SEE (W A S D)", mash: "MASH SPACE / CLICK!", react: "WAIT FOR GO… THEN PRESS SPACE / CLICK", slice: "SLICE THE SHUTTLES WITH YOUR MOUSE!" };
 const clSeed = (a, b, n) => { let x = 7; for (const ch of `${a.id}|${b.id}|${n}`) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x; };
-const clReact = (rt) => Math.max(1, 12 * (1 - rt));   // points for a reaction: 0.2 s = 9.6, 0.5 s = 6, slower than 0.92 s = 1
+// bot reaction times: the average of every player's reaction presses ± 60 ms (reactavg.js; owner 2026-12-14: bots were too hard)
+const CL_BAR_K = { react: 3 };   // react: the bar moves 3x per round won (1-0 = 60% of the way, 2-0 = all the way)
 const clHit = (inp) => inp.pressed("Space") || inp.pressed("Mouse0");
 const CLASH_HELP = 0.5;  // team clash: each teammate's points are worth half of the domain owner's
 const BURNOUT = 6;       // s: losing a clash burns your technique out (sealed), like a JJK domain user after their domain
@@ -874,7 +895,7 @@ export class Match {
     }
     this.clash = { L, R, t: -CLASH_READY, P: 0, n: {}, d: {}, r: {}, st: {}, send: 0, el, end: false, tl: [], tlT: 0, mash: mine || helper, helper: helper ? (me.team === a.team ? a : b) : null, rx: {} };
     const seed = clSeed(L.p, R.p, this.clashN = (this.clashN || 0) + 1);
-    this.clashMode(this.clash, CL_MODES[seed % CL_MODES.length], 1.3 + ((seed >>> 8) % 1000) / 1000 * 2.2);
+    this.clashMode(this.clash, this.authority && !this.replay ? CL_MODES[Math.floor(Math.random() * CL_MODES.length)] : CL_MODES[seed % CL_MODES.length], 1.3 + ((seed >>> 8) % 1000) / 1000 * 2.2);
     // replay: the recorded tug-of-war (push timeline + result) comes from the next "ce" event
     if (this.replay) { const ce = this.replay.clashAfter(); if (ce) { this.clash.tl = ce[3] || []; this.clash.w = ce[2]; } }
     sfx.boom(); this.fx.shake(1.2); this.ui?.flash();
@@ -882,11 +903,42 @@ export class Match {
   // set (or, from the host, correct) the clash's mechanism: its length, the line under the bar, the intro caption
   clashMode(c, mode, goAt = c.goAt) {
     c.mode = mode; c.goAt = goAt; c.decay = mode === "keys" ? CL_DECAY : 1;
-    c.dur = mode === "react" ? goAt + 1.6 : CL_DUR[mode];
+    c.dur = CL_DUR[mode];
+    // reaction time = best of 3 rounds (owner 2026-12-13): each round goes to whoever reacts fastest (fewest ms; per team the fastest
+    // member counts); pressing before GO or not at all in 1.2 s = no time = that round is lost (both = nobody's). More rounds wins; a tie
+    // in rounds goes to the lower average time. 2 rounds up ends it early. Host / offline judges (clashJudge). The GO times all come
+    // from goAt (host's "G"), so every client agrees: round 1 waits goAt, later rounds 1-2.8 s after the previous round ends.
+    if (mode === "react") {
+      rtRefresh();
+      c.goAts = []; let s = 0;
+      for (let i = 0; i < CL_REACT_N; i++) { const g = i ? s + 1 + ((goAt * (7.31 + i * 3.7)) % 1) * 1.8 : goAt; c.goAts.push(g); s = g + CL_REACT_GAP; }
+      c.dur = s + 0.3;
+    }
     if (!c.el) return;
     c.el.dataset.mode = mode;
     const t = c.el.querySelector(".cl-mash"); if (t) t.textContent = c.helper ? `HELP ${c.helper.name.toUpperCase()}! ${CL_TEXT[mode]}` : c.mash ? CL_TEXT[mode] : "CLASH!";
-    const m = c.el.querySelector(".cl-mode"); if (m) m.textContent = CL_NAME[mode];
+    const m = c.el.querySelector(".cl-mode"); if (m) m.textContent = mode === "react" ? `${CL_NAME[mode]} · best of ${CL_REACT_N}` : CL_NAME[mode];
+  }
+  // reaction rounds (host / offline): once a round's window closes, the fastest valid time per team wins it (+1 round to that owner)
+  clashJudge(c, team) {
+    c.judged ||= 0;
+    while (c.judged < c.goAts.length && c.t >= c.goAts[c.judged] + CL_REACT_GAP - 0.05) {
+      const i = c.judged++;
+      const best = (s) => this.players.reduce((b, q) => { const v = team(q) === s ? c.rts?.[q.id]?.[i] : null; return typeof v === "number" && v < b ? v : b; }, Infinity);
+      const a = best(c.L), b = best(c.R), w = a < b ? 0 : b < a ? 1 : -1;
+      if (w >= 0) { const o = (w ? c.R : c.L).p; c.n[o.id] = (c.n[o.id] || 0) + 1; }
+      (c.rw ||= []).push([a, b, w]);
+      const won = [0, 1].map((k) => c.rw.filter((r) => r[2] === k).length);
+      if (Math.max(...won) >= 2) c.dur = Math.min(c.dur, c.t + 1);   // best of 3 decided
+    }
+  }
+  // react winner: more rounds, else the lower average of each side's valid round times ("" = nobody)
+  clashReactWinner(c) {
+    const rw = c.rw || [], won = [0, 1].map((k) => rw.filter((r) => r[2] === k).length);
+    if (won[0] !== won[1]) return won[0] > won[1] ? c.L.p.id : c.R.p.id;
+    const avg = (k) => { const v = rw.map((r) => r[k]).filter((x) => x !== Infinity); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : Infinity; };
+    const a = avg(0), b = avg(1);
+    return a < b ? c.L.p.id : b < a ? c.R.p.id : "";
   }
   clashRef(q) { return AWAKEN[q.skill]?.ref || (q.boss ? 1.2 : 1); }
   tickClash(dt) {
@@ -895,6 +947,7 @@ export class Match {
     if (c.t < 0) {   // the announcement: presses don't count yet
       const cd = c.el?.querySelector(".cl-count"), n = Math.ceil(-c.t * 3 / CLASH_READY);
       if (cd && c.cd !== n) { c.cd = n; cd.textContent = "GET READY · " + n; }
+      if (this.authority && this.net && !c.sentM) { c.sentM = true; this.net.send({ k: "clp", P: 0, M: c.mode, G: c.goAt }); }
       if (!this.replay) inp.endTick();
       return;
     }
@@ -930,9 +983,10 @@ export class Match {
         }
         this.clashAdd(c, q.id, pts);
       }
-      const pw = (s) => this.players.reduce((t, q) => t + (team(q) === s ? (c.n[q.id] || 0) * (q === s.p ? 1 : CLASH_HELP) : 0), 0) * this.clashRef(s.p);
+      if (this.authority && c.mode === "react") this.clashJudge(c, team);
+      const pw = (s) => this.players.reduce((t, q) => t + (team(q) === s ? (c.n[q.id] || 0) * (q === s.p ? 1 : CLASH_HELP) : 0), 0) * (c.mode === "keys" ? this.clashRef(s.p) : 1);   // mash / react / slice: skill only (a boss's ×1.2 made a perfect slice run lose)
       a = pw(c.L); b = pw(c.R);
-      if (this.authority) c.P += ((a - b) / (a + b + 4) - c.P) * Math.min(1, dt * 6);
+      if (this.authority) c.P += (Math.max(-1, Math.min(1, (a - b) / (a + b + 4) * (CL_BAR_K[c.mode] || 1))) - c.P) * Math.min(1, dt * 6);
       inp.endTick();   // the sim is paused (no ticks clear the presses): one key press = one answer
       c.tlT -= dt; if (c.tlT <= 0) { c.tlT += 0.1; c.tl.push(Math.round(c.P * 100)); }   // (replays)
     }
@@ -940,8 +994,8 @@ export class Match {
     c.send -= dt;
     if (this.net && c.send <= 0) {
       c.send = 0.1;
-      if (!this.authority && me && c.mash) this.net.send({ k: "clm", id: me.id, n: c.n[me.id] || 0, r: c.r[me.id] || 0, d: c.d[me.id] || 0 });
-      if (this.authority) this.net.send({ k: "clp", P: c.P, M: c.mode, G: c.goAt });
+      if (!this.authority && me && c.mash) this.net.send({ k: "clm", id: me.id, n: c.n[me.id] || 0, r: c.r[me.id] || 0, d: c.d[me.id] || 0, rt: c.rts?.[me.id] });
+      if (this.authority) this.net.send({ k: "clp", P: c.P, M: c.mode, G: c.goAt, W: c.rw?.map((r) => r.map((x) => (x === Infinity ? null : x))) });
     }
     const seam = c.P * 9 * this.courtK;
     c.L.D.split(-1, seam); c.R.D.split(1, seam);
@@ -950,7 +1004,7 @@ export class Match {
     for (const s of [c.L, c.R]) if (!this.players.includes(s.p)) return this.endClash((s === c.L ? c.R : c.L).p.id);   // left the match
     if (this.replay) { if (c.t >= Math.max(1, c.tl.length / 10)) this.endClash(c.w ?? ""); return; }
     if (this.authority && c.t >= c.dur) {
-      const w = Math.abs(a - b) / (a + b + 1e-6) < 0.02 ? "" : a > b ? c.L.p.id : c.R.p.id;   // (6% was too wide for ~5 prompts: one GOOD tied)
+      const w = c.mode === "react" ? this.clashReactWinner(c) : Math.abs(a - b) / (a + b + 1e-6) < 0.02 ? "" : a > b ? c.L.p.id : c.R.p.id;   // (6% was too wide for ~5 prompts: one GOOD tied)
       this.net?.send({ k: "clr", w });
       this.endClash(w);
     } else if (!this.authority && c.t >= c.dur + 2.5) this.endClash(c.P > 0.03 ? c.L.p.id : c.P < -0.03 ? c.R.p.id : "");   // host never answered
@@ -994,25 +1048,36 @@ export class Match {
     if (c.mode === "mash") {
       if (clHit(inp) && c.t < c.dur) { this.clashAdd(c, me.id, 1); flash(); sfx.ui(); const t = el?.querySelector(".cl-mash"); if (t) t.textContent = `MASH! ×${c.r[me.id]}`; }
     } else if (c.mode === "react") {
-      const go = el?.querySelector(".cl-go") || (el && el.appendChild(h("div", { class: "cl-go" }, "WAIT…")));
-      if (go && c.t >= c.goAt && !go.classList.contains("on") && !c.rx[me.id]) { go.classList.add("on"); go.textContent = "GO!"; sfx.boom(); }
-      if (c.rx[me.id]) return;
-      rtRefresh();
+      const R = c.goAts, i = R.findIndex((g) => c.t < g + CL_REACT_GAP); if (i < 0) return;
+      const g = R[i], key = me.id + ":" + i;
+      const go = el?.querySelector(".cl-go") || (el && el.appendChild(h("div", { class: "cl-go" })));
+      const log = el?.querySelector(".cl-rlog") || (el && el.appendChild(h("div", { class: "cl-rlog" }, ...R.map((_, k) => h("span", {}, `R${k + 1} ·  —`)))));
+      const note = (txt, bad) => { const s = log?.children[i]; if (s) { s.textContent = `R${i + 1} · ${txt}`; s.className = bad ? "bad" : "ok"; } };
+      // judged rounds: "you 231 · them 265 ms", green = your side won it, red = lost, grey = nobody
+      const mySide = me.team === c.L.p.team ? 0 : 1, ms = (v) => (v === Infinity || v == null ? "—" : Math.round(v * 1000));
+      (c.rw || []).forEach((r, k) => { const sp = log?.children[k]; if (!sp || sp.dataset.j) return; sp.dataset.j = 1;
+        sp.textContent = `R${k + 1} · you ${ms(r[mySide])} · them ${ms(r[1 - mySide])} ms`; sp.className = r[2] < 0 ? "" : r[2] === mySide ? "ok" : "bad"; });
+      if (c.rr !== i) { c.rr = i; c.goShown = null; if (go) { go.className = "cl-go"; go.textContent = `ROUND ${i + 1}/${R.length} · WAIT…`; } }
+      if (go && c.t >= g && !go.classList.contains("on") && !c.rx[key]) { go.classList.add("on"); go.textContent = "GO!"; sfx.boom(); c.goShown = c.t; }
+      if (c.rx[key]) return;
       if (clHit(inp)) {
-        const rt = c.t - c.goAt;
-        if (rt < 0) { c.rx[me.id] = "early"; this.clashAdd(c, me.id, 0); if (go) { go.classList.add("bad"); go.textContent = "TOO EARLY!"; } }
-        else { c.rx[me.id] = rt; this.clashAdd(c, me.id, clReact(rt)); flash(); sfx.perfect(); if (go) go.textContent = `${Math.round(rt * 1000)} ms`; }
-      } else if (c.t > c.goAt + 1.2) { c.rx[me.id] = "late"; this.clashAdd(c, me.id, 0); if (go) { go.classList.add("bad"); go.textContent = "TOO SLOW"; } }
+        const rt = c.t - (c.goShown ?? g), T = ((c.rts ||= {})[me.id] ||= []);
+        if (rt < 0) { c.rx[key] = "early"; T[i] = "x"; note("EARLY", true); if (go) { go.className = "cl-go bad"; go.textContent = "TOO EARLY!"; } }
+        else { c.rx[key] = rt; T[i] = +rt.toFixed(3); flash(); sfx.perfect(); note(`${Math.round(rt * 1000)} ms`); if (go) go.textContent = `${Math.round(rt * 1000)} ms`; }
+      } else if (c.t > g + CL_REACT_LATE) { c.rx[key] = "late"; ((c.rts ||= {})[me.id] ||= [])[i] = "x"; note("SLOW", true); if (go) { go.className = "cl-go bad"; go.textContent = "TOO SLOW"; } }
     } else if (c.mode === "slice") this.clashSlice(c, dt);
   }
-  // slice: orbs fly up from the bottom in arcs; hold the mouse button and swipe through them (+1), bombs cost 2. The mouse is set free
+  // slice: orbs fly up from the bottom in arcs; the cursor cuts whatever it passes through (no button needed) (+1), bombs cost 2. The mouse is set free
   // for this round (pointer lock off) and locks again on the next click.
   clashSlice(c, dt) {
-    const S = c.sl ||= { orbs: [], next: 0.1, last: null };
+    // at least SLICE_BOMBS bombs a round (owner): two random moments; the first spawn after each one is a bomb unless one already came
+    const S = c.sl ||= { orbs: [], next: 0.1, last: null, pts: [], bombs: 0, bt: Array.from({ length: SLICE_BOMBS }, () => rnd(0.4, c.dur - 2.6)).sort((x, y) => x - y) };
     if (!S.on) {
-      S.on = true; this.game.input.setWantLock(false);
+      S.on = true; this.game.input.setWantLock(false); this.plainView = true;   // no bloom / grade (main.js); CSS blurs the 3D canvas
+      S.cv = h("canvas", { class: "cl-trail" }); c.el?.append(S.cv);
       S.move = (e) => {
-        const cur = [e.clientX, e.clientY], last = S.last; S.last = (e.buttons & 1) ? cur : null;
+        const cur = [e.clientX, e.clientY], last = S.last; S.last = cur;
+        S.pts.push({ x: cur[0], y: cur[1], t: c.t });
         if (!last || !this.clash) return;
         for (const o of S.orbs) {
           if (o.cut) continue;
@@ -1025,21 +1090,53 @@ export class Match {
           setTimeout(() => o.el.remove(), 300);
         }
       };
-      S.up = (e) => { if (!(e.buttons & 1)) S.last = null; };
+      S.up = () => {};
       addEventListener("mousemove", S.move); addEventListener("mouseup", S.up);
     }
-    if (c.t >= S.next && c.t < c.dur - 0.8) {   // spawn
-      S.next = c.t + 0.32 + Math.random() * 0.2;
-      const bomb = Math.random() < 0.15, x = 15 + Math.random() * 70;
-      const o = { x, y: 108, vx: (50 - x) * (0.1 + Math.random() * 0.15), vy: -(70 + Math.random() * 25), bomb, el: h("div", { class: "cl-orb" + (bomb ? " bomb" : "") }) };
-      c.el?.append(o.el); S.orbs.push(o);
+    const owed = S.bombs < S.bt.filter((t) => t <= c.t).length;   // a guaranteed bomb is due: it doesn't wait for room on screen
+    if (!owed && c.t >= S.next && c.t < c.dur - 0.8 && S.orbs.filter((o) => !o.cut).length >= SLICE_MAX) S.next = c.t + 0.15;   // screen full: wait
+    if (c.t >= S.next && c.t < c.dur - 0.8) {   // spawn one pattern (SLICE_PATTERNS): where it comes from + how it moves
+      const pat = SLICE_PATTERNS[Math.floor(Math.random() * SLICE_PATTERNS.length)];
+      S.next = c.t + (pat === "burst" ? 1 : 0.6) + Math.random() * 0.35;
+      for (const o of sliceSpawn(pat)) {
+        o.bomb = S.bombs < S.bt.filter((t) => t <= c.t).length || Math.random() < 0.15; o.t = 0;
+        if (o.bomb) S.bombs++; else S.n = (S.n || 0) + 1;
+        o.el = h("div", { class: "cl-orb" + (o.bomb ? " bomb" : "") }); o.el.innerHTML = SHUTTLE_SVG; o.sk = o.el.firstChild;
+        c.el?.append(o.el); S.orbs.push(o);
+      }
     }
-    for (const o of S.orbs) { o.vy += 75 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.el.style.left = o.x + "%"; o.el.style.top = o.y + "%"; }
-    S.orbs = S.orbs.filter((o) => { if (o.y > 115 && o.vy > 0) { o.el.remove(); return false; } return true; });
+    const W = c.el?.clientWidth || innerWidth, H = c.el?.clientHeight || innerHeight;
+    for (const o of S.orbs) {
+      o.t += dt; o.vy += o.g * dt; o.x += o.vx * dt; o.y += o.vy * dt;
+      o.el.style.left = o.x + "%"; o.el.style.top = o.y + "%";
+      // cork first along the flight (the svg's cork points down = 90 deg)
+      if (!o.cut) o.sk.style.transform = `rotate(${Math.atan2(o.vy * H, o.vx * W) * 180 / Math.PI - 90}deg)`;
+    }
+    S.orbs = S.orbs.filter((o) => {
+      const out = o.t > 0.4 && (o.y > 118 && o.vy > 0 || o.y < -25 && o.vy < 0 || o.x < -25 && o.vx < 0 || o.x > 125 && o.vx > 0);
+      if (out || o.t > 6) { o.el.remove(); return false; } return true;
+    });
+    this.sliceTrail(S, c.t);
+  }
+  // fading blade trail behind the cursor (points live SLICE_TRAIL s, the line thins and fades toward the tail)
+  sliceTrail(S, now) {
+    const cv = S.cv; if (!cv?.isConnected) return;
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, -r.left * dpr, -r.top * dpr); g.clearRect(r.left, r.top, r.width, r.height);
+    S.pts = S.pts.filter((q) => now - q.t < SLICE_TRAIL);
+    const P = S.pts; if (P.length < 2) return;
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (let i = 1; i < P.length; i++) {
+      const a = 1 - (now - P[i].t) / SLICE_TRAIL; if (a <= 0) continue;
+      g.beginPath(); g.moveTo(P[i - 1].x, P[i - 1].y); g.lineTo(P[i].x, P[i].y);
+      g.strokeStyle = `rgba(120,220,255,${0.35 * a})`; g.lineWidth = 2 + 12 * a; g.stroke();   // glow
+      g.strokeStyle = `rgba(255,255,255,${0.95 * a})`; g.lineWidth = 1 + 4 * a; g.stroke();    // core
+    }
   }
   clashSliceOff(c) {
     const S = c?.sl; if (!S?.on) return;
-    removeEventListener("mousemove", S.move); removeEventListener("mouseup", S.up);
+    removeEventListener("mousemove", S.move); removeEventListener("mouseup", S.up); this.plainView = false;
     if (this.local && !this.spectating) this.game.input.wantLock = true;   // the next click grabs the camera again
   }
   // bots in a mash / reaction / slice round (host / offline). Mahoraga matches the other team's humans ±15% (coin flip per clash).
@@ -1049,21 +1146,31 @@ export class Match {
     const humans = maho ? this.players.filter((o) => o.team !== q.team && o.kind !== "bot") : [];
     const hr = humans.length ? humans.reduce((t, o) => t + (c.r[o.id] || 0), 0) / humans.length : 0;
     if (c.mode === "mash" || c.mode === "slice") {
-      if (c.t >= c.dur - (c.mode === "slice" ? 0.8 : 0)) return;
+      if (c.t >= c.dur) return;
       if (maho && c.t > 0.8) { const want = hr * c.mahoK, have = c.r[q.id] || 0; if (want - have >= 1) this.clashAdd(c, q.id, 1); return; }
-      const rate = c.mode === "mash" ? 4 + 6 * lv : 0.9 + 1.4 * lv;   // presses / slices per second (Nightmare mashes 10/s)
+      // slice: the bot gets the SAME shuttles you get (it used to slice at a flat rate, ~8 a round at Nightmare, more than the ~7 that
+      // spawn) and cuts some of them (sp below), 0.3-1.1 s after they appear; a perfect run beats every bot
+      const sp = 0.35 + 0.3 * lv;   // 35% (Easy) .. 65% (Nightmare) of the good shuttles: a perfect run wins, one bomb (-2) usually still does
+      if (c.mode === "slice" && c.sl) {
+        while ((B.seen || 0) < (c.sl.n || 0)) { B.seen = (B.seen || 0) + 1; if (Math.random() < sp) (B.q ||= []).push(c.t + 0.3 + Math.random() * 0.8); }
+        if (B.q) B.q = B.q.filter((t) => (c.t >= t ? (this.clashAdd(c, q.id, 1), false) : true));
+        return;
+      }
+      if (c.t >= c.dur - (c.mode === "slice" ? 0.8 : 0)) return;
+      const rate = c.mode === "mash" ? 4 + 4.5 * lv : 1.1 * sp;   // presses / slices per second (slice with no local slicer: ~1.1 shuttles / s spawn) (Nightmare mashes 8.5/s, a fast human 8-10)
       B.acc += dt * rate * (0.6 + Math.random() * 0.8);
       while (B.acc >= 1) { B.acc--; this.clashAdd(c, q.id, c.mode === "slice" && Math.random() < 0.06 ? -2 : 1); }
     } else if (c.mode === "react") {
-      if (B.done) return;
-      B.rt ??= Math.random() < 0.05 * (1 - lv) ? -0.3 : maho ? Math.max(0.12, 0.24 / c.mahoK) : rtBot(lv);   // (owner 2026-12-14: players' average ± 60 ms, reactavg.js)
-      if (c.t >= c.goAt + B.rt) { B.done = true; this.clashAdd(c, q.id, B.rt < 0 ? 0 : clReact(B.rt)); }
+      const i = c.goAts.findIndex((g) => c.t < g + CL_REACT_GAP); if (i < 0) return;
+      const r = (B.r ||= [])[i] ||= { rt: Math.random() < 0.05 * (1 - lv) ? -0.3 : maho ? Math.max(0.15, 0.27 / c.mahoK) : rtBot(lv) };   // (owner 2026-12-14: players' average ± 60 ms, reactavg.js)
+      if (r.done) return;
+      if (c.t >= c.goAts[i] + r.rt) { r.done = true; ((c.rts ||= {})[q.id] ||= [])[i] = r.rt < 0 ? "x" : +r.rt.toFixed(3); }
     }
   }
   endClash(w) {
     const c = this.clash; if (!c) return;
     this.clash = null; c.el?.remove(); this.clashSliceOff(c);
-    if (c.mode === "react" && !this.replay && this.local && this.local.kind !== "bot" && typeof c.rx?.[this.local.id] === "number") rtRecord([c.rx[this.local.id]]);   // players' reaction pool (reactavg.js)
+    if (c.mode === "react" && !this.replay && this.local && this.local.kind !== "bot") rtRecord((c.rts?.[this.local.id] || []).filter((x) => typeof x === "number"));   // players' reaction pool (reactavg.js)
     if (c.mahoAcc && this.endless) this.endless.learnAcc(c.mahoAcc);   // Mahoraga remembers your timing
     this.rec?.event("ce", w, c.tl);
     let won = null;
@@ -2035,9 +2142,11 @@ export class Match {
       const p = this.players.find((q) => q.id === m.id);
       if (p && p !== this.local && p.kind !== "bot" && !(p.thrT > 0) && (this.state === "rally" || this.state === "serve")) this.throneGoes(p);
     } else if (m.k === "clm") {
-      const c = this.clash; if (c && this.authority && (m.d || 0) >= (c.d[m.id] || 0)) { c.n[m.id] = m.n || 0; c.r[m.id] = m.r ?? m.n ?? 0; c.d[m.id] = m.d || 0; }   // n is recent-weighted (can go down): take the newest
+      const c = this.clash;
+      if (c && this.authority && c.mode === "react") { if (Array.isArray(m.rt)) (c.rts ||= {})[m.id] = m.rt; }   // react: only their times (rounds are judged here)
+      else if (c && this.authority && (m.d || 0) >= (c.d[m.id] || 0)) { c.n[m.id] = m.n || 0; c.r[m.id] = m.r ?? m.n ?? 0; c.d[m.id] = m.d || 0; }   // n is recent-weighted (can go down): take the newest
     } else if (m.k === "clp") {
-      if (this.clash && !this.authority) { this.clash.P = m.P; if (m.M && m.M !== this.clash.mode && this.clash.t < 0.3) this.clashMode(this.clash, m.M, m.G ?? this.clash.goAt); }
+      if (this.clash && !this.authority) { this.clash.P = m.P; if (m.W) this.clash.rw = m.W.map((r) => [r[0] ?? Infinity, r[1] ?? Infinity, r[2]]); if (m.M && (m.M !== this.clash.mode || m.G !== this.clash.goAt) && this.clash.t < 0.3 && !this.clash.sl) this.clashMode(this.clash, m.M, m.G ?? this.clash.goAt); }
     } else if (m.k === "clr") {
       if (this.clash) this.endClash(m.w);
     } else if (m.k === "gh") {

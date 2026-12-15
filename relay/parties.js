@@ -6,7 +6,7 @@
 // posted, so they never show up here (they're still joinable by code).
 import { DurableObject } from "cloudflare:workers";
 
-const TTL = 90000, MAX = 200, CODE_RE = /^[A-Z0-9]{5}$/;
+const TTL = 40000, MAX = 200, CODE_RE = /^[A-Z0-9]{5}$/;
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, "").slice(0, n);
 
 export class Parties extends DurableObject {

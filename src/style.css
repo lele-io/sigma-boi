@@ -214,6 +214,19 @@ details summary { cursor: pointer; margin-top: 12px; font-weight: 700; color: va
 .roomcode { font-family: 'RR Display'; font-size: 18px; color: var(--text2); }
 .roomcode b { color: var(--chalk); font-size: 34px; letter-spacing: .12em; margin-left: 8px; }
 .member { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+/* party lobby: each member's gear + ready state, your own loadout pickers + Ready (online.js room) */
+.member .plgear { font-weight: 600; font-size: 13px; margin-left: 4px; }
+.member .plready { margin-left: auto; padding: 3px 10px; border-radius: 10px; font: 12px/1.4 'RR Display'; background: rgba(0, 0, 0, .35); color: #bbb; white-space: nowrap; }
+.member .plready.on { background: #22b24a; color: #fff; }
+.plload { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, .22); }
+.plload label { display: grid; gap: 3px; }
+.plload small { font-size: 12px; opacity: .75; }
+.plload { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+.plhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.plgrid { max-height: 236px; overflow-y: auto; padding: 2px; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
+.plgrid .rcard { cursor: pointer; }
+.plnone { display: grid; place-items: center; width: 52px; height: 52px; font: 28px/1 'RR Display'; color: #8a8a92; }
+.plload .btn.on { background: #22b24a; }
 /* Active parties list (Play with Friends) */
 .partyhead { margin-top: 6px; }
 .partylist { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; padding-right: 4px; }
@@ -603,6 +616,8 @@ details summary { cursor: pointer; margin-top: 12px; font-weight: 700; color: va
 
 /* ---------- Play → Bosses ---------- */
 .drawer.panel-play { width: min(940px, calc(100vw - 32px)); }
+.drawer.panel-friends { width: min(900px, calc(100vw - 32px)); }   /* owner: party menu a bit bigger (loadout cards + ready) */
+.drawer.panel-friends .plgrid { max-height: min(340px, 38vh); }
 .bossgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
 .bosscard { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; overflow: hidden;
   background: linear-gradient(110deg, color-mix(in srgb, var(--bc) 24%, #15131b), #121017 75%); border: 1px solid color-mix(in srgb, var(--bc) 50%, transparent); }
@@ -1363,13 +1378,35 @@ body:has(.rpwrap) .hud .meters { display: none !important; }   /* clips: no loca
   color: #fff; background: #c8222e; border: 5px solid #fff; box-shadow: 0 8px 0 #000, 0 0 40px rgba(255, 40, 40, .6); text-shadow: 0 4px 0 #000; }
 .cl-go.on { background: #22b24a; box-shadow: 0 8px 0 #000, 0 0 60px rgba(60, 255, 110, .8); animation: clgo .18s ease-out; }
 .cl-go.bad { background: #444; box-shadow: 0 8px 0 #000; }
+/* reaction clash: best of 3, one chip per round under the GO box */
+.cl-rlog { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); z-index: 2; display: flex; gap: 10px; }
+.cl-rlog span { padding: 6px 14px; border-radius: 12px; background: rgba(0, 0, 0, .55); color: #ddd; font: 18px/1 'RR Display'; white-space: nowrap; }
+.cl-rlog span.ok { background: #22b24a; color: #fff; }
+.cl-rlog span.bad { background: #5a2626; color: #ffb3b3; }
+/* slice clash: blur + darken the 3D scene so the shuttlecocks stand out (match.plainView also drops bloom / grade) */
+#c { transition: filter .25s ease-out; }
+body:has(.clash[data-mode="slice"]:not(.ready)) #c { filter: blur(7px) brightness(.62) saturate(.7); }
 @keyframes clgo { from { transform: translate(-50%, -50%) scale(1.35); } }
-.cl-orb { position: absolute; z-index: 2; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--ca) 70%, #fff) 30%, var(--ca) 62%, color-mix(in srgb, var(--ca) 50%, #000));
-  box-shadow: 0 0 22px var(--ca), 0 0 0 3px rgba(255, 255, 255, .8); }
-.cl-orb.bomb { background: radial-gradient(circle at 35% 30%, #777, #222 55%, #000); box-shadow: 0 0 18px #ff3030, 0 0 0 3px #ff3030; }
-.cl-orb.bomb::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; color: #ff4040; font: 30px 'RR Display'; }
+.cl-orb { position: absolute; z-index: 2; width: 78px; height: 78px; margin: -39px 0 0 -39px; --sh: color-mix(in srgb, var(--ca) 18%, #fff); }
+/* readable on bright domains (white on white): dark halo disc behind + a thick ink outline around the whole shuttle */
+.cl-orb::before { content: ""; position: absolute; inset: -14%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(8, 10, 26, .62) 0, rgba(8, 10, 26, .42) 45%, rgba(8, 10, 26, 0) 70%); }
+.cl-orb svg { position: relative; width: 100%; height: 100%; display: block; overflow: visible;
+  --ol: #0c0e1c; filter: drop-shadow(2.5px 0 0 var(--ol)) drop-shadow(-2.5px 0 0 var(--ol)) drop-shadow(0 2.5px 0 var(--ol)) drop-shadow(0 -2.5px 0 var(--ol))
+    drop-shadow(0 0 9px var(--ca)); }
+.cl-orb .sk { fill: var(--sh); stroke: #1b1b24; stroke-width: 2.5; stroke-linejoin: round; }
+.cl-orb .rib { fill: none; stroke: color-mix(in srgb, var(--ca) 50%, #333); stroke-width: 2; opacity: .85; }
+.cl-orb .band { fill: var(--ca); stroke: #1b1b24; stroke-width: 2; }
+.cl-orb .cork { fill: #f3e6cf; stroke: #1b1b24; stroke-width: 2.5; }
+.cl-orb.bomb svg { filter: drop-shadow(2.5px 0 0 var(--ol)) drop-shadow(-2.5px 0 0 var(--ol)) drop-shadow(0 2.5px 0 var(--ol)) drop-shadow(0 -2.5px 0 var(--ol))
+    drop-shadow(0 0 12px #ff3030); }
+.cl-orb.bomb::before { background: radial-gradient(circle, rgba(90, 0, 0, .55) 0, rgba(60, 0, 0, .35) 45%, rgba(60, 0, 0, 0) 70%); }
+.cl-orb.bomb .sk { fill: #26222a; stroke: #ff3a3a; }
+.cl-orb.bomb .rib { stroke: #ff5a5a; opacity: .5; }
+.cl-orb.bomb .band { fill: #ff3030; }
+.cl-orb.bomb .cork { fill: #3a3a3a; stroke: #ff3a3a; }
 .cl-orb.cut { animation: clcut .3s ease-out forwards; }
+.cl-trail { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 @keyframes clcut { to { transform: scale(1.6) rotate(25deg); opacity: 0; filter: brightness(2); } }
 .clash[data-mode="slice"] { cursor: crosshair; }
 /* Stands poll (owner 2026-12-13): "Community poll" heading always shows, title clearly bigger than the options, a gap before the first option */

@@ -204,7 +204,9 @@ class Game {
       this.lobbyT = t;
       if ((this.lobbyDraws = (this.lobbyDraws || 0) + 1) % 3 === 0) this.renderer.shadowMap.needsUpdate = true;
     }
-    if (this.bloom) this.bloom.strength = this.view.bloomK ?? 0.4;
+    // plainView (the slice clash round): no bloom, no colour grade / vignette, so the shuttlecocks on top read clearly
+    if (this.bloom) { this.bloom.strength = this.view.plainView ? 0 : this.view.bloomK ?? 0.4; this.bloom.enabled = this.bloom.strength > 0; }
+    if (this.grade) this.grade.enabled = !this.view.plainView;
     if (this.composer) this.composer.render(); else this.renderer.render(this.view.scene, this.view.camera);
     this.view.postRender?.(this.renderer);
   }

@@ -102,6 +102,11 @@ Do NOT modify `lele-io/cupidium-relay` or `lele-io/one-in-a-cupidium`.
   (`hitId`) ahead so every later hit was ignored. Now clients stop a shuttle that leaves the arena, `point`/`serve` carry the host's
   `hitId`, a serve hit always counts while waiting for it, and `Match.watchdog` asks the host for a `sync` if a rally/point looks stuck
   (host settles a rally with no shuttle in the air after 2.5 s).
+- Party lobby loadout (owner 2026-12-13): `room()` shows Racket / Technique / Stand (Stand tab only when `jojoLive` + owned) icon-card tabs
+  (`.plgrid` of Loadout `.rcard`s: racketIcon / skillGlyph / standArt, owned only, rarest first; `update` profile.equipped / skill / stand) + Ready; `hi` carries `ready` and is re-sent on every change (changing gear un-readies); member rows show gear + READY; host Start
+  is disabled (and `go()` refuses) until every member is ready. Spectators have no loadout row.
+  Party listing: the host's room `conn.close` is wrapped to post `gone` (match / end-screen exits never told the list); relay TTL 40 s. The lobby panel leaving the DOM before a match starts (X / Esc /
+  another menu) = Leave (`room()` 1 s watcher, `begun` set in begin / watch): the host used to keep re-listing an empty party forever.
 - `online.js` Play with Friends = parties (`p-<CODE>`, the room doubles as the game room). Host sends
   `{k:"start", roster}`; bots fill empty seats and run on the host. Sync model: each client owns its player;
   hits are events (`base` = flight number; clash → lower id wins) and every client re-simulates the deterministic shuttle,
@@ -731,6 +736,15 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
 - Domain clash = ONE round, mechanism rolled per clash (owner 2026-12-13, Wayground Tug of War): `CL_MODES` keys (the old prompts, 10 s) /
   mash (Space / click, 6 s) / react (press on GO, early = 0, points `clReact`) / slice (hold click + swipe orbs, bombs -2, 8 s; pointer lock
   off for the round). Mode = `clSeed(L, R, clashN)` (same on every client), host also sends it in `clp` (M, G). Bots: `clashBot`.
+  Fairness pass (owner 2026-12-13): offline / host rolls the mode 25% each, pure Math.random (owner: no bag / patterns; clients take
+  `clp` M, also sent during the ready phase); slice bots cut 40-75% of the SAME spawned shuttles (`c.sl.n`); react bots `clBotRt` (human-like,
+  265-390 ms mean); boss `clashRef` applies to keys only; rt counts from when GO is drawn (`c.goShown`).
+  React = best of `CL_REACT_N` 3 rounds (`c.goAts` derived from goAt, so host "G" syncs them): NO points, fewest ms wins the round
+  (`c.rts[id][i]` = rt or "x" early/late; clients send `rt` in clm; host `clashJudge` -> `c.rw` [L best, R best, winner], +1 to the owner's
+  c.n, sent as clp `W`); winner `clashReactWinner` (rounds, then lower average); 2 up ends it; no guess floor (owner). Chips `.cl-rlog`.
+  Slice: `SLICE_BOMBS` 2 guaranteed (`S.bt` random moments, an owed bomb skips the SLICE_MAX wait) + the 15% roll.
+  Patch notes red dot = newest patch number + its line count (lines added to the same day's patch light it again). Slice: `match.plainView` (main.js: bloom + grade off) + CSS blur on #c;
+  bots cut 35-65%. Test: drive `m.tickClash` by hand with `g.view = null` (sim 216 ms: wins 8/8 vs Nightmare Sukuna, 273 ms loses).
 - Pass events (`NAV[m].pass` + `theme`, modes.js) are NOT in the Simulation list any more: Events → "Pass events" tab (events.js `passev`,
   `passEvents()`): grouped by pass theme, this season first, past passes' events playable as reruns; Play = `openMenu("sim", id)` straight
   into the stage; Back from it returns to Events → Pass events.
@@ -756,4 +770,4 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
 - News pop-ups: `NEWS` in news.js is a list (newest first, `when`, `after`), shown once per DEVICE (localStorage, owner 2026-12-15), counted when it appears. Cupidium's "Not now" → `Game.showcaseTip` → `spotlight()` (spotlight.js: dark screen, one circled button) on Techniques → `openMenu("techs", "rackets")`
   = Racket powers tab with the showcase video `public/ui/showcase/cupidium.mp4` (`CHAPTERS` in techguide.js = start second of each power; re-check them if the video is re-cut).
 - The O's of EVENT HORIZON on the name card are black holes (`holeO` in convene.js, colors `--o1` / `--o2`, all three convenes).
-- dev.html → Spins (2026-12-15): give / remove tickets + Transactions log with Undo (also logs racket gives). Relay `/grant` `spins` / `spinundo` / `grants`, log in Store DO "__grants__"; `editSave` rewrites the account save only if the player did not save meanwhile. One-time note in Summon → Get tickets (`rallyriot.psst`, per device).
+- dev.html → Spins (2026-12-15): give / remove tickets + Transactions log with Undo (also logs racket gives). Relay `/grant` `spins` / `spinundo` / `grants`, log in Store DO "__grants__"; `editSave` rewrites the account save only if the player did not save meanwhile. Note in Summon → Get tickets until Dismiss is pressed (`rallyriot.psstX`, per device).

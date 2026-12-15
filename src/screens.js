@@ -344,8 +344,12 @@ const KINDS = {
 };
 const rcol = (rar) => RARITY[rar].color;
 export function openSummon(host, lobby, hud) {
-  let section = "rackets", psst = false;
-  try { psst = !localStorage.getItem("rallyriot.psst"); localStorage.setItem("rallyriot.psst", "1"); } catch (e) {}   // a one-time note (owner, 2026-12-15): this visit only
+  let section = "rackets";
+  // a note that stays until its Dismiss button is pressed on this device (owner, 2026-12-15)
+  const PSST = "rallyriot.psstX";
+  const psst = () => { try { if (localStorage.getItem(PSST)) return null; } catch (e) {}
+    const el = h("div", { class: "sm-psst" }, "(psst you can pay me money to get more spins)", h("button", { onclick: () => { sfx.ui(); try { localStorage.setItem(PSST, "1"); } catch (e) {} el.remove(); } }, "✕ Dismiss"));
+    return el; };
   const wrap = h("div", { class: "sm" });
   const esc = (e) => { if (e.code === "Escape" && wrap.isConnected && wrap.style.display !== "none") api.close(); };
   const close = () => { wrap.remove(); removeEventListener("keydown", esc); };
@@ -398,7 +402,7 @@ export function openSummon(host, lobby, hud) {
           section === "skills" ? h("div", { class: "sm-note" }, SKILL.overclock.name + " is not in the pool: it is the Rally Pass's tier-30 reward. Equip techniques in the Loadout and use them with ", h("b", {}, keyName(binds().skill)), ".") : null),
         h("div", { class: "sm-col side" },
           pity,
-          h("div", { class: "sm-box" }, h("div", { class: "sm-sec" }, "Get tickets"), psst ? h("div", { class: "sm-psst" }, "(psst you can pay me money to get more spins)") : null, shop),
+          h("div", { class: "sm-box" }, h("div", { class: "sm-sec" }, "Get tickets"), psst(), shop),
           h("div", { class: "sm-box" }, h("div", { class: "sm-sec" }, "Drop rates"), rates))));
   };
   draw();

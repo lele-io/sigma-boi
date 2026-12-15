@@ -43,4 +43,6 @@
 
 /* racket spin counter (screens.js p.spinCount) under the pity note */
 .sm-pity .sm-count { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .12); }
-.sm-psst { margin: 0 0 12px; font-size: 14px; color: var(--sun); }
+.sm-psst { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-size: 14px; color: var(--sun); }
+.sm-psst button { flex: none; padding: 6px 10px; border: 1px solid var(--hair2); border-radius: 8px; background: var(--raised); color: var(--text); font: 700 13px 'RR Body'; white-space: nowrap; cursor: pointer; }
+.sm-psst button:hover { background: var(--raised2); }
