@@ -149,7 +149,7 @@ export class ReplayDriver {
     const m = this.m;
     m.endCine?.(); if (m.clash) { m.clash.el?.remove(); m.clash.L.D.close(); m.clash.R.D.close(); m.clash = null; }
     if (m.domain) { m.domain.close(); m.domain = null; }
-    this.apply(0, true);
+    this.apply(0, true); m.cupid.seek(this.clip.ev, this.lastF, this.clip.hz);
     // landed inside an awakening: bring its domain back (no cutscene) so the scene matches the moment
     const f = this.lastF, awake = (id) => { let b = ""; for (const [fr, s] of this.buffs.get(id) || []) { if (fr > f) break; b = s; } return b.split(",").includes("awaken"); };
     const last = this.clip.ev.filter((e) => e[1] === "aw" && e[0] <= f && awake(e[2])).pop();
@@ -226,9 +226,12 @@ export class ReplayDriver {
       const hp = m.players.find((q) => q.id === e[2]), W = m.tidal;
       if (W && hp && hp.team !== W.team && !W.used && m.clock() < W.until) { W.used = !W.multi; W.grabAt = m.clock(); W.hold = true; W.px = undefined; m.fx.ring(new THREE.Vector3(W.x, 0.3, W.z), "#c77dff", 3.4, 0.45); m.ui?.popGlowC?.("TIDAL LOCK!", "#c77dff"); }
       m.fx.emit(at, smash ? "#ff6b4a" : "#ffffff", smash ? 30 : 12, smash ? 6 : 3, 0.4);
+      if (hp) m.cupid.onHit({ by: e[2], kind: e[3], c: e[4], pf: e[5], cu: e[7] || 0, p: [at.x, at.y, at.z] }, hp);   // Cupidium
+    } else if (e[1] === "cu") { m.cupid.replay(e);
     } else if (e[1] === "tw") {   // Tidal Lock well (Event Horizon R2+ smash): [f, "tw", by, x, z, flight time]
       const p = m.players.find((q) => q.id === e[2]); if (p) m.tidalWell(p, { x: e[3], z: e[4], t: e[5] });
     } else if (e[1] === "p") {
+      m.cupid.onPoint(e[2], e[4]);
       const team = e[2], reason = e[3], col = team === 0 ? "#7dffb0" : "#ff7d9b";
       m.ui?.banner(reason === "in" ? "IN!" : reason === "out" ? "OUT!" : "FAULT!", col, 1.4, `Point to ${m.opts.names?.[team] ?? "them"}`);
       sfx.point(true);

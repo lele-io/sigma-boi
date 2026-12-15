@@ -6,7 +6,7 @@ import { RACKET } from "./rackets.js";
 import { normalizeLook, HATS_COVER_HAIR, OUTFIT_FIT } from "./looks.js";
 
 const RACKET_FAMILIES = ["classic", "aero", "blade", "storm", "seraph", "celestial"];
-const NAMES = ["court", "lobby", "backdrop", "avatar", "shuttle", "weapon_bisento", "racket_cupidium", ...RACKET_FAMILIES.map((f) => "racket_" + f)];
+const NAMES = ["court", "lobby", "backdrop", "avatar", "shuttle", "weapon_bisento", "racket_cupidium", "cupid_fx", ...RACKET_FAMILIES.map((f) => "racket_" + f)];
 const models = {};
 
 // ---- art style: cel shading (3-band toon ramp) + inverted-hull ink outlines
@@ -133,6 +133,14 @@ function cloneWith(name, tint = {}) {
 }
 
 export const getModel = (name) => cloneWith(name);
+// plain geometry of one object in cupid_fx.glb (roses, hearts, wings...: cupidfx.js gives them their own shaders), baked to model space
+const fxGeo = new Map();
+export function fxGeometry(name) {
+  if (fxGeo.has(name)) return fxGeo.get(name);
+  const root = models.cupid_fx; root.updateMatrixWorld(true); const o = root.getObjectByName(name), g = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(o.geometry.attributes)) { const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c); g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); }
+  if (o.geometry.index) g.setIndex(o.geometry.index.clone()); g.applyMatrix4(o.matrixWorld); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.6; fxGeo.set(name, g); return g;
+}
 
 // Build a character: clone the rigged avatar (skeleton + every part variant, see blender/avatar_rig.py), keep the base pieces
 // and the chosen "<slot>_<id>__*" pieces, recolor by material name. Bones: Hips Spine Chest Neck Head, Arm/Forearm/Hand,
@@ -559,8 +567,9 @@ function makeHorizon(r) {
 export function makeRacket(id, model) {
   let r = RACKET[id] || RACKET.practice;
   if (model) r = { ...r, model };
-  if (r.model === "cupidium") {   // One in a Cupidium (blender/racket_cupidium.py): own colors, no paint; userData = the bow anchors (cupidconvene.js)
-    const o = cloneWith("racket_cupidium"); o.traverse((x) => { if (x.userData.bowTop) Object.assign(o.userData, x.userData); }); o.userData.accent = new THREE.Color(r.accent); return o;
+  if (r.model === "cupidium") {   // Cupidium (blender/racket_cupidium.py): own colors, no paint; userData = the bow anchors (cupidconvene.js)
+    const o = cloneWith("racket_cupidium"); o.traverse((x) => { if (x.userData.bowTop) Object.assign(o.userData, x.userData); }); o.userData.gripAt = o.userData.grip; delete o.userData.grip;   // (`grip` = a number for mountRacket: how far up the shaft a weapon is held)
+    o.userData.accent = new THREE.Color(r.accent); return o;
   }
   if (r.model === "paddle") return makePaddle(r);
   if (r.model === "bisento") return makeBisento(r);

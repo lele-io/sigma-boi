@@ -15,7 +15,7 @@ import { STANDS, kitText, jojoLive } from "./jojo/data.js";
 import { TRAILS, TITLES, cos, titleCls } from "./cosmetics.js";
 import { binds, keyName } from "./keybinds.js";
 import { sfx } from "./sfx.js";
-import { playHorizonConvene } from "./convene.js";
+import { playHorizon } from "./horizonplay.js";
 import { playCupidiumConvene } from "./cupidconvene.js";
 import "./summon.css";
 import { HAIR, OUTFIT, HAT, FACE, EYES, BROWS, MOUTH, BUILD, EYEWEAR, NECK, WRIST, SKIN_TONES, PALETTE, EYE_COLORS, DEFAULT_LOOK, normalizeLook, randomLook } from "./looks.js";
@@ -45,10 +45,17 @@ export function statBars(id, compareTo, rank = 0, compareRank = 0) {
     const d = c ? s[k] - c[k] : 0;
     return h("div", { class: "stat" },
       h("span", { class: "sl" }, STAT_LABEL[k]),
-      h("div", { class: "sb" }, h("i", { style: `width:${Math.min(1, s[k] / 12) * 100}%` + (s[k] > 12 ? ";background:var(--sun)" : "") })),
+      h("div", { class: "sb" }, h("i", { style: `width:${Math.min(1, s[k] / 12) * 100}%` + (s[k] > 14 ? ";background:#ff5c9a" : s[k] > 12 ? ";background:var(--sun)" : "") })),
       h("b", {}, s[k]),
       h("span", { class: "sd " + (d > 0 ? "up" : d < 0 ? "down" : "") }, d ? (d > 0 ? "+" : "") + d : ""));
   }), juke);
+}
+
+// a racket with a power per rank (Cupidium): what each rank adds; ranks you don't have yet are dimmed
+export function powerList(r, rk = MAX_RANK) {
+  const b = binds();
+  return h("div", { class: "powers", style: `--rc:${RARITY[r.rarity].color}` }, ...r.powers.map(([n, name, text, bind]) =>
+    h("div", { class: "pw" + (n > rk ? " off" : "") }, h("b", { class: "pwr" }, rankName(n)), h("div", {}, h("b", {}, name), bind ? h("kbd", {}, keyName(b[bind])) : null, h("p", {}, text)))));
 }
 
 let iconSeq = 0;
@@ -311,6 +318,7 @@ export function openLoadout(host, lobby, onChange) {
           sel === p.equipped ? h("span", { class: "chip" }, "Equipped") : h("button", { class: "btn hot", onclick: () => { update((q) => (q.equipped = sel)); sfx.ui(); onChange && onChange(); draw(); } }, "Equip"))),
       h("div", { class: "muted", style: "margin:4px 0 10px;" }, r.blurb),
       r.perk ? h("div", { class: "perk" }, h("b", {}, r.perk.name), " · ", r.perk.text) : "",   // ("" not null: append(null) prints "null")
+      r.powers ? powerList(r, rk) : "",
       statBars(sel, sel === p.equipped ? null : p.equipped, rk, rank(p.equipped)));
     if (sel !== p.equipped) detail.append(h("div", { class: "muted", style: "font-size:12px;margin-top:6px" }, "Green/red numbers compare with your equipped racket."));
   };
@@ -452,7 +460,7 @@ function reveal(host, lobby, results, done) {
   const shownHz = new Set();
   const hzCard = (x) => ({ name: x.r.name.toUpperCase(), stats: statBars(x.r.id), badge: rarityBadge(x.r.rarity), sub: `${x.r.id === "cupidium" ? "Cupidium · " : ""}1 in ${RARITY[x.r.rarity].odds.toLocaleString("en-US")}`,
     status: x.isNew ? h("div", { class: "new big" }, "New racket") : h("div", { class: "muted" }, `Duplicate · +${x.refund} Yen · can be fused`) });
-  const convene = (x) => { shownHz.add(x); lobby.endSummon(); box.innerHTML = ""; return (x.r.id === "cupidium" ? playCupidiumConvene : playHorizonConvene)({ look: profile().look, racketId: x.r.id, card: hzCard(x) }); };
+  const convene = (x) => { shownHz.add(x); lobby.endSummon(); box.innerHTML = ""; return (x.r.id === "cupidium" ? playCupidiumConvene : playHorizon)({ look: profile().look, racketId: x.r.id, card: hzCard(x) }); };
   const convenes = async () => { for (const x of results) if (RARITY[x.r.rarity].singular && !shownHz.has(x)) await convene(x); };
   const summary = async () => {
     await convenes();

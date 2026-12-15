@@ -32,6 +32,7 @@ import { rtBot, rtRefresh, rtRecord } from "./reactavg.js";
 import { MassFX } from "./massfx.js";
 import { HzFX } from "./hzfx.js";
 import { startHorizonDomain } from "./horizondomain.js";
+import { CupidPowers } from "./cupidracket.js";
 const BOSS_AWK = 0.65;
 const G0 = PHYS.g;   // normal shuttle gravity (Fly Me to the Moon lowers it for one match)   // owner: 1 was too often (2 by 2-4), 0.4 too rare; aim ~3-4 awakenings a game
 const SWERVE_COLOR = "#fff0a8", SWERVE_TRAIL = "#ffc09a";   // pastel yellow puff, peach trail (text: yellow->peach gradient)
@@ -208,7 +209,7 @@ export class Match {
     for (const o of [this.landRing, this.landFill]) { o.rotation.x = -Math.PI / 2; o.renderOrder = 6; this.landMark.add(o); }
     this.landMark.position.y = 0.075; this.landMark.visible = false; s.add(this.landMark);
     this.fx = new FX(s);
-    this.massFx = new MassFX(s); this.hzFx = new HzFX(s);
+    this.massFx = new MassFX(s); this.hzFx = new HzFX(s); this.cupid = new CupidPowers(this);
     this.phShadow = upd("oth"); this.vfx = new SkillVFX(s, this.fx); this.hollows = new Hollows(this); this.ab = new AwAbil(this); if (this.opts.endless) this.endless = new EndlessAdapter(this);
 
     this.players = this.opts.players.map((pd, i) => new Player(this, { ...pd, slot: i }));
@@ -404,6 +405,8 @@ export class Match {
       if (inp && inp.throne) this.throne(p);
       if (inp && inp.sling) this.sling(p);
       if (inp && inp.dilate) this.dilate(p);
+      if (inp && inp.kiss) this.cupid.useKiss(p);
+      if (inp && inp.bloom) this.cupid.useBloom(p);
       if (p.thrT > 0 && this.state === "rally") { p.thrT -= dt; if (p.thrT <= 0) this.throneEnds(p); }   // (rally time only, like awakenings)
       if (!(p.thrT > 0) && (p === this.local || p.kind === "bot") && this.throneFoe(p)) { const was = p.buffs.dilated; p.buffs.dilated = Math.max(was || 0, 0.3); if (!was) p.refreshD(); }   // dilated for as long as the throne stands (buffs tick between points too)
       if (p.thrOff > 0) p.thrOff -= dt;
@@ -421,6 +424,7 @@ export class Match {
     this.watchdog(dt);
     input.endTick();
     this.tickOdm(dt);
+    this.cupid.tick();
     this.ab.tick(dt);   // awakening abilities (awabil.js): zones, owner timers, decoys
     this.world.step();
 
@@ -465,6 +469,7 @@ export class Match {
   stepShuttle(dt) {
     const sh = this.shuttle, px = sh.p[0], jt0 = sh.jt || 0, F = this.dilField;
     if (F && this.time < F.until && sh.p[0] * F.side > 0 && sh.lastTeam !== F.team) dt *= DIL_K;   // Time Dilation Field
+    dt *= this.cupid.flightK();   // hit by a Lovestruck player
     if (sh.orb && sh.orb.id === sh.hitId && sh.hold > 0) this.photonOrbit(sh, dt);
     if (this.ab.flight(sh, dt)) return;   // The World hold / portal + freeze jumps (awabil.js)
     step(sh, dt);
@@ -476,7 +481,7 @@ export class Match {
       this.fx.emit(new THREE.Vector3(...sh.p), "#ffffff", 16, 2.5, 0.4);
       this.ui?.banner("NET!", "#ffffff", 0.9);
     }
-    if (this.wallSave() || this.titanSave() || this.kumaSave() || this.ghostSave() || this.photonSave() || this.horizonSave() || this.ab.save()) return;
+    if (this.wallSave() || this.titanSave() || this.kumaSave() || this.ghostSave() || this.photonSave() || this.horizonSave() || this.cupid.save() || this.ab.save()) return;
     const out = Math.abs(sh.p[0]) > COURT.arenaX || Math.abs(sh.p[2]) > COURT.arenaZ || sh.p[1] > COURT.ceiling;
     if (this.state !== "rally" || !this.authority) {
       // online clients don't score, but a dead shuttle (landed or out of the arena) must stop: nobody may hit it while
@@ -506,13 +511,14 @@ export class Match {
     // the Founding Titan never serves (owner: his titans just walk; you keep trying to get past them)
     if (this.boss?.behind && this.serveTeam === this.boss.team) { this.serveTeam = 1 - this.boss.team; this.serveIdx[this.serveTeam]++; }
     this.stats.longest = Math.max(this.stats.longest, this.stats.rally);
-    this.net?.send({ k: "point", team, reason, at, score: this.score, serveTeam: this.serveTeam, serveIdx: this.serveIdx, hitId: this.shuttle.hitId });
-    this.onPoint(team, reason, at);
+    const v = this.cupid.victim(team, reason, at);   // who lost it (Cupidium: Steal Your Heart)
+    this.net?.send({ k: "point", team, reason, at, v, score: this.score, serveTeam: this.serveTeam, serveIdx: this.serveIdx, hitId: this.shuttle.hitId });
+    this.onPoint(team, reason, at, v);
   }
 
-  onPoint(team, reason, at) {
+  onPoint(team, reason, at, v) {
     this.state = "point"; this.stateT = 0;
-    this.rec?.event("p", team, reason);
+    this.rec?.event("p", team, reason, v || 0); this.cupid.onPoint(team, v);
     this.shuttle.flying = false;
     const mine = this.local ? team === this.local.team : team === 0;
     for (const q of this.players) this.gainAwk(q, q.team === team ? 0.1 : 0.04);   // points (a little for the team that lost it, too)
@@ -1320,6 +1326,7 @@ export class Match {
     if (gs) { p.slingT = 0; A.photon = SLING_SPEED * (had || 1); }
     const hit = this.computeShot(p, aim, serving, Math.min(1, d / p.d.reach));
     if (gs) { if (had) A.photon = had; else delete A.photon; hit.gs = 1; }
+    this.cupid.tag(p, hit);
     hit.base = sh.hitId;
     this.applyHit(hit);
     this.net?.send({ k: "hit", ...hit, rt: Math.round(this.net.rtt * 1000) / 1000 });
@@ -1639,7 +1646,7 @@ export class Match {
   // effective reach: fast incoming shots (smashes) get a generous defensive reach so they can always be blocked back
   reachFor(p) {
     const v = this.shuttle.v, sp = Math.hypot(v[0], v[1], v[2]);
-    return p.d.reach * (1 + 0.6 * THREE.MathUtils.clamp((sp - 11) / 10, 0, 1)) + ((p.slingT || 0) > this.time ? SLING_REACH : 0);
+    return p.d.reach * (this.cupid.noReachHelp() ? 1 : 1 + 0.6 * THREE.MathUtils.clamp((sp - 11) / 10, 0, 1)) + ((p.slingT || 0) > this.time ? SLING_REACH : 0);
   }
 
   // closest point to `c` on the shuttle's path over the last tick
@@ -1729,7 +1736,7 @@ export class Match {
     if (!serving && A.thunder) { speed *= 1.18; sk = "thunder"; delete A.thunder; }
     if (spark) { speed *= 1.3; sk = "spark"; }
     if (!serving && A.photon) speed *= A.photon;   // Photon Sphere sling (set and cleared by photonSave)
-    const gc = serving || p.wall ? 1 : this.gcOf(p); if (gc > 1) speed *= gc;   // Galactic Core (R5, every other hit)
+    const gc = serving || p.wall ? 1 : this.gcOf(p); if (gc > 1) speed *= gc; if (!serving) speed *= this.cupid.shotK(p);   // Galactic Core (R5, every other hit)
     if (smash && A.meteor) { speed *= 1.25; sk = "meteor"; delete A.meteor; delete p.buffs.meteor; p.refreshD(); }
     if (smash && A.splitter) { speed *= 1.15; sk = "splitter"; delete A.splitter; }
     if (smash && A.verdict) { speed *= 1.2; sk = "verdict"; delete A.verdict; }
@@ -1896,7 +1903,7 @@ export class Match {
     if (p === this.local) { this.ui?.popGlow("SWERVE!", SWERVE_TRAIL); this.stats.swerves++; }
     if (this.landing && this.landing.id === sh.hitId) {
       const sim = simulate(sh, 6);
-      this.landing.x = sim.end.p[0]; this.landing.z = sim.end.p[2]; this.landing.t = this.flightT + sim.time;
+      this.landing.x = sim.end.p[0]; this.landing.z = sim.end.p[2]; this.landing.t = this.flightT + sim.time; this.cupid.swerved();
     }
   }
 
@@ -1906,7 +1913,7 @@ export class Match {
     sh.flying = true; sh.lastTeam = h.team; sh.lastHitter = h.by; sh.netted = false;
     sh.hitId = (h.base ?? sh.hitId) + 1; this.lastHit = h; this.lastHitFlight = sh.hitId;
     p?.racketObj?.userData.onHit?.(p);   // weapon reacts to its own hit (Lucy's Monowire: Quickhack spark)
-    this.rec?.event("h", h.by, h.kind, Math.round((h.c || 0) * 100) / 100, h.pf ? 1 : 0, h.hz ? 1 : 0);   // hz: Event Horizon black hole (replays draw it)
+    this.rec?.event("h", h.by, h.kind, Math.round((h.c || 0) * 100) / 100, h.pf ? 1 : 0, h.hz ? 1 : 0, h.cu || 0);   // cu: Cupidium tags (cupidracket.js); hz: Event Horizon black hole (replays draw it)
     // Gura Gura no Mi: the air cracks like glass where it was hit and the game stops while the crack spreads (every client)
     if (h.sk === "quake") this.quakeCrack(p, new THREE.Vector3(...h.p));
     if (h.km && p) this.hollows.kumaHit(p, new THREE.Vector3(...h.p));
@@ -1993,6 +2000,7 @@ export class Match {
     if (trail) this.fx.setTrail(trail, Math.max(this.fx.trailBoost, 0.9));
     if (h.ms) this.fx.setTrail("#7a3cff", 1 + h.ms * 0.2);   // Mass: heavy violet trail (massfx adds the dark smoke)
     if (h.gc) { this.fx.setTrail("#ffd08a", 1 + h.gc * 0.04); this.massFx.core(new THREE.Vector3(...h.p), h.gc); }   // Galactic Core: white-gold core trail
+    this.cupid.onHit(h, p);
     if (h.pf) {
       this.fx.emit(at, "#fff3a8", 18, 3, 0.5, 1, 1); this.fx.ring(at, "#fff3a8", 1.6, 0.3, false);
       if (mine) { sfx.perfect(); if (h.kind !== "smash") this.ui?.pop("PERFECT!", "#fff3a8", true); }
@@ -2019,6 +2027,7 @@ export class Match {
     } else if (m.k === "aw") {
       const p = this.players.find((q) => q.id === m.id);
       if (p && p !== this.local && p.kind !== "bot" && AWAKEN[m.s] && (this.state === "rally" || this.state === "serve")) { p.skill = m.s; this.awakenGoes(p); }
+    } else if (m.k === "cu") { this.cupid.onNet(m);
     } else if (m.k === "gs" || m.k === "tdf") {
       const p = this.players.find((q) => q.id === m.id);
       if (p && p !== this.local && p.kind !== "bot" && this.state === "rally") m.k === "gs" ? this.slingGoes(p) : this.dilateGoes(p);
@@ -2055,7 +2064,7 @@ export class Match {
     } else if (m.k === "point" && !this.authority) {
       this.score = m.score; this.serveTeam = m.serveTeam; this.serveIdx = m.serveIdx;
       if (m.hitId != null) { sh.hitId = m.hitId; this.lastHit = null; }
-      this.state = "rally"; this.onPoint(m.team, m.reason, m.at);
+      this.state = "rally"; this.onPoint(m.team, m.reason, m.at, m.v);
     } else if (m.k === "serve" && !this.authority) {
       this.score = m.score; this.serveTeam = m.serveTeam; this.serveIdx = m.serveIdx;
       if (m.hitId != null) { sh.hitId = m.hitId; this.lastHit = null; }
@@ -2081,12 +2090,12 @@ export class Match {
     return {
       state: this.state, score: [...this.score], serveTeam: this.serveTeam, serveIdx: [...this.serveIdx], flightT: this.flightT,
       sh: { p: sh.p, v: sh.v, s: sh.s, t: sh.t, dv: sh.dv || 0, j: sh.j || null, jt: sh.jt || 0, flying: sh.flying, lastTeam: sh.lastTeam, lastHitter: sh.lastHitter, hitId: sh.hitId },
-      rt: Math.round((this.net?.rtt || 0) * 1000) / 1000,
+      rt: Math.round((this.net?.rtt || 0) * 1000) / 1000, cu: this.cupid.snap(),
     };
   }
   applySync(s) {
     if (!s || this.state === "over") return;
-    this.score = s.score; this.serveTeam = s.serveTeam; this.serveIdx = s.serveIdx; this.lastHit = null; this.stuckT = 0;
+    this.score = s.score; this.serveTeam = s.serveTeam; this.serveIdx = s.serveIdx; this.lastHit = null; this.stuckT = 0; this.cupid.restore(s.cu);
     if (s.state === "serve" || s.state === "intro") { this.shuttle.hitId = s.sh.hitId; this.setState(s.state); return; }
     const sh = this.shuttle;
     Object.assign(sh, { ...s.sh, p: [...s.sh.p], v: [...s.sh.v], netted: false });
@@ -2175,7 +2184,7 @@ export class Match {
     return {
       mx, mz, jump: input.act("jump") || input.actPressed("jump"),   // (owner: holding jump keeps jumping, again on every landing)
       dash: input.actPressed("dash"),
-      swing: input.act("swing") || input.actPressed("swing"), tap: input.actPressed("swing"), assist: true, aim: this.aim, skill: input.actPressed("skill"), awaken: input.actPressed("awaken"), throne: input.actPressed("throne"), sling: input.actPressed("sling"), dilate: input.actPressed("dilate"),
+      swing: input.act("swing") || input.actPressed("swing"), tap: input.actPressed("swing"), assist: true, aim: this.aim, skill: input.actPressed("skill"), awaken: input.actPressed("awaken"), throne: input.actPressed("throne"), sling: input.actPressed("sling"), dilate: input.actPressed("dilate"), kiss: input.actPressed("kiss"), bloom: input.actPressed("bloom"),
       face: [fx, fz], // always face where the camera looks
     };
   }
@@ -2231,7 +2240,7 @@ export class Match {
     this.blob.visible = (sh.flying || this.state === "serve") && (!hidden || this.phShadow) && !this.opts.noMarker;
     this.blob.scale.setScalar(1 + Math.min(sp.y, 8) * 0.05);
     this.fx.update(dt, sp, sh.flying && !hidden);
-    this.massFx.update(dt, sp, sh, hidden); this.hzFx.update(this.clock());
+    this.massFx.update(dt, sp, sh, hidden); this.hzFx.update(this.clock()); this.cupid.render(dt, sp, this.camera);
     for (const q of this.players) { const u = q.racketObj?.userData; if (u) u.gc = (q.rank | 0) >= 4 && !(q.thrOff > 0) ? Math.min(1, (q.ehN || 0) / 10) : 0; }   // Galactic Core: racket's hole grows
     const sks = this.skShot, me = this.local, fp = this.firstPerson;
     this.vfx.update(dt, this.players.filter((q) => !(fp && q === me)),
@@ -2403,7 +2412,7 @@ export class Match {
   resize(w, h) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
   dispose() {
-    this.massFx?.dispose(); this.hzFx?.dispose();
+    this.massFx?.dispose(); this.hzFx?.dispose(); this.cupid?.dispose();
     this.panels?.dispose(); this.panels = null;
     this.endCine(); this.endThroneCine(); this.domain?.close();
     if (this.clash) { this.clash.el?.remove(); this.clash.L.D.close(); this.clash.R.D.close(); this.clash = null; }

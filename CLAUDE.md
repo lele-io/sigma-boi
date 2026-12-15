@@ -739,9 +739,16 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   (#fffbe6 / #ffc84a; UI + trail keep #ffa11f), 2.6 m wire in loose loops that droop toward the real floor (`uDown`), swing = lashes out
   straight (uLen 1.3) and snaps back; awakened holder = second strand on HandL (the form's HandL when transformed; `keepInForm` skips the
   aww_ weapon swap); Quickhack equipped = cyan spark down the wire on each hit (`userData.onHit`, called from match.applyHit). Icon: own SVG.
-- One in a Cupidium (2026-12-14): racket `cupidium`, own rarity "Cupidium" (`singular: true`, `odds` on the rarity; `CUPIDIUM_ODDS` 1,562,500, rolled before
-  Event Horizon in `summon`), all stats 14, no perk yet. Model `racket_cupidium.glb` from `blender/racket_cupidium.py` (run in its OWN namespace): the arrow is
-  its own object `Arrow`; root userData = bow anchors `bowTop` / `bowBottom` / `nock` / `arrowTail` / `arrowTip` (game axes); strings = `CupidStrings`.
-  Convene = `cupidconvene.js` `CupidiumConvene` / `playCupidiumConvene` (timeline `T`; same rules as convene.js: own renderer, `this.t` only, `manual: true`
-  + `step(dt)`, never skipped). Silhouette = the player's own avatar with a rim matcap; arms are two-bone IK (`reach`), `stiffTorso` stops the shirt stretching.
-  Bloom threshold is 1, so only HDR colors (string, trail, glints) glow. Sounds `sfx.cup*`.
+- Cupidium (2026-12-14): racket `cupidium`, own rarity "Cupidium" (`singular: true`, `odds` on the rarity; `CUPIDIUM_ODDS` 1,562,500, rolled before Event Horizon in `summon`), 17 in every
+  stat at R1, +0.5 per rank. Model `racket_cupidium.glb` from `blender/racket_cupidium.py` (run in its OWN namespace): the arrow is its own object `Arrow`; root userData = bow anchors `bowTop` /
+  `bowBottom` / `nock` / `arrowTail` / `arrowTip` (game axes) and `gripAt` (makeRacket renames the model's `grip`: mountRacket reads `userData.grip` as a number, an array made the racket NaN).
+  - Powers: `cupidracket.js` `CupidPowers` = `match.cupid` (rules, numbers in `CU`, rank gates by `p.rank` 0..4), `cupidfx.js` (visuals), models `cupid_fx.glb` from `blender/cupid_fx.py` (its own namespace).
+    R1 Heart Containers, R2 Red String, R3 Steal Your Heart + Thorned Kiss (bind E), R4 Rose Garden + Full Bloom (bind F), R5 streaks 5 / 10 / 20. Hits carry `cu` = bits T_SAVE / T_KISS / T_FIVE / T_GOD / T_LOVE.
+    Lovestruck slows the FLIGHT (`flightK` in `stepShuttle`, ×0.8), not the launch speed: `solveShot` picks another arc for a slower launch, which made long shots faster.
+    Roses / vines: UV-driven vertex shader (grow along the vine, bud to bloom, wither), timed on `clock()` so clips scrub. `fx.setTrail(color, boost, thin)`: `thin` = width by camera distance.
+  - Convene `cupidconvene.js` (timeline `T`): slow plain heart in the dark, silhouette archer (`dress()`: black shape + pink contour until the end), the arrow flies a real arch past the moon (`flightPos`, `ARCH`),
+    bursts into the giant heart, which shrinks onto the racket's biggest heart (`HEART` = its place on the model, `heartState`) while the racket grows outward from it (`revealMat`, radius `uR`). Card says CUPIDIUM only.
+- Event Horizon convenes (2026-12-14): `horizonplay.js` `playHorizon` picks by `HZ_VERSION`: "cine" (`horizoncine.js`, ruins + court + ray-marched hole), "mosaic" (`horizonmosaic.js`, painted, after Silver Palace's
+  loading screen) or "classic" (`convene.js`, also used for perf / lowFx / potato and if a download fails); localStorage `rallyriot.hz` overrides it on one device. Shared stage `hzstage.js`: `makeHole` (full-screen ray march,
+  units = hole radius, `uMass` grows it, `uReach` / `uDisk` the disc), `track` camera keys, last pass `grade` (radial blur, Kuwahara brush filter when `static paint`). Both reuse HorizonConvene's name card through `this.T`.
+  Models + nebula: `blender/horizon_cine.py`, run HEADLESS (`blender -b --factory-startup -P blender/horizon_cine.py -- models sky`). Tile / moon vertex colours are masks (r, g = paint B, C; b = AO).

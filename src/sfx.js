@@ -4,14 +4,14 @@ export function audioUnlock() {
   if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
   try { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0.35; master.connect(ctx.destination); } catch (e) {}
 }
-function noise(dur, freq, q, gain, type = "bandpass") {
+function noise(dur, freq, q, gain, type = "bandpass", delay = 0) {
   if (!ctx) return;
   const len = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
   const s = ctx.createBufferSource(); s.buffer = b;
   const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
   const g = ctx.createGain(); g.gain.value = gain;
-  s.connect(f); f.connect(g); g.connect(master); s.start();
+  s.connect(f); f.connect(g); g.connect(master); s.start(ctx.currentTime + delay);
 }
 function tone(f0, f1, dur, gain, type = "sine", delay = 0) {
   if (!ctx) return;
@@ -42,6 +42,17 @@ export const sfx = {
   hzDrone(d = 2) { tone(55, 38, d, 0.3, "sawtooth"); tone(82, 60, d, 0.2, "square"); noise(d, 140, 0.5, 0.7, "lowpass"); tone(180, 2400, d, 0.05, "sine"); },
   hzBeat(i = 0) { tone(70, 34, 0.35, 0.6 + i * 0.12, "sine"); noise(0.14, 120, 1, 0.5 + i * 0.1, "lowpass"); },
   hzFlash() { noise(1.4, 5000, 0.4, 0.4, "highpass"); tone(1568, 3136, 0.5, 0.12, "sine"); [0, 4, 7, 12].forEach((k, i) => tone(523.25 * Math.pow(2, k / 12), 523.25 * Math.pow(2, k / 12), 1.6, 0.07, "triangle", 0.1 + i * 0.06)); },
+  // the newer Event Horizon convenes (horizoncine.js, horizonmosaic.js)
+  hzWind(d = 3) { noise(d, 520, 0.7, 0.35); noise(d * 0.9, 1700, 0.5, 0.1, "bandpass", d * 0.08); tone(48, 62, d, 0.16, "sine"); },
+  hzPass(i = 0) { noise(0.5, 900 + i * 120, 0.8, 0.55); tone(210 + i * 18, 120, 0.4, 0.08, "sine"); },
+  hzTouch() { tone(1318, 1318, 1.8, 0.09, "sine"); tone(1976, 1974, 1.5, 0.05, "sine", 0.03); tone(120, 60, 0.3, 0.4, "sine"); },
+  hzCrack(k = 1) { for (let i = 0; i < 7; i++) { noise(0.12, 500 + i * 330, 1.2, 0.9 * k, "bandpass", i * 0.05 + (i % 3) * 0.03); tone(150 - i * 12, 40, 0.2, 0.3 * k, "triangle", i * 0.06); } noise(1.6, 170, 0.6, 1 * k, "lowpass", 0.1); },
+  hzRoar(d = 4) { noise(d, 190, 0.5, 0.9, "lowpass"); noise(d, 700, 0.4, 0.22); tone(44, 29, d, 0.38, "sawtooth"); tone(66, 110, d, 0.14, "sawtooth"); tone(400, 1900, d, 0.025, "sine"); },
+  hzSuck() { noise(0.9, 3200, 0.5, 0.35, "highpass"); tone(1600, 30, 0.9, 0.3, "sine"); tone(90, 24, 1.1, 0.7, "sine"); },
+  hzTile(i = 0) { const f = 880 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][i % 8] / 12); tone(f, f, 0.16, 0.045, "triangle"); tone(f * 2.76, f * 2.7, 0.07, 0.02, "sine"); noise(0.03, 3600, 2, 0.35, "highpass"); },
+  hzBrush(i = 0) { noise(0.9, 1300 + i * 260, 0.9, 0.3); noise(0.7, 4200, 0.6, 0.08, "highpass", 0.08); const f = 392 * 2 ** ([0, 5, 9, 12][i % 4] / 12); tone(f, f * 1.002, 1.4, 0.045, "sine", 0.1); },
+  hzLine() { tone(196, 784, 1.1, 0.07, "sine"); tone(1568, 3136, 1.0, 0.03, "sine", 0.1); noise(1.0, 5200, 0.6, 0.12, "highpass"); },
+  hzMoon(i = 0) { const f = 523.25 * 2 ** ([0, 4, 7, 11, 14, 16][i % 6] / 12); tone(f, f, 1.2, 0.045, "sine"); tone(f * 2, f * 2, 0.8, 0.02, "sine", 0.02); },
   hzThump() { tone(110, 30, 0.5, 0.9, "sine"); noise(0.3, 180, 0.8, 1.1, "lowpass"); tone(1975, 1975, 0.6, 0.05, "sine", 0.03); },
   // One in a Cupidium convene (cupidconvene.js): soft heartbeat, shimmer up, string lighting, arrow lifting out, string creak, twang, arrow
   // flight, heart burst, whip pan, the arrow clicking home, falling letters, the M's thump
@@ -56,6 +67,11 @@ export const sfx = {
   cupWhip(k = 1) { noise(0.45, 1500, 0.6, 0.7 * k); tone(900, 200, 0.3, 0.05 * k, "sine"); },
   cupSlot() { tone(1046, 1046, 0.5, 0.12, "triangle"); tone(1568, 1570, 0.9, 0.09, "sine", 0.05); tone(2093, 2096, 1.1, 0.06, "sine", 0.1); noise(0.05, 5000, 2, 0.5, "highpass"); tone(180, 70, 0.16, 0.3, "sine"); },
   cupPetals() { [0, 2, 4, 7, 9, 12, 14, 16].forEach((k, i) => tone(1046.5 * 2 ** (k / 12), 1048 * 2 ** (k / 12), 0.4, 0.035, "sine", i * 0.12)); },
+  // the Cupidium racket in a match (cupidracket.js)
+  cupFill(n = 1) { const f = 660 * 2 ** ([0, 4, 7][n - 1] / 12); tone(f, f * 1.5, 0.12, 0.07, "sine"); tone(f * 2, f * 2, 0.3, 0.04, "triangle", 0.08); },
+  cupSave() { tone(240, 110, 0.35, 0.35, "sawtooth"); tone(880, 1760, 0.4, 0.07, "sine", 0.03); noise(0.12, 2600, 0.8, 0.8); [0, 7, 12].forEach((k, i) => tone(784 * 2 ** (k / 12), 786 * 2 ** (k / 12), 0.35, 0.05, "triangle", 0.05 + i * 0.05)); },
+  cupThorn() { noise(0.22, 1800, 0.8, 0.5); tone(160, 60, 0.25, 0.4, "triangle"); [0, 3, 7].forEach((k, i) => tone(392 * 2 ** (k / 12), 394 * 2 ** (k / 12), 0.4, 0.035, "sine", 0.12 + i * 0.07)); },
+  cupBloom(n = 0) { tone(700, 180, 0.14, 0.06, "sine"); tone(130, 40, 0.7, n ? 0.7 : 0.3, "sine", 0.15); noise(0.7, 900, 0.5, n ? 0.9 : 0.35, "bandpass", 0.15); [0, 3, 7, 10, 15].forEach((k, i) => tone(440 * 2 ** (k / 12), 442 * 2 ** (k / 12), 0.8, 0.05, "triangle", 0.17 + i * 0.04)); },
   cupThump(i = 0) { tone(92, 34, 0.3, 0.75 + i * 0.1, "sine"); noise(0.15, 150, 0.9, 0.7, "lowpass"); tone(1318, 1318, 0.35, 0.03, "sine", 0.02); },
   smash() { noise(0.25, 900, 0.7, 1.6); tone(220, 50, 0.35, 0.6, "sawtooth"); },
   swing() { noise(0.12, 1200, 0.6, 0.15, "highpass"); },

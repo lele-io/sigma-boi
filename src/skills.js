@@ -114,6 +114,10 @@ export const DEBUFF = {
   cracked: { name: "Cracked Racket", color: "#b0102a", dur: 10, fx: "10% weaker shots" },
   fainted: { name: "Fainted", color: "#ff1f3d", dur: 1.8, fx: "out cold: can't move" },
   iced: { name: "Ice Rink", color: "#bfefff", dur: 10, fx: "slippery floor: slow to start and stop" },
+  // Cupidium racket (cupidracket.js)
+  lovestruck: { name: "Lovestruck", color: "#ff4f93", dur: 2, fx: "your next hit flies 20% slower" },
+  thorned: { name: "Thorned", color: "#e0203c", dur: 1, fx: "30% slower" },
+  cubound: { name: "Rooted", color: "#ff2c4c", dur: 0.7, fx: "can't move, jump or dash; you can still swing" },
   rubbered: { name: "Rubber Court", color: "#ffffff", dur: 10, fx: "you bounce when you land" },
 };
 // which technique puts which debuff on the other team

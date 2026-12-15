@@ -39,7 +39,7 @@ export class FX {
         tD.subVectors(pv, nx); if (tD.lengthSq() < 1e-8) tD.set(1, 0, 0);
         tV.subVectors(cam.position, p);
         tS.crossVectors(tD, tV).normalize();
-        const w = this.trailW * (1 - i / Math.max(1, n - 1));
+        const w = this.trailW * (1 - i / Math.max(1, n - 1)) * (this.trailThin ? Math.min(1, Math.max(0.12, tV.length() / 9)) * this.trailThin : 1);
         P.set([p.x + tS.x * w, p.y + tS.y * w, p.z + tS.z * w], i * 6);
         P.set([p.x - tS.x * w, p.y - tS.y * w, p.z - tS.z * w], i * 6 + 3);
       }
@@ -75,8 +75,8 @@ export class FX {
   shake(a) { this.shakeAmt = Math.max(this.shakeAmt, a); }
 
   // a white / near-white trail is unreadable next to the white shuttle on bright backgrounds: those become warm orange
-  setTrail(color, boost = 0) {
-    this.trailColor.set(color); this.trailBoost = boost;
+  setTrail(color, boost = 0, thin = 0) {   // thin: × width, and thinner still close to the camera (Cupidium: petals / hearts carry the trail)
+    this.trailColor.set(color); this.trailBoost = boost; this.trailThin = thin;
     // pastel accents (pale cyan etc.) read as white too: keep the hue, force it vivid and mid-bright
     const hsl = this.trailColor.getHSL({});
     if (hsl.s < 0.2) this.trailColor.set("#ff8a2a");

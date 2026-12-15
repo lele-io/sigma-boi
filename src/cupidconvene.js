@@ -1,9 +1,10 @@
-// "One in a Cupidium" convene (owner, 2026-12-14): the 1 in 1,562,500 pull. A black silhouette archer draws the racket itself as a bow,
-// fires its arrow through the night sky, the arrow bursts into a giant heart, then flies back into the racket for the name card.
+// The Cupidium's convene (owner, 2026-12-14; reworked the same day): the 1 in 1,562,500 pull. A heart beats slowly in the dark, a silhouette
+// archer draws a bow nobody can make out yet, its arrow flies in a high arch past the moon and bursts into a giant heart, and that heart slowly
+// shrinks into the big heart on the real racket while the rest of the racket grows out of it. Then the name card.
 // Same rules as Event Horizon (convene.js): own renderer + bloom on a full-screen overlay, never skipped (screens.js reveal), and
 // everything comes from `this.t` (no CSS animations, no wall clock, seeded randomness), so `manual: true` + step(dt) records frame by frame.
-// The bow is the real racket model (blender/racket_cupidium.py): its "Arrow" object is taken off, nocked and fired, and the bowstring is
-// drawn between the model's userData anchors (bowTop, bowBottom, nock) only here.
+// The bow is the real racket model (blender/racket_cupidium.py) drawn as a black shape with a pink contour (`dress(true)`): its "Arrow" object is
+// taken off, nocked and fired, and the bowstring is drawn between the model's userData anchors (bowTop, bowBottom, nock) only here.
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -16,16 +17,19 @@ import { h } from "./ui.js";
 
 // timeline (seconds)
 const T = {
-  beats: [1.62, 1.9, 2.18],   // heartbeats on black
-  archer: 2.4, raised: 4.3,   // rim light fades up, the racket is raised
-  string: 4.6,                // the bowstring lights up, the camera starts pushing in
-  lift: 4.75, nock: 5.4,      // the arrow leaves the racket and is nocked
-  full: 6.4, release: 6.6,    // full draw, then let go
-  burst: 9.2, whip: 10.45,    // the arrowhead bursts; the camera whips back
-  letgo: 11, upright: 11.8,   // the archer steps back, the racket turns upright
-  slot: 12.0, hero: 12.2,     // the arrow is back in its place; hero shot
-  card: 12.55, m1: 14.05, m2: 14.4, done: 14.7,
+  beats: [0.9, 2.3, 3.7],     // a plain heart, beating slowly in the dark
+  archer: 4.3, raised: 6.2,   // it sinks into the archer's chest, the rim light fades up, the bow is raised
+  string: 6.5,                // the bowstring lights up, the camera starts pushing in
+  lift: 6.65, nock: 7.3,      // the arrow leaves the racket and is nocked
+  full: 8.5, release: 8.8,    // full draw, aimed up, then let go
+  burst: 12.1,                // the arch ends: the arrowhead bursts into the giant heart
+  turn: 13.9,                 // the heart has the sky to itself; it starts turning into the racket
+  form: 14.2, slot: 17.2,     // it shrinks into the racket's own heart, the rest grows out of it
+  hero: 17.3, card: 17.9, m1: 19.4, m2: 19.85, done: 20.2,
 };
+const PITCH = 0.5;            // how far up the archer aims (rad) = the slope the arch starts with
+const ARCH = { L: 58 };       // length of the arch on the ground; its height follows from PITCH (L · tan / 4)
+const HEART = { at: [0.125, 0.664, 0.012], size: 0.128, rot: -0.55 };   // the racket's biggest heart (model space): the giant heart ends up exactly there
 const C = { hot: 0xff4f93, pink: 0xff7cb5, soft: 0xffd1e6 };
 const SC = 1.4;               // racket size in the archer's hand (and in the hero shot: the camera moves in instead)
 const BIG = 1.65;             // the arrow grows by this much while it is nocked / flying
@@ -67,6 +71,13 @@ const skyTex = (R) => canvasTex(1024, 512, (g, W, H) => {
     const x = R() * W, y = H * (0.3 + R() * 0.4), r = 50 + R() * 130;
     g.fillStyle = stopsOn(g.createRadialGradient(x, y, 0, x, y, r), [[0, i % 3 ? "rgba(150,30,100,.10)" : "rgba(120,50,170,.12)"], [1, "rgba(0,0,0,0)"]]); g.fillRect(x - r, y - r, r * 2, r * 2);
   }
+});
+// a big pale full moon with a halo
+const moonTex = (R) => canvasTex(1024, 1024, (g, S) => {
+  const c = S / 2, r = S * 0.3; g.fillStyle = stopsOn(g.createRadialGradient(c, c, r * 0.9, c, c, c), [[0, "rgba(255,120,185,.55)"], [0.25, "rgba(205,70,160,.22)"], [1, "rgba(90,20,110,0)"]]); g.fillRect(0, 0, S, S);
+  g.save(); g.beginPath(); g.arc(c, c, r, 0, 6.3); g.clip(); g.fillStyle = stopsOn(g.createRadialGradient(c - r * 0.35, c - r * 0.35, 0, c, c, r * 1.1), [[0, "#fff4fa"], [0.55, "#ffd3e7"], [1, "#e88fbd"]]); g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 26; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * r * 0.95, q = r * (0.04 + R() * 0.16), x = c + Math.cos(a) * d, y = c + Math.sin(a) * d; g.fillStyle = `rgba(214,110,165,${0.10 + R() * 0.14})`; g.beginPath(); g.ellipse(x, y, q, q * (0.7 + R() * 0.3), R() * 3, 0, 6.3); g.fill(); }
+  g.restore();
 });
 const raysTex = (R) => canvasTex(1024, 1024, (g, S) => {
   const c = S / 2;
@@ -145,9 +156,9 @@ export class CupidiumConvene {
   constructor({ racketId = "cupidium", card, look, onDone, manual = false } = {}) {
     this.t = 0; this.card = card; this.onDone = onDone; this.events = new Set(); this.rand = rng(20261214); this.shakeR = rng(7); this.kick = 0;
     this.el = h("div", { class: "hzc cpc" });
-    this.canvas = h("canvas", { class: "hzc-cv" }); this.blackout = h("div", { class: "hzc-black" }); this.ecg = h("canvas", { class: "hzc-cv cpc-ecg" });
+    this.canvas = h("canvas", { class: "hzc-cv" }); this.blackout = h("div", { class: "hzc-black" }); this.beatC = h("canvas", { class: "hzc-cv cpc-beat" });
     this.flash = h("div", { class: "hzc-flash" }); this.ui = h("div", { class: "hzc-ui" });
-    this.el.append(this.canvas, this.blackout, this.ecg, this.flash, this.ui); document.body.append(this.el);
+    this.el.append(this.canvas, this.blackout, this.beatC, this.flash, this.ui); document.body.append(this.el);
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
     R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setClearColor(0x000000, 1); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1;
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(40, 1, 0.03, 400); this.scene.add(this.camera);
@@ -176,17 +187,18 @@ export class CupidiumConvene {
     S.add((this.hemi = new THREE.HemisphereLight(0xffe6f2, 0x6a3070, 0)));
     this.keyL = new THREE.DirectionalLight(0xffffff, 0); this.keyL.position.set(1.5, 3, 4); S.add(this.keyL);
 
-    // the flight: clouds and speed lines along the arrow's path (+X)
+    // the moon the arch crosses, and a sea of clouds under it
     this.flight = new THREE.Group(); S.add(this.flight); this.flight.visible = false;
+    const moon = this.moon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: moonTex(R), transparent: true, depthWrite: false, toneMapped: false })); moon.position.set(ARCH.L * 0.56, 8.5, -62); moon.scale.setScalar(46); moon.renderOrder = -2; this.flight.add(moon);
     const puffs = [], o = new THREE.Object3D();
-    for (let i = 0; i < 70; i++) {
-      const x = 10 + R() * 125, a = R() * 6.283, d = 5.5 + R() * 12, s = 0.5 + R() * 0.8, cy = Math.sin(a) * d * 0.7, cz = Math.cos(a) * d; if (x > 88 && x < 125) continue;   // clear sky around the burst
-      for (let k = 0; k < 14; k++) { const u = (k / 13) * 2 - 1, top = 1 - u * u; puffs.push([x + (u * 2.4 + (R() - 0.5) * 0.7) * s, cy + R() * 0.7 * s * top, cz + (R() - 0.5) * 0.5 * s, (0.4 + 0.75 * top * (0.5 + R() * 0.5)) * s]); }
+    for (let i = 0; i < 150; i++) {
+      const far = i % 3 === 0, x = -14 + R() * 96, z = far ? -34 - R() * 22 : -24 + R() * 30, y = far ? -7 - R() * 4 : -6.5 - R() * 4.5 - Math.max(0, z) * 0.25, s = (far ? 2.2 : 1.1) * (0.7 + R() * 0.9);
+      for (let k = 0; k < 15; k++) { const u = (k / 14) * 2 - 1, top = 1 - u * u; puffs.push([x + (u * 2.6 + (R() - 0.5) * 0.7) * s, y + R() * 0.8 * s * top, z + (R() - 0.5) * 0.7 * s, (0.45 + 0.85 * top * (0.5 + R() * 0.5)) * s]); }
     }
-    const cl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 3), new THREE.MeshMatcapMaterial({ matcap: cloudTex() }), puffs.length); cl.frustumCulled = false;
+    this.cloudM = new THREE.MeshMatcapMaterial({ matcap: cloudTex() }); const cl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 3), this.cloudM, puffs.length); cl.frustumCulled = false;
     puffs.forEach(([x, y, z, s], i) => { o.position.set(x, y, z); o.scale.set(s, s * 0.72, s); o.updateMatrix(); cl.setMatrixAt(i, o.matrix); }); this.flight.add(cl);
     const L = 420; this.lines = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glow(C.soft, 0.5), L); this.lines.frustumCulled = false; this.lineD = [];
-    for (let i = 0; i < L; i++) { const a = R() * 6.283, d = 1.3 + R() * 9; this.lineD.push({ x: -4 + R() * 130, y: 1.15 + Math.sin(a) * d, z: Math.cos(a) * d, l: 0.7 + R() * 2.6, w: 0.004 + R() * 0.011 }); }
+    for (let i = 0; i < L; i++) { const a = R() * 6.283, d = 1.5 + R() * 9; this.lineD.push({ u: R() * 1.15, y: Math.sin(a) * d, z: Math.cos(a) * d, l: 0.7 + R() * 2.6, w: 0.004 + R() * 0.011 }); }
     this.flight.add(this.lines);
   }
 
@@ -200,7 +212,24 @@ export class CupidiumConvene {
     this.dir0 = this.an.tip.clone().sub(this.an.tail).normalize(); this.alen = this.an.tip.distanceTo(this.an.tail);
     this.qBow = Q(Y, Math.PI).multiply(Q(Z, this.level));   // arrow level, pointing at +X
     this.headL = new THREE.PointLight(C.pink, 0, 3, 1.5); this.scene.add(this.headL);
+    // two sets of clothes: a silhouette (black shape, pink contour behind it) and the real materials, which can also be revealed outward from a point
+    this.rev = { uC: { value: V() }, uR: { value: 99 }, uE: { value: 0 } };
+    this.sil = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, side: THREE.DoubleSide }); this.con = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { uK: { value: 0 }, uW: { value: 0.0045 }, uA: { value: 1.6 } },
+      vertexShader: `uniform float uW, uA; void main(){ vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec2 o = normalize((projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0)).xy + 1e-5); o.x /= uA; c.xy += o * uW * c.w; gl_Position = c; }`,
+      fragmentShader: "uniform float uK; void main(){ gl_FragColor = vec4(vec3(1.0, 0.36, 0.62) * uK * 1.25, 1.0); }" });
+    this.parts = []; for (const root of [rk, ar]) root.traverse((o) => { if (o.isMesh) this.parts.push({ o, real: this.revealMat(o.material), ol: !!o.userData.outline, ar: root === ar }); });
+    this.dress(true, true);
   }
+  // a copy of a racket material that only shows within uR of uC (world space), with a burning pink edge where it is still growing
+  revealMat(src) {
+    const m = src.clone(), rev = this.rev, was = src.onBeforeCompile?.bind(src), edge = src.isShaderMaterial ? "" : "gl_FragColor.rgb += vec3(2.6, 0.55, 1.2) * smoothstep(0.075, 0.0, uR - rdR) * uE;";
+    const patch = (vs, fs) => [vs.replace(/void main\s*\(\)\s*\{/, "varying vec3 vWr; void main() { vWr = (modelMatrix * vec4(position, 1.0)).xyz;"),
+      fs.replace(/void main\s*\(\)\s*\{/, `uniform vec3 uC; uniform float uR, uE; varying vec3 vWr; void main() { vec3 rq = vWr - uC; float rdR = length(rq) + 0.018 * sin(rq.x * 60.0 + rq.y * 23.0) + 0.018 * sin(rq.y * 71.0 - rq.x * 31.0); if (rdR > uR) discard;`).replace(/\}\s*$/, edge + "}")];
+    if (src.isShaderMaterial) { [m.vertexShader, m.fragmentShader] = patch(src.vertexShader, src.fragmentShader); m.uniforms = { ...src.uniforms, ...rev }; }
+    else { m.onBeforeCompile = (sh, r) => { was?.(sh, r); Object.assign(sh.uniforms, rev); [sh.vertexShader, sh.fragmentShader] = patch(sh.vertexShader, sh.fragmentShader); }; m.customProgramCacheKey = () => "cupReveal" + (src.customProgramCacheKey?.() || "") + src.uuid; }
+    return m;
+  }
+  dress(bow, arrow) { for (const p of this.parts) { const on = p.ar ? arrow : bow; p.o.material = !on ? p.real : p.ol ? this.con : this.sil; p.o.renderOrder = on ? (p.ol ? 2 : 3) : 0; } }
 
   buildArcher(look) {
     const av = this.archer = makeAvatar(look || {}, "#000000"); this.scene.add(av);
@@ -240,15 +269,11 @@ export class CupidiumConvene {
     this.HN = 190; this.hearts = new THREE.InstancedMesh(heartGeo(), toon(0xffffff, 0x7a1238, 0.9), this.HN); this.hearts.frustumCulled = false; S.add(this.hearts);
     const cols = [0xff4f93, 0xff7cb5, 0xffa6cd, 0xe8306f].map((c) => new THREE.Color(c)); this.hd = [];
     for (let i = 0; i < this.HN; i++) { this.hearts.setColorAt(i, cols[i % 4]); this.hd.push({ a: R() * 6.283, b: R(), c: R(), d: R(), e: R(), s: 0.6 + R() * 0.8 }); }
-    this.big = new THREE.Mesh(heartGeo(96, 24), new THREE.MeshMatcapMaterial({ matcap: candyTex() })); this.big.visible = false; S.add(this.big);
+    this.big = new THREE.Mesh(heartGeo(96, 24), new THREE.MeshMatcapMaterial({ matcap: candyTex(), transparent: true })); this.big.visible = false; S.add(this.big);
 
     // gold sparkles around the racket
     this.gold = this.points(130, 0.034); S.add(this.gold);
     this.gd = Array.from({ length: 130 }, () => ({ a: R() * 6.283, r: 0.2 + R() * 0.75, y: R() * 1.5, s: 0.2 + R() * 0.6, p: R() * 6.283 }));
-
-    // whip pan streaks, fixed to the camera
-    this.whip = new THREE.Group(); this.camera.add(this.whip); this.whipM = glow(C.pink, 0);
-    for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(plane, this.whipM); m.position.set((R() - 0.5) * 1.6, (R() - 0.5) * 0.85, -1); m.scale.set(0.5 + R() * 1.5, 0.001 + R() * 0.007, 1); this.whip.add(m); }
   }
 
   // name card (DOM, positioned by step()); both I's of CUPIDIUM are small arrows
@@ -260,7 +285,7 @@ export class CupidiumConvene {
     };
     this.letters = [];
     const line = (txt, cls) => h("div", { class: cls }, ...[...txt].map((ch) => { const e = h("span", { class: "hzc-l" }, cls === "cpc-l2" && ch === "I" ? arrow() : ch === " " ? " " : ch); this.letters.push(e); return e; }));
-    this.nameEl = h("div", { class: "hzc-name", "aria-label": "One in a Cupidium" }, line("ONE IN A", "cpc-l1"), line("CUPIDIUM", "cpc-l2"));
+    this.nameEl = h("div", { class: "hzc-name", "aria-label": "Cupidium" }, line("CUPIDIUM", "cpc-l2"));
     this.lastM = this.letters[this.letters.length - 1];
     this.rarEl = h("div", { class: "hzc-rar" }, h("div", { class: "cpc-odds" }, c.sub || "CUPIDIUM · 1 IN 1,562,500"), c.status || "");
     this.statsEl = h("div", { class: "hzc-stats" }, c.stats || "");
@@ -271,55 +296,54 @@ export class CupidiumConvene {
 
   resize() {
     const w = innerWidth, hh = innerHeight;
-    this.renderer.setSize(w, hh, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, hh); this.camera.aspect = w / hh; this.narrow = w / hh < 1;
-    this.camera.fov = this.narrow ? 62 : 40; this.camera.updateProjectionMatrix(); this.ecg.width = w; this.ecg.height = hh;
+    this.renderer.setSize(w, hh, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, hh); this.camera.aspect = w / hh; if (this.con) this.con.uniforms.uA.value = w / hh; this.narrow = w / hh < 1;
+    this.camera.fov = this.narrow ? 62 : 40; this.camera.updateProjectionMatrix(); this.beatC.width = w; this.beatC.height = hh;
   }
   once(id, at, fn) { if (this.t >= at && !this.events.has(id)) { this.events.add(id); fn(); } }
 
   // ---------------------------------------------------------------- per frame
   step(dt) {
     this.t += dt; const t = this.t; this.kick = Math.max(0, this.kick - dt * 0.35);
-    this.away = t > T.release + 0.75 && t < T.whip - 0.02;   // the camera is off with the arrow: archer and racket are not drawn
+    this.away = t > T.release + 0.6 && t < T.turn;   // the camera is off with the arrow: archer and racket are not drawn
     this.sounds(); this.stepBow(t); this.stepArcher(t); this.stepArrow(t); this.stepCamera(t); this.stepFx(t); this.stepScreen(t); this.cardStep(t);
     this.composer.render(dt);
   }
 
   // where the racket is: raised by the archer, held, then upright on its own for the hero shot
   stepBow(t) {
-    const up = seg(t, T.archer + 0.3, T.raised), rk = this.rk;
-    const hand = this.hand = V(0.30, 0.50, 0.30).lerp(V(0.50, 0.80, 0.25), up); hand.y += Math.sin(t * 1.7) * 0.006 + Math.sin(up * Math.PI) * 0.05;
+    const up = seg(t, T.archer + 0.3, T.raised), rk = this.rk, aim = PITCH * seg(t, T.string + 0.3, T.full - 0.1), late = t >= T.turn;
+    if (late !== this.late || (t >= T.release) !== this.lit) { this.late = late; this.lit = t >= T.release; this.dress(!late, !this.lit); }   // the arrow lights up as it leaves, the bow only at the end
+    const hand = this.hand = V(0.30, 0.50, 0.30).lerp(V(0.50, 0.80, 0.25), up); hand.y += Math.sin(t * 1.7) * 0.006 + Math.sin(up * Math.PI) * 0.05 + aim * 0.36; hand.x -= aim * 0.08;
     const rec = t > T.release ? Math.exp(-(t - T.release) * 7) * Math.sin((t - T.release) * 34) * 0.05 : 0;
-    const q = Q(Z, rec - 1.15 * (1 - up)).multiply(this.qBow);   // head low, then level
+    const q = Q(Z, aim + rec - 1.15 * (1 - up)).multiply(this.qBow);   // head low, then level, then up
     const pos = hand.clone().sub(this.grip.clone().multiplyScalar(SC).applyQuaternion(q));
-    const go = seg(t, T.letgo + 0.08, T.upright);
-    if (go > 0) {
+    if (late) {
       const spin = Math.max(0, t - T.card) * (Math.PI * 2 / 8) * seg(t, T.card, T.card + 1);   // a full turn every 8 s while the card is up
-      q.copy(Q(Y, Math.PI * (1 - go) + spin)).multiply(Q(Z, this.level * (1 - go) + Math.sin(go * Math.PI) * 0.35));
-      pos.lerp(V(...HERO).add(V(0, Math.sin(Math.max(0, t - T.hero) * 1.2) * 0.012, 0)), go);
+      q.copy(Q(Y, spin - 0.5 * (1 - seg(t, T.form + 0.6, T.slot)))); pos.set(...HERO).add(V(0, Math.sin(Math.max(0, t - T.hero) * 1.2) * 0.012, 0));
     }
     rk.position.copy(pos); rk.quaternion.copy(q); rk.scale.setScalar(SC); rk.updateMatrixWorld(true);
     rk.visible = t >= T.archer && !this.away;
     this.w = {}; for (const k in this.an) this.w[k] = rk.localToWorld(this.an[k].clone());
-    this.head = rk.localToWorld(V(-0.06, 0.575, 0));
-    // the string: rest -> full draw -> snaps forward and rings
-    this.draw = seg(t, T.nock, T.full); this.full = V(-0.13, this.w.tail.y + 0.005, this.w.tail.z + 0.1);   // in front of the cheek
-    const k = t - T.release, pull = k < 0 ? this.draw : t > T.letgo ? 0 : k < 0.03 ? 1 - k / 0.03 : Math.exp(-k * 5) * Math.cos(k * 62) * 0.16;
+    this.head = rk.localToWorld(V(-0.06, 0.575, 0)); this.heartAt = rk.localToWorld(V(...HEART.at));
+    // the string: rest -> full draw (back along the arrow) -> snaps forward and rings
+    this.draw = seg(t, T.nock, T.full); const d = V(Math.cos(aim), Math.sin(aim), 0); this.full = this.w.nock.clone().addScaledVector(d, -0.36).add(V(0, 0, 0.06));
+    const k = t - T.release, pull = k < 0 ? this.draw : k < 0.03 ? 1 - k / 0.03 : Math.exp(-k * 5) * Math.cos(k * 62) * 0.16;
     this.np = this.w.nock.clone().lerp(this.full, pull);
     if (!this.fireP && k >= 0) this.fireP = this.full.clone();   // where the arrow left from
   }
 
   stepArcher(t) {
-    const r = this.rig, up = seg(t, T.archer + 0.3, T.raised), pull = t < T.release ? this.draw : 0, off = seg(t, T.letgo, T.slot), av = this.archer;
-    const rim = this.rimK = t < T.archer ? (T.beats.some((b) => t >= b && t < b + 0.075) ? 1 : 0) : seg(t, T.archer, T.archer + 1.1) * (1 - seg(t, T.letgo + 0.25, T.slot));
-    this.rim.color.setScalar(rim); this.fringe.color.setScalar(rim); this.feather.color.setScalar(rim * 0.85); this.rim.opacity = this.fringe.opacity = this.flat.opacity = this.feather.opacity = 1 - seg(t, T.letgo + 0.4, T.slot + 0.05);
-    av.visible = !this.away && t < T.slot + 0.1;
+    const r = this.rig, up = seg(t, T.archer + 0.3, T.raised), pull = t < T.release ? this.draw : 0, off = 0, av = this.archer;
+    const rim = this.rimK = seg(t, T.archer, T.archer + 1.3); this.con.uniforms.uK.value = rim;
+    this.rim.color.setScalar(rim); this.fringe.color.setScalar(rim); this.feather.color.setScalar(rim * 0.85);
+    av.visible = !this.away && t < T.turn;
     if (!av.visible) return;
     av.position.set(-0.35 * off, 0, -1.3 * off); av.rotation.y = 0.12; r.reset();
     r.set("LegL", 0, 0, 0.26); r.set("LegR", 0, 0, -0.26); r.set("ShinL", 0.05); r.set("ShinR", 0.05); r.set("FootL", 0, 0.5, -0.2); r.set("FootR", 0, 0, 0.2);
-    r.set("Spine", 0, 0.05, 0.06 + pull * 0.07); r.set("Chest", -0.04 + Math.sin(t * 1.7) * 0.012, 0, 0.03 + pull * 0.05);
-    r.set("Neck", 0, 0.3 * up, -0.05 * pull); r.set("Head", 0.02, 0.75 * up, -0.07 * pull);
+    r.set("Spine", 0, 0.05, 0.06 + pull * 0.12); r.set("Chest", -0.04 + Math.sin(t * 1.7) * 0.012, 0, 0.03 + pull * 0.10);   // leans back as they aim up
+    r.set("Neck", 0, 0.3 * up, 0.02 * pull); r.set("Head", 0.02 - 0.16 * pull, 0.75 * up, 0.04 * pull);
     av.updateMatrixWorld(true);
-    const letgo = seg(t, T.letgo, T.letgo + 0.5), down = (x) => V(x, 0.5, 0.14).add(av.position);
+    const letgo = 0, down = (x) => V(x, 0.5, 0.14).add(av.position);
     reach(this.bone("ArmL"), this.bone("ForearmL"), this.bone("HandL"), this.hand.clone().add(V(-0.07, 0.005, -0.03)).lerp(down(0.28), letgo), V(0.1, -1, 0.1));
     // drawing hand: at the side, then on the string, then flung back by the release
     const tgt = down(-0.3);
@@ -335,100 +359,114 @@ export class CupidiumConvene {
     }
   }
 
-  flightPos(t) { const k = Math.max(0, Math.min(t, T.burst) - T.release), p = this.fireP, s = 48 * k * k / (k + 0.6); return V(p.x + s, p.y + Math.sin(k * 2.1) * 0.35 + k * 0.5, p.z + Math.sin(k * 1.5) * 0.5); }
+  // a true arch: starts along the aimed arrow, hangs a little at the top, comes down as steep as it went up. after = the same curve, carried on
+  flightPos(t) {
+    const D = T.burst - T.release, x = (Math.min(t, T.burst) - T.release) / D, u = Math.max(0, x + Math.sin(x * Math.PI * 2) * 0.055), p = this.fireP;
+    return V(p.x + ARCH.L * u, p.y + ARCH.L * Math.tan(PITCH) * u * (1 - u), p.z - 1.5 * Math.sin(u * Math.PI));
+  }
   place(tail, q, s) {
     const a = this.arrow, n = this.an.tail; a.matrix.compose(tail, q, V(s, s, s)).multiply(new THREE.Matrix4().makeTranslation(-n.x, -n.y, -n.z)); a.matrixWorldNeedsUpdate = true;
     this.aTip = tail.clone().addScaledVector(this.dir0.clone().applyQuaternion(q), this.alen * s);
   }
   // the arrow: in its slot -> lifted out toward the camera -> nocked -> drawn -> fired -> (burst) -> flies back into the slot
   stepArrow(t) {
-    const qr = this.rk.quaternion, a = this.arrow; a.visible = t < T.release ? this.rk.visible : t < T.burst; this.back = 0;
+    const qr = this.rk.quaternion, a = this.arrow; a.visible = t < T.release ? this.rk.visible : t < T.burst;
     if (t < T.release) {
       const k = seg(t, T.lift, T.nock), out = Math.sin(Math.PI * k);
       this.place(this.w.tail.clone().lerp(this.np, k).add(V(0.1 * out, 0.16 * out, 0.26 * out)), qr, SC * (1 + (BIG - 1) * k));
     } else if (t < T.burst) {
       const p = this.flightPos(t), d = this.flightPos(t + 0.02).sub(p); if (d.lengthSq() < 1e-8) d.copy(X);
-      this.place(p, new THREE.Quaternion().setFromUnitVectors(X, d.normalize()).multiply(Q(X, seg(t, T.release + 0.1, T.burst) * 9)).multiply(this.qBow), SC * BIG);
-    } else if (t >= T.letgo) {
-      const k = lin(t, T.letgo + 0.1, T.slot), e = 1 - (1 - k) ** 1.7, A = V(6.5, 3, -3.2), B = V(2.6, 1.9, 1.5), D = this.w.tail;
-      this.backP = (u) => { const f = Math.max(0, e - u * 0.3), z = 1 - f; return A.clone().multiplyScalar(z * z).addScaledVector(B, 2 * f * z).addScaledVector(D, f * f); };
-      const dir = B.clone().sub(A).multiplyScalar(1 - e).addScaledVector(D.clone().sub(B), e).normalize(), q = new THREE.Quaternion().setFromUnitVectors(this.dir0, dir);
-      this.back = k < 1 ? k : 0; a.visible = k > 0; this.place(this.backP(0), q.slerp(qr, seg(k, 0.6, 1)), SC * (1 + (BIG - 1) * (1 - seg(k, 0.5, 1))));
-    }
+      this.place(p, new THREE.Quaternion().setFromUnitVectors(X, d.normalize()).multiply(Q(X, seg(t, T.release + 0.1, T.burst) * 12)).multiply(this.qBow), SC * BIG);
+    } else if (t >= T.turn) { a.visible = true; this.place(this.w.tail, qr, SC); }   // back in its place: it is revealed with the racket
+    else a.visible = false;
   }
-  burstAt() { return this._ba || (this._ba = this.flightPos(T.burst).add(V(0.95, 0.05, 0))); }
+  burstAt() { return this._ba || (this._ba = this.flightPos(T.burst).add(V(0.85, -0.4, 0))); }
+  // the giant heart: at the burst, then (the world turns under it: same picture, seen from the hero camera) down into the racket's own heart
+  heartState(t) {
+    const b = t - T.burst, pump = (x) => { let k = 0; for (const a of [0.55, 1.55, 2.6]) k += Math.max(0, Math.exp(-(x - a) * 7) * (x > a)) * 0.07 + Math.max(0, Math.exp(-(x - a - 0.26) * 8) * (x > a + 0.26)) * 0.045; return k; };
+    const s = (0.3 + (1 - Math.exp(-Math.max(0, b) * 5)) * 2.5 + Math.exp(-b * 4) * Math.sin(b * 18) * 0.3) * (1 + pump(b));
+    if (t < T.turn) return { p: this.burstAt(), s, k: 0, r: 0 };
+    const k = seg(t, T.form, T.slot - 0.15), far = V(HERO[0], 1.2, 3 - 4.4), near = this.heartAt.clone().add(V(0, 0, 0.012));
+    // an even shrink on screen the whole way
+    return { p: far.lerp(near, k), s: s * (HEART.size * SC / s) ** k, k, r: HEART.rot * seg(k, 0.35, 0.95) };
+  }
 
   stepCamera(t) {
-    const cam = this.camera, H = t < T.raised ? this.head : (this.headFix ||= this.head.clone()), close = H.clone().add(V(0.34, 0.06, 1.22)), lookC = H.clone().add(V(-0.12, 0, 0));
-    let pos, look;
+    const cam = this.camera, H = t < T.raised ? this.head : (this.headFix ||= this.head.clone()), close = H.clone().add(V(0.12, 0.02, 1.62)), lookC = H.clone().add(V(-0.16, 0.12, 0));
+    let pos, look, fov = this.narrow ? 62 : 40;
     if (t < T.release) {
       const k = seg(t, T.string, T.release - 0.1);
       pos = V(0.26, 0.94, 4.0 - 0.3 * lin(t, T.beats[0], T.string)).lerp(close, k); look = V(0.24, 0.88, 0).lerp(lookC, k);
-    } else if (t < T.whip) {
-      const f = seg(t - T.release, 0.1, 0.5), sw = seg(t, 7.2, 9), c = this.flightPos(t).add(V(0.35, 0, 0));
-      pos = close.lerp(c.clone().add(V(-2.3 + 0.3 * sw, 0.55 - 0.35 * sw, 1.25 - 0.5 * sw)), f); look = lookC.lerp(c.add(V(0.9, 0, 0)), f);
-      const b = seg(t, T.burst, T.burst + 0.7), w = lin(t, T.whip - 0.28, T.whip);
-      if (b > 0) { const tip = this.burstAt(); pos.lerp(tip.clone().add(V(-4.4, 0.1, 0.5)), b); look.lerp(tip, b); }
-      if (w > 0) look = pos.clone().add(look.sub(pos).applyAxisAngle(Y, w * w * 2.2));
+    } else if (t < T.turn) {
+      // along with the arrow for a moment -> far out, so the whole arch crosses the moon -> down with it into the burst
+      const c = this.flightPos(t), n = t - T.release, f = seg(n, 0.06, 0.45), wide = seg(n, 0.3, 1.05) * (1 - seg(n, 1.75, 2.65)), x = ARCH.L;
+      const chase = c.clone().add(V(-2.2, 0.35 + 0.7 * seg(n, 1.6, 2.8), 2.1)), side = V(x * 0.45 + (c.x - x * 0.5) * 0.22, 4.2, 40);
+      pos = close.lerp(chase, f).lerp(side, wide); look = lookC.lerp(c.clone().add(V(0.9, 0, 0)), f).lerp(V(x * 0.48 + (c.x - x * 0.5) * 0.3, 5.6, 0), wide);
+      const b = seg(t, T.burst - 0.05, T.burst + 0.9);
+      if (b > 0) { const tip = this.burstAt(); pos.lerp(tip.clone().add(V(-4.4, 0, 0)), b); look.lerp(tip, b); }
     } else {
-      const k = (1 - lin(t, T.whip, T.whip + 0.5)) ** 3, ho = seg(t, T.letgo + 0.35, T.hero + 0.1), cd = seg(t, T.card - 0.15, T.card + 0.8);
-      pos = V(0.3, 1, 3.9).lerp(V(0.5, 1.2, 3), ho); look = V(0.3, 0.98, 0).lerp(V(0.5, 1.2, 0.9), ho); look = pos.clone().add(look.sub(pos).applyAxisAngle(Y, -k * 2));
+      const cd = seg(t, T.card - 0.15, T.card + 0.8), near = seg(t, T.form + 0.8, T.slot - 0.2) * (1 - seg(t, T.slot - 0.1, T.hero + 0.7)), hp = this.heartAt;
+      pos = V(0.5, 1.2, 3); look = V(0.5, 1.2, 0.9);
+      const c = V(hp.x - 0.06, hp.y - 0.02, 0); pos.lerp(V(c.x, c.y, 2.35), near); look.lerp(V(c.x, c.y, 0.9), near);   // leans in to see the heart settle
       const sh = this.narrow ? V(0, -0.34 * cd, 0) : V(0.5 * cd * Math.min(1.1, cam.aspect / 1.78), 0, 0.12 * cd); pos.add(sh); look.add(sh);   // make room for the card
     }
     if (this.narrow && t < T.release) pos.z *= 1.15;
+    if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     pos.x += (this.shakeR() - 0.5) * this.kick; pos.y += (this.shakeR() - 0.5) * this.kick;
-    cam.position.copy(pos); cam.lookAt(look); cam.updateMatrixWorld(true); this.sky.position.copy(pos);
+    cam.position.copy(pos); cam.lookAt(look); cam.updateMatrixWorld(true); this.sky.position.copy(pos); this.sky.rotation.y = t >= T.turn ? Math.PI / 2 : 0;   // the hero shot looks along -Z, the burst along +X: the stars turn with it, so nothing jumps
   }
 
   stepFx(t) {
     const cam = this.camera, o = this.obj ||= new THREE.Object3D(), face = (m, p, s) => { m.position.copy(p); m.quaternion.copy(cam.quaternion); m.scale.setScalar(s); };
     const behind = (p, d) => p.clone().addScaledVector(p.clone().sub(cam.position).normalize(), d);
-    const flying = t > T.release + 0.12 && t < T.whip, hero = seg(t, T.hero - 0.25, T.hero + 0.5), mid = V(HERO[0], 1.2, HERO[2]);
+    const flying = t > T.release + 0.12 && t < T.turn, HS = t >= T.burst ? this.heartState(t) : null, hero = seg(t, T.hero - 0.25, T.hero + 0.5), mid = V(HERO[0], 1.2, HERO[2]);
     this.stars.material.opacity = seg(t, T.archer, T.archer + 1.4) * (flying ? 1 : 0.65); this.dome.material.color.setScalar(seg(t, T.archer, T.archer + 1.6) * (flying ? 1.5 : 1));
-    // heartbeat pulse behind the archer
-    face(this.pulse, V(0, 0.95, -1.2), 4.4); this.pulse.material.opacity = t < T.archer ? this.rimK * 0.5 : 0;
+    this.pulse.material.opacity = 0;
     // soft glow behind the racket's head
     const hp = this.head.clone().lerp(mid, hero);
-    face(this.halo, behind(hp, 0.6), 1.7 + hero * 0.8 + this.draw * 0.2); this.halo.material.opacity = (bump(t, T.archer + 0.5, T.raised, T.release + 0.1, T.release + 0.5) + (t >= T.whip ? 0.83 + 0.17 * hero : 0)) * 0.42;
+    face(this.halo, behind(hp, 0.6), 1.7 + hero * 0.8 + this.draw * 0.2); this.halo.material.opacity = (bump(t, T.archer + 0.5, T.raised, T.release + 0.1, T.release + 0.5) + (t >= T.turn ? seg(t, T.form + 1, T.hero) : 0)) * 0.42;
     face(this.heroRays, behind(hp, 0.9), 3.2); this.heroRays.rotateZ(t * 0.07); this.heroRays.material.opacity = hero * 0.16;
     this.headL.position.copy(this.head).add(V(0, 0.1, 0.5)); this.headL.intensity = this.draw * 0.12;
-    const lit = seg(t, T.archer + 0.1, T.raised - 0.4); this.hemi.intensity = (0.85 + hero * 0.15) * lit; this.keyL.intensity = (1.2 + hero * 0.3) * lit;   // the racket comes out of the dark with the rim light
+    const lit = seg(t, T.archer + 0.1, T.raised - 0.4); this.rev.uC.value.copy(this.heartAt); this.hemi.intensity = (0.85 + hero * 0.15) * lit; this.keyL.intensity = (1.2 + hero * 0.3) * lit;   // the racket comes out of the dark with the rim light
 
     // bowstring
-    const on = seg(t, T.string, T.string + 0.35) * (1 - seg(t, T.slot - 0.1, T.hero + 0.1)), vis = on > 0 && this.rk.visible; this.str.mesh.visible = this.strGlow.mesh.visible = vis;
-    if (this.strings) this.strings.visible = t < T.string || t > T.slot;   // the model's own strings are back once the bowstring has shrunk into them
+    const on = seg(t, T.string, T.string + 0.35) * (t < T.turn), vis = on > 0 && this.rk.visible; this.str.mesh.visible = this.strGlow.mesh.visible = vis;
+    if (this.strings) this.strings.visible = t >= T.turn;   // the model's own strings only show on the finished racket
     if (vis) {
       const pts = []; for (let i = 0; i < 33; i++) { const u = i / 32; pts.push(u < 0.5 ? this.w.top.clone().lerp(this.np, u * 2) : this.np.clone().lerp(this.w.bot, u * 2 - 1)); }
       const grown = seg(t, T.string, T.string + 0.3) * 1.02, f = (u) => (Math.abs(u - 0.5) * 2 > 1 - grown ? on * (1 + (t < T.release ? this.draw * 0.5 : 0)) : 0);   // lights up from both tips
       this.str.update(pts, () => 0.011, cam, f); this.strGlow.update(pts, () => 0.035, cam, (u) => f(u) * 0.34);
     }
 
-    // arrow trail: in flight and on the way back
-    const back = this.back > 0.02, tr = (t > T.release && t < T.burst + 0.35) || back; this.trail.mesh.visible = this.trailCore.mesh.visible = tr;
+    // arrow trail: long enough to draw the whole arch while the camera is far out
+    const tr = t > T.release && t < T.burst + 0.5, wide = seg(t - T.release, 0.3, 1.05) * (1 - seg(t - T.release, 1.75, 2.65)); this.trail.mesh.visible = this.trailCore.mesh.visible = tr;
     if (tr) {
-      const len = Math.min(0.2, t - T.release), pts = [];
-      for (let i = 0; i < 70; i++) { const u = i / 69, p = back ? this.backP(u) : this.flightPos(t - u * len); if (!back) { p.y += Math.sin(u * 16 + t * 20) * 0.07 * u; p.z += Math.cos(u * 13 + t * 17) * 0.07 * u; } pts.push(p); }
-      const f = back ? 1 - seg(this.back, 0.8, 1) : 1 - lin(t, T.burst, T.burst + 0.3);
-      this.trail.update(pts, (u) => (back ? 0.07 : 0.26) * (0.35 + u), cam, (u) => (1 - u) ** 1.4 * 0.5 * f); this.trailCore.update(pts, (u) => (back ? 0.018 : 0.05) * (1 - u * 0.6), cam, (u) => (1 - u) ** 2 * 0.8 * f);
+      const len = Math.min(0.25 + 2.6 * seg(t - T.release, 0.2, 1.2), t - T.release), pts = [], f = 1 - lin(t, T.burst, T.burst + 0.45), w = 1 + wide * 4.5;
+      for (let i = 0; i < 70; i++) { const u = (i / 69) ** 1.5, p = this.flightPos(t - u * len); p.y += Math.sin(u * 16 + t * 20) * 0.07 * u; p.z += Math.cos(u * 13 + t * 17) * 0.07 * u; pts.push(p); }
+      this.trail.update(pts, (u) => 0.26 * w * (0.35 + u * 0.6), cam, (u) => (1 - u) ** 1.2 * 0.5 * f); this.trailCore.update(pts, (u) => 0.05 * w * (1 - u * 0.6), cam, (u) => (1 - u) ** 1.6 * 0.85 * f);
     }
-    // glint on the arrowhead at full draw, and as the arrow clicks back into the racket
-    const home = t >= T.slot, gl = home ? Math.exp(-(t - T.slot) * 7) * 0.9 : bump(t, T.full - 0.5, T.full, T.release, T.release + 0.1);
-    this.spark.material.opacity = gl; if (gl > 0) face(this.spark, behind(home ? this.head : this.aTip, -0.25), home ? 1.1 : 0.5);
+    // glint on the arrowhead at full draw and on the way (far out it is the arrow), and as the heart settles into the racket
+    const home = t >= T.slot - 0.35, gl = home ? Math.exp(-Math.abs(t - T.slot) * 5) * 0.45 : Math.max(bump(t, T.full - 0.5, T.full, T.release, T.release + 0.1), wide * 0.9);
+    this.spark.material.opacity = gl; if (gl > 0) face(this.spark, behind(home ? this.heartAt : this.aTip, -0.25), home ? 0.8 : 0.5 + wide * 3);
 
     // speed lines + clouds
-    this.flight.visible = flying;
+    const gone = seg(t, T.burst + 0.5, T.turn - 0.15); this.flight.visible = flying;
     if (flying) {
-      const sp = seg(t - T.release, 0.1, 0.8) * (1 - seg(t, T.burst, T.burst + 0.5)); this.lines.material.opacity = 0.42 * sp;
-      o.rotation.set(0, 0, 0); this.lineD.forEach((d, i) => { o.position.set(d.x, d.y, d.z); o.scale.set(d.l * (0.15 + sp), d.w, d.w); o.updateMatrix(); this.lines.setMatrixAt(i, o.matrix); }); this.lines.instanceMatrix.needsUpdate = true;
+      this.cloudM.color.setScalar(1 - 0.55 * seg(t, T.burst, T.turn)); this.flight.position.y = -14 * gone ** 2; this.moon.material.opacity = 1 - gone;   // the sky empties under the heart
+      const sp = seg(t - T.release, 0.1, 0.6) * (1 - wide) * (1 - seg(t, T.burst, T.burst + 0.5)); this.lines.material.opacity = 0.42 * sp; this.lines.visible = sp > 0.01;
+      if (this.lines.visible) { this.lineD.forEach((d, i) => { const u = d.u, sl = Math.tan(PITCH) * (1 - 2 * u); o.position.set(this.fireP.x + ARCH.L * u, this.fireP.y + ARCH.L * Math.tan(PITCH) * u * (1 - u) + d.y, d.z); o.rotation.set(0, 0, Math.atan(sl)); o.scale.set(d.l * (0.15 + sp), d.w, d.w); o.updateMatrix(); this.lines.setMatrixAt(i, o.matrix); }); this.lines.instanceMatrix.needsUpdate = true; }
     }
 
-    // the burst: one giant heart, light lines behind it
-    const b = t - T.burst, B = this.big; B.visible = this.bigGlow.visible = this.rays.visible = b >= 0 && t < T.whip;
+    // the giant heart, light lines behind it; then it becomes the racket
+    const b = t - T.burst, B = this.big; B.visible = this.bigGlow.visible = this.rays.visible = b >= 0 && t < T.hero + 0.25;
     if (B.visible) {
-      const c = this.burstAt(), s = 0.3 + (1 - Math.exp(-b * 5)) * 2.5 + b * 0.55 + Math.exp(-b * 4) * Math.sin(b * 18) * 0.3;
-      face(B, c, s); B.rotateY(Math.sin(b * 2.2) * 0.22); B.rotateZ(Math.sin(b * 3) * 0.04); face(this.bigGlow, behind(c, 0.8), s * 2.6); this.bigGlow.material.opacity = 0.6;
-      face(this.rays, behind(c, 1.2), 5 + b * 7); this.rays.rotateZ(b * 0.35); this.rays.material.opacity = 0.75 * (1 - lin(b, 0.5, 1.4));
+      const k = HS.k, still = 1 - seg(k, 0, 0.5);
+      face(B, HS.p, HS.s); B.rotateY(Math.sin(b * 1.5) * 0.2 * still); B.rotateZ(Math.sin(b * 2) * 0.04 * still + HS.r); B.scale.z *= 1 - 0.35 * k; B.material.depthTest = t < T.form; B.renderOrder = t < T.form ? 0 : 6; B.material.opacity = 1 - seg(t, T.slot - 0.2, T.hero + 0.2);
+      face(this.bigGlow, behind(HS.p, 0.5 * (1 - k) + 0.05), HS.s * 2.6 + k * 0.5); this.bigGlow.material.opacity = 0.6 * (1 - seg(t, T.slot - 0.1, T.hero + 0.2));
+      face(this.rays, behind(HS.p, 1.2), 5 + Math.min(b, 1.8) * 7); this.rays.rotateZ(b * 0.2); this.rays.material.opacity = 0.75 * (1 - lin(b, 0.6, 1.8));
     }
+    // the racket grows out of the heart as it closes in: nothing until the heart is small enough to hide it, then outward to the butt
+    const grow = lin(t, T.form + 1.75, T.slot + 0.3); this.rev.uR.value = t < T.turn || grow >= 1 ? 99 : grow <= 0 ? -1 : 0.06 + 1.28 * grow ** 1.5; this.rev.uE.value = 1 - seg(t, T.slot - 0.1, T.slot + 0.2);
 
     // small hearts
     let n = 0; const put = (p, s, rx, ry, rz) => { if (s <= 0.0005) return; o.position.copy(p); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); o.updateMatrix(); this.hearts.setMatrixAt(n++, o.matrix); };
@@ -438,11 +476,14 @@ export class CupidiumConvene {
         const r = 0.13 + d.c * 0.16 + age * 0.22; put(this.head.clone().add(V(-0.05 + Math.cos(d.a) * r, Math.sin(d.a) * r + age * 0.2, 0.06 + d.d * 0.2 + age * 0.08)), 0.05 * d.s * Math.min(1, age * 9) * (1 - lin(age, 0.6, 1.1)), 0, Math.sin(age * 4 + d.a) * 0.7, (d.e - 0.5) * 0.9);
       } else if (t >= T.release + 0.6 && t < T.burst) {                         // dropping off the trail
         const per = 0.95, age = (t - T.release + d.b * per) % per, born = t - age; if (born < T.release + 0.15 || i >= 120) return;
-        put(this.flightPos(born).add(V(age * (15 + d.c * 22), (d.d - 0.45) * 1.4 * age - age * age * 1.6, (d.e - 0.5) * 2.2 * age)), 0.13 * d.s * Math.min(1, age * 7) * (1 - lin(age, 0.7, per)), age * 3, age * 4 + d.a, d.a);
-      } else if (b >= 0 && t < T.whip) {                                        // thrown out by the burst, toward the camera
+        put(this.flightPos(born).add(V(age * (3 + d.c * 9), (d.d - 0.45) * 1.4 * age - age * age * 1.6, (d.e - 0.5) * 2.2 * age)), 0.13 * d.s * Math.min(1, age * 7) * (1 - lin(age, 0.7, per)), age * 3, age * 4 + d.a, d.a);
+      } else if (b >= 0 && t < T.turn) {                                        // thrown out by the burst, toward the camera
         if (i % 3 === 2) return; const g = 1 - Math.exp(-b * 2.6), e = 0.25 + g * (1.35 + d.b * 2.3), c = this.burstAt();
-        put(V(c.x - 0.3 - d.c * g * 1.6, c.y + Math.cos(d.a) * e - b * b * 0.4, c.z + Math.sin(d.a) * e * 1.25), 0.16 * d.s * Math.min(1, b * 8), Math.sin(b * 2 + d.d * 6) * 0.4, -Math.PI / 2 + Math.sin(d.a + b * 3) * 0.8, (d.e - 0.5) * 2 + b);
-      } else if (home) {                                                        // drifting around the hero racket
+        put(V(c.x - 0.3 - d.c * g * 1.6, c.y + Math.cos(d.a) * e - b * b * 0.4, c.z + Math.sin(d.a) * e * 1.25), 0.16 * d.s * Math.min(1, b * 8) * (1 - seg(b, 1.0, T.turn - T.burst - 0.1)), Math.sin(b * 2 + d.d * 6) * 0.4, -Math.PI / 2 + Math.sin(d.a + b * 3) * 0.8, (d.e - 0.5) * 2 + b);
+      } else if (t >= T.form && t < T.slot) {                                   // streaming in: the racket is made of them
+        const per = 1.5, age = t - T.form - d.b * 1.5 - 0.5; if (i >= 110 || age < 0 || age > per) return; const g = (age / per) ** 1.6, w = (1 - g) * (1.1 + d.c * 1.3), a = d.a + g * 3.5;
+        put(V(this.heartAt.x - 0.05 + Math.cos(a) * w, this.heartAt.y - 0.25 * (1 - d.e) * g + Math.sin(a) * w * 0.8, 0.9 + (d.d - 0.3) * 0.8 * (1 - g)), 0.075 * d.s * Math.min(1, age * 5) * (1 - 0.75 * g), 0, Math.sin(age * 4 + d.a) * 0.8, (d.e - 0.5) * 1.2);
+      } else if (t >= T.slot) {                                                        // drifting around the hero racket
         if (i >= 34) return; const age = t - T.slot, y = ((d.b * 2.2 + age * 0.09 * (0.6 + d.c)) % 2.2) - 1.1, r = 0.55 + d.d * 0.75;
         put(V(mid.x + Math.cos(d.a + age * 0.12) * r * 1.3, mid.y + y, mid.z - 0.35 - d.e * 0.9), 0.055 * d.s * seg(age, 0, 0.6) * (1 - Math.abs(y / 1.1) ** 4), 0, Math.sin(age * 0.9 + d.a) * 0.7, (d.e - 0.5) * 0.7);
       }
@@ -450,28 +491,29 @@ export class CupidiumConvene {
     this.hearts.count = n; this.hearts.visible = n > 0; this.hearts.instanceMatrix.needsUpdate = true;
 
     // gold sparkles
-    const gk = bump(t, T.string, T.string + 0.6, T.release, T.release + 0.3) + hero; this.gold.visible = gk > 0.01;
+    const gk = bump(t, T.string, T.string + 0.6, T.release, T.release + 0.3) + (t >= T.turn ? seg(t, T.form + 1.4, T.slot) : 0); this.gold.visible = gk > 0.01;
     if (this.gold.visible) {
       const P = this.gold.geometry.attributes.position, K = this.gold.geometry.attributes.color, early = t < T.release + 1, c = early ? this.head : mid, w = early ? 0.75 : 1;
       this.gd.forEach((d, i) => { const a = d.a + t * d.s * 0.35, f = (0.5 + 0.5 * Math.sin(t * (3 + d.s * 5) + d.p)) ** 2 * gk; P.setXYZ(i, c.x + Math.cos(a) * d.r * w, c.y + (((d.y + t * 0.05 * d.s) % 1.5) - 0.75) * w, c.z + Math.sin(a) * d.r * 0.6 * w); K.setXYZ(i, f, f * 0.82, f * 0.42); });
       P.needsUpdate = K.needsUpdate = true;
     }
-    this.whipM.opacity = 0.5 * bump(t, T.whip - 0.24, T.whip - 0.05, T.whip + 0.1, T.whip + 0.4); this.whip.visible = this.whipM.opacity > 0.003;
     this.bloom.strength = 0.35 + (B.visible ? 0.25 * Math.exp(-b * 3) : 0) + Math.exp(-Math.abs(t - T.release) * 8) * 0.25;
   }
 
-  // DOM layers: black, the ECG line, the pink flashes
+  // DOM layers: black, the beating heart, the pink flashes
   stepScreen(t) {
-    this.blackout.style.opacity = t < T.archer ? (this.rimK ? "0" : "1") : String(1 - seg(t, T.archer, T.archer + 0.5));
+    this.blackout.style.opacity = String(1 - seg(t, T.archer, T.archer + 0.7));
     const f = (at, k, p) => (t < at ? 0 : Math.exp(-(t - at) * k) * p);
-    this.flash.style.opacity = Math.min(1, f(T.release, 11, 0.75) + f(T.burst, 6, 0.85) + f(T.slot, 9, 0.3)).toFixed(3);
-    const g = this.ecg.getContext("2d"), W = this.ecg.width, H = this.ecg.height, on = bump(t, T.beats[0] - 0.03, T.beats[0], T.archer, T.archer + 0.5); g.clearRect(0, 0, W, H);
-    if (on <= 0) return;
-    const spike = (d) => (Math.abs(d) > 0.06 ? 0 : d < -0.03 ? (d + 0.06) * 4 : d < -0.01 ? 0.12 - (d + 0.03) * 22 : d < 0.012 ? -0.32 + (d + 0.01) * 60 : d < 0.03 ? 1 - (d - 0.012) * 72 : -0.3 + (d - 0.03) * 10);
-    const x = (q) => W * (0.12 + 0.8 * (q - 1.55) / 0.95), y = (q) => H * (0.8 - 0.09 * T.beats.reduce((s, b) => s + spike(q - b - 0.02), 0)), end = Math.min(t, 2.5);
-    g.lineJoin = "round"; g.shadowColor = "#ff4f93"; g.shadowBlur = 16; g.strokeStyle = "#ff7cb5"; g.lineWidth = Math.max(1.5, H / 420); g.globalAlpha = 0.75 * on;
-    g.beginPath(); g.moveTo(0, H * 0.8); for (let q = 1.55; q <= end; q += 0.004) g.lineTo(x(q), y(q)); g.stroke();
-    g.globalAlpha = on; g.fillStyle = "#ffd1e6"; g.beginPath(); g.arc(x(end), y(end), H / 190, 0, 6.3); g.fill();
+    this.flash.style.opacity = Math.min(1, f(T.release, 11, 0.7) + f(T.burst, 6, 0.85) + f(T.slot, 7, 0.4)).toFixed(3);
+    const c = this.beatC, g = c.getContext("2d"), W = c.width, H = c.height, on = seg(t, 0.25, 0.85) * (1 - seg(t, T.archer + 0.35, T.archer + 1.0)); g.clearRect(0, 0, W, H); if (on <= 0) return;
+    // one beat = a quick swell and a smaller second one, then a long rest
+    let b = 0; for (const a of T.beats) for (const [d, k] of [[0, 1], [0.3, 0.55]]) { const x = t - a - d; if (x > 0) b += k * Math.min(1, x / 0.09) * Math.exp(-Math.max(0, x - 0.09) * 5.5); }
+    // after the last beat it shrinks into the archer's chest
+    const go = seg(t, T.archer - 0.1, T.archer + 0.9), q = V(-0.02, 0.93, 0.12).project(this.camera), x = W / 2 + (W * (0.5 + q.x / 2) - W / 2) * go, y = H / 2 + (H * (0.5 - q.y / 2) - H / 2) * go, s = H * 0.15 * (1 + 0.17 * b) * (1 - 0.86 * go);
+    g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = on * (0.62 + 0.38 * Math.min(1, b)) ;
+    g.beginPath(); g.moveTo(0, 0.92); g.bezierCurveTo(-0.5, 0.48, -1.08, 0.08, -1.08, -0.4); g.bezierCurveTo(-1.08, -0.78, -0.8, -0.98, -0.53, -0.98); g.bezierCurveTo(-0.29, -0.98, -0.09, -0.85, 0, -0.62);
+    g.bezierCurveTo(0.09, -0.85, 0.29, -0.98, 0.53, -0.98); g.bezierCurveTo(0.8, -0.98, 1.08, -0.78, 1.08, -0.4); g.bezierCurveTo(1.08, 0.08, 0.5, 0.48, 0, 0.92); g.closePath();
+    g.shadowColor = "#ff4f93"; g.shadowBlur = H * (0.035 + 0.06 * Math.min(1, b)); g.fillStyle = "#ff4f93"; g.fill(); g.restore();
   }
 
   // the letters fall like petals, the last M beats twice, the stats come in pink, pulse once and settle
@@ -494,9 +536,10 @@ export class CupidiumConvene {
     const s = sfx, at = (id, when, fn) => this.once(id, when, fn);
     T.beats.forEach((b, i) => at("beat" + i, b, () => s.cupBeat(i)));
     at("rise", T.archer + 0.2, () => s.cupRise()); at("string", T.string, () => s.cupString()); at("lift", T.lift, () => s.cupLift());
-    at("creak", T.nock, () => s.cupCreak(T.full - T.nock + 0.1));
+    at("creak", T.nock, () => s.cupCreak(T.full - T.nock + 0.2));
     at("twang", T.release, () => { s.cupTwang(); this.kick = 0.07; }); at("whoosh", T.release + 0.12, () => s.cupWhoosh(T.burst - T.release - 0.1));
-    at("burst", T.burst, () => { s.cupBurst(); this.kick = 0.22; }); at("whip", T.whip - 0.25, () => s.cupWhip()); at("back", T.letgo + 0.15, () => s.cupWhip(0.8));
+    at("burst", T.burst, () => { s.cupBurst(); this.kick = 0.22; }); [0.55, 1.55, 2.6].forEach((d, i) => at("pump" + i, T.burst + d, () => s.cupThump(0)));
+    at("form", T.form + 0.9, () => s.cupRise()); at("form2", T.form + 1.7, () => s.cupLift());
     at("slot", T.slot, () => { s.cupSlot(); this.kick = 0.02; }); at("petals", T.card, () => s.cupPetals());
     at("m1", T.m1, () => { s.cupThump(0); this.kick = 0.018; }); at("m2", T.m2, () => { s.cupThump(1); this.kick = 0.018; });
   }
@@ -504,7 +547,7 @@ export class CupidiumConvene {
   close() {
     if (this.dead) return;
     this.dead = true; cancelAnimationFrame(this.raf); removeEventListener("resize", this.resize); this.el.remove();
-    const tex = new Set();
+    const tex = new Set(); this.dress(false, false); for (const m of [this.sil, this.con]) m.dispose();
     this.scene.traverse((o) => {
       o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose();
       for (const m of [].concat(o.material || [])) { for (const k of ["map", "matcap", "emissiveMap", "gradientMap"]) if (m[k]) tex.add(m[k]); m.dispose(); }

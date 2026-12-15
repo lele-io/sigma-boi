@@ -1206,11 +1206,12 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 .hzc-rar { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .hzc-odds { font: 800 13px 'RR Body'; letter-spacing: .2em; text-transform: uppercase; color: #d8b8ff; }
 .hzc-go { align-self: flex-start; font-size: 20px; padding: 12px 34px; }
+.hzm .hzc-name { color: #fff3cf; text-shadow: 0 0 18px #2a3be0, 0 3px 0 #0a0a3a; } .hzm .hzc-stats, .hzm .hzc-rar { background: rgba(6, 7, 44, .78); border: 1px solid rgba(230, 181, 74, .5); } .hzm .hzc-stats.red { border-color: #ff3355; } .hzm .hzc-rar { padding: 10px 16px; border-radius: 14px; } .hzm .hzc-odds { color: #f0c552; }   /* horizonmosaic.js */
 .hzc-ring { position: absolute; width: 160px; height: 160px; border-radius: 50%; border: 3px solid #e9d5ff; box-shadow: 0 0 30px #c77dff, inset 0 0 30px #c77dff; opacity: 0; pointer-events: none; }
 @media (max-aspect-ratio: 1/1) { .hzc-card { right: 50%; translate: 50% 0; top: auto; bottom: 4vh; width: 92vw; align-items: center; } .hzc-rar { align-items: center; } .hzc-go { align-self: center; } }
 
 /* One in a Cupidium convene (cupidconvene.js): on top of the .hzc layout */
-.cpc-ecg { pointer-events: none; }
+.cpc-beat { pointer-events: none; }
 .cpc .hzc-flash { background: radial-gradient(circle at 50% 50%, #fff 0%, #ffd1e6 30%, #ff7cb5 100%); }
 .cpc .hzc-name { text-shadow: 0 0 14px #ff4f93aa, 0 0 36px #c2256a88, 0 3px 0 #3a0a28; perspective: 700px; }
 .cpc-l1 { font-size: .56em; color: #ffd1e6; } .cpc-l2 { font-size: 1.16em; margin-top: .06em; }
@@ -1396,3 +1397,20 @@ body:has(.rpwrap) .hud .meters { display: none !important; }   /* clips: no loca
 .polls { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }   /* short windows: show that the stack scrolls */
 .polls::-webkit-scrollbar { display: block; width: 6px; }
 .polls::-webkit-scrollbar-thumb { background: rgba(255,255,255,.35); border-radius: 3px; }
+
+/* ---- Cupidium racket: HUD pills, Lovestruck screen, robbed chip, the power list (cupidracket.js) */
+.mgrp.cudock[hidden] { display: none; }
+.hzt.hearts, .hzt.streak, .hzt.steal { --mc: #ff6fa8; }
+.hzt.kiss { --mc: #ff5266; } .hzt.bloom { --mc: #ff8a78; }
+.cu-love { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(ellipse at center, transparent 38%, rgba(255, 79, 147, .32) 100%), rgba(255, 79, 147, .15); }
+.cu-love.on { opacity: 1; animation: culove .85s ease-in-out infinite; }
+@keyframes culove { 0%, 100% { opacity: .95; } 18% { opacity: 1; } 34% { opacity: .92; } 48% { opacity: .99; } }
+@media (prefers-reduced-motion: reduce) { .cu-love.on { animation: none; } }
+.dbchip.robbed { display: flex; align-items: center; gap: 6px; }
+.cu-crack { display: inline-flex; }
+.powers { display: grid; gap: 8px; margin: 0 0 12px; }
+.pw { display: grid; grid-template-columns: 30px 1fr; gap: 8px; font-size: 13.5px; }
+.pw p { margin: 2px 0 0; color: var(--text2); line-height: 1.4; }
+.pw .pwr { color: var(--rc); font-family: 'RR Display'; font-weight: 400; }
+.pw kbd { margin-left: 8px; font: 12px 'RR Display'; color: var(--ink); background: var(--chalk); border-radius: 4px; padding: 0 5px; }
+.pw.off { opacity: .5; }

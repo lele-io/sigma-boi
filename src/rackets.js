@@ -13,8 +13,8 @@ export const RARITIES = [
   // (owner, 2026-12-11) one racket, Event Horizon: 1 in SINGULAR_ODDS on ANY racket summon (Spin, Lucky and Daily alike: no lucky
   // boost), never from pity. Not in the weighted tables (weights 0); summon() rolls it first.
   { id: "singular", name: "Singular", color: "#c77dff", weight: 0, lucky: 0, daily: 0, singular: true, odds: 137500 },
-  // (owner, 2026-12-14) one racket, One in a Cupidium: 1 in 1,562,500, rolled like the Singular one (any racket summon, no boost, no pity)
-  { id: "cupidium", name: "Cupidium", color: "#ff5fa2", weight: 0, lucky: 0, daily: 0, singular: true, odds: 1562500 },
+  // (owner, 2026-12-14) one racket, Cupidium: 1 in 1,562,500, rolled like the Singular one (any racket summon, no boost, no pity)
+  { id: "cupidium", name: "Cupidium", color: "#ff5c9a", weight: 0, lucky: 0, daily: 0, singular: true, odds: 1562500 },
 ];
 export const SINGULAR_ODDS = 137500, CUPIDIUM_ODDS = 1562500;
 export const RARITY = Object.fromEntries(RARITIES.map((r, i) => [r.id, { ...r, tier: i }]));
@@ -26,6 +26,16 @@ const R = (id, name, rarity, model, frame, accent, st, blurb) => ({
   id, name, rarity, model, frame, accent, blurb,
   stats: Object.fromEntries(STAT_KEYS.map((k, i) => [k, st[i]])),
 });
+// Cupidium's powers, as the racket detail and the Techniques guide list them: [rank needed, name, what it does, key bind (actives)]
+export const CUPID_POWERS = [
+  [0, "Heart Containers", "Every PERFECT hit fills a heart (3 at most). When a shot is about to land in your court and you can't reach it, a heart breaks and the shuttle is fired back at the most open spot as a heart arrow. The player it flies at is Lovestruck for 2 s or until they hit: that hit is 20% slower."],
+  [1, "Red String of Fate", "Each time an opponent hits toward your side, a red string runs from your hand to where the shot will land. For 1 s you run 25% faster toward it."],
+  [2, "Steal Your Heart", "Each point you win takes 0.5 of every stat from the player who lost it and gives it to you (3 stacks at most, ±1.5). Each point you lose gives one stack back. Resets every game."],
+  [2, "Thorned Kiss", "Your next shot leaves a trail of rose petals. Whoever returns it is 30% slower for 1 s, and a thorn rose grows where they stood. 15 s cooldown.", "kiss"],
+  [3, "Rose Garden", "Every second smash plants a thorn rose where it lands, for 5 s. Opponents within 0.8 m of it are 30% slower."],
+  [3, "Full Bloom", "Every rose on the court bursts. Opponents within 1 m of one are rooted for 0.7 s (they can still swing). Your team runs 15% faster for 3 s. 20 s cooldown.", "bloom"],
+  [4, "Cupid's Arrow", "PERFECT hits in a row in one rally: 5 = your next shot is 15% faster; 10 = golden wings, and that shot ignores the extra reach opponents get against fast shots; 20 = an arrow from the sky makes your racket head 3 times as big, reach included, until the rally ends. Any other hit resets the streak."],
+];
 export const RACKETS = [
   R("practice", "Practice Paddle", "common", "round", "#c9ced6", "#8fd3ff", [4, 4, 4, 4, 4, 4, 4], "Every legend starts somewhere."),
   R("birch", "Birchwood Basic", "common", "round", "#c79a62", "#ffe2a8", [5, 3, 4, 3, 5, 4, 3], "Light and honest."),
@@ -78,8 +88,9 @@ export const RACKETS = [
     exclusive: "pass" },
   R("aurora", "Aurora Paradox", "transcendent", "wing", "#f4f0ff", "#8ffcff", [10, 10, 10, 11, 10, 10, 10], "Every color at once. Every answer at once."),
   R("genesis", "Genesis Prism", "transcendent", "wing", "#1a1030", "#ff9df5", [11, 11, 9, 10, 11, 9, 10], "The first light, split into a weapon."),
-  // Cupidium (1 in 1,562,500, CUPIDIUM_ODDS): every stat at 14 like Event Horizon, no perk yet
-  R("cupidium", "One in a Cupidium", "cupidium", "cupidium", "#ff5fa2", "#ff7cb5", [14, 14, 14, 14, 14, 14, 14], "Love at first serve."),
+  // Cupidium (1 in 1,562,500, CUPIDIUM_ODDS): 17 in every stat, +0.5 per fuse rank (no 12 / 14 cap); powers per rank = cupidracket.js
+  { ...R("cupidium", "Cupidium", "cupidium", "cupidium", "#ff5c9a", "#ff7cb5", [17, 17, 17, 17, 17, 17, 17], "A bow that only shoots hearts. Nothing it hits plays the same again."),
+    perk: { id: "cupidium", name: "Cupidium", text: "a new power at every rank, R1 to R5." }, powers: CUPID_POWERS },
   // Singular (1 in 137,500, see SINGULAR_ODDS): every stat at 14, the fused maximum (owner: "14 is the max"; Singular skips the 12 base cap) + its own perk (match.horizonSave)
   { ...R("horizon", "Event Horizon", "singular", "horizon", "#050208", "#c77dff", [14, 14, 14, 14, 14, 14, 14], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
     perk: { id: "horizon", name: "Event Horizon", text: "once every 10 s (9 s at R2, 8 R3, 7 R4, 6.5 R5), a shot about to land in your court falls into a black hole and is fired straight back. R2+ Tidal Lock: your smashes leave a gravity well where they land that drags every return made while it is up short toward it (1.5 s R2, 3 s R3, 4.5 s R4, 6 s R5). R3+ Photon Sphere: an opponent's smash that passes close to you is caught in a half orbit around you and slung back 30% faster at the most open spot of their court (twice per point, 3 s apart). R3+ Gravity Slingshot (E, every 12 s): for 0.9 s your reach grows 1.5 m as the shot is pulled to your racket, and that return goes 10% faster. R4+ Time Dilation Field (F, every 18 s): for 1.5 s the opponents' shots move 40% slower while they are on your side of the net. R4+ Mass: every hit you make in a rally adds a stack (max 5); every other shot plunges harder past the net with each stack, still landing where you aimed. R5 Galactic Core: the shots between your Mass shots are 2% faster per hit you made this rally (max +20%), and the black hole on your racket grows. R5 Domain Expansion · Schwarzschild Throne (H when full; hits, black-hole saves and photon catches fill it): for 10 s of rally time the arena becomes deep space around a giant black hole, your black hole recharges in 2 s, Photon Sphere has no limit (1 s apart), opponents are Time Dilated (25% slower, 15% weaker shots) and their returns bend toward you. Afterwards your Event Horizon perks are off for 8 s and you are 30% slower for 3 s." } },
@@ -153,6 +164,7 @@ export function racketStats(id, rank = 0) {
   const r = RACKET[id] || RACKET.practice;
   const adj = PATCH.adjust[r.id] || {};
   const s = {};
+  if (r.rarity === "cupidium") { for (const k of STAT_KEYS) s[k] = r.stats[k] + 0.5 * Math.max(0, Math.min(MAX_RANK, rank | 0)); return s; }   // 17 .. 19 everywhere, its own cap
   const cap = RARITY[r.rarity]?.singular ? 14 : 12;
   for (const k of STAT_KEYS) s[k] = Math.max(1, Math.min(cap, r.stats[k] + (adj[k] || 0)));
   rank = Math.max(0, Math.min(MAX_RANK, rank | 0));
@@ -191,15 +203,15 @@ export function randomRacket(maxTier) {
 }
 
 // stats -> physics numbers used by Player / Match
-export function derive(stats) {
+export function derive(stats) {   // (floors: past 14 the time formulas would reach zero; Cupidium goes up to 19, 20.5 with three stolen hearts)
   return {
     move: 5.0 + 0.33 * stats.movement,            // m/s
     dashSpeed: 12 + 1.1 * stats.dash,             // m/s during a dash
-    dashCd: 0.95 - 0.045 * stats.dash,            // s (was 1.7 - 0.08: too slow to recover from a cross-court shot)
+    dashCd: Math.max(0.15, 0.95 - 0.045 * stats.dash),            // s (was 1.7 - 0.08: too slow to recover from a cross-court shot)
     jump: 6.4 + 0.36 * stats.jump,                // m/s take-off
     shot: 16.5 + 0.75 * stats.power,              // m/s base shot speed
-    chargeTime: 0.95 - 0.045 * stats.speed,       // s to full charge
-    recover: 0.36 - 0.019 * stats.speed,          // s after a swing (owner 2026-12-12: ~15% shorter, was 0.42 - 0.022)
+    chargeTime: Math.max(0.15, 0.95 - 0.045 * stats.speed),       // s to full charge
+    recover: Math.max(0.05, 0.36 - 0.019 * stats.speed),          // s after a swing (owner 2026-12-12: ~15% shorter, was 0.42 - 0.022)
     reach: 1.45 + 0.1 * stats.reach,              // m from the hit centre (bigger hit area: playtesters found it too small)
     spin: 0.32 * stats.spin,                      // sidespin at full charge
   };

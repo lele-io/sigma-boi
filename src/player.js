@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { makeAvatar, makeRacket, toonRamp, outlineMaterial } from "./assets.js";
+import { CU } from "./cupidracket.js";
 import { racketStats, derive, jukeFor, RACKET } from "./rackets.js";
 import { Rig, poseAthlete } from "./anim.js";
 import { armorUp } from "./skillfx.js";
@@ -146,7 +147,7 @@ export class Player {
   }
 
   setRacket(id, rank = 0) {
-    this.racketId = id; this.rank = rank || 0; this.stats = racketStats(id, this.rank); this.d0 = derive(this.stats); this.juke = jukeFor(id, this.rank);
+    this.racketId = id; this.rank = rank || 0; this.stats = racketStats(id, this.rank); for (const k in this.stats) this.stats[k] = Math.max(1, this.stats[k] + (this.statOff || 0)); this.d0 = derive(this.stats); this.juke = jukeFor(id, this.rank);
     if (this.boss) {
       // on a bigger court (3-4 players vs Ironclad) he covers the extra ground: faster and longer-armed in step with it
       const ck = this.match.courtK || 1;
@@ -156,6 +157,8 @@ export class Player {
     this.refreshD();
     if (this.hand) this.attachRacket();
   }
+  // every stat up / down for the rest of the game (Cupidium: Steal Your Heart); the racket model is left alone
+  addStats(k) { if (!k) return; this.statOff = (this.statOff || 0) + k; const hand = this.hand; this.hand = null; this.setRacket(this.racketId, this.rank); this.hand = hand; }
   // gameplay numbers = racket numbers changed by active skill buffs (Second Wind, Iron Wall, Flow State, Meteor Drive, Lightning Step, Frozen)
   refreshD() {
     const d = { ...this.d0 }, b = this.buffs || {};
@@ -199,6 +202,10 @@ export class Player {
     if (b.zslow) d.move *= 0.6;
     if (b.dilated) { d.move *= 0.75; d.shot *= 0.85; }                 // Event Horizon R5: Schwarzschild Throne (foes)
     if (b.spent) d.move *= 0.7;                                         // ...and its owner afterwards
+    if (b.thorned) d.move *= CU.SLOW;                                  // Cupidium: thorn rose / Thorned Kiss
+    if (b.bloomrush) d.move *= CU.RUSH_K;                               // Cupidium: Full Bloom (the holder's team)
+    if (b.cubound) { d.move = 0; d.jump = 0; }                          // ...and whoever stood on a rose
+    if (this.cuBig) d.reach *= this.cuBig;                              // Cupid's Arrow: the racket head is this many times bigger
     if (b.zcut) { d.shot *= 0.8; d.move *= 0.85; }
     if (b.cracked) d.shot *= 0.9;
     if (b.fainted) { d.move *= 0.05; d.jump = 0; d.reach *= 0.4; d.dashCd *= 20; }
@@ -270,14 +277,15 @@ export class Player {
     // --- movement
     let mx = input.mx || 0, mz = input.mz || 0;
     const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-    if (this.locked) { mx = 0; mz = 0; }
-    const sp = d.move * (sw.st === "charge" ? 0.72 : 1);
+    const stuck = this.locked || this.buffs.cubound > 0;   // (rooted by a rose: the swing above still works)
+    if (stuck) { mx = 0; mz = 0; if (this.buffs.cubound) { this.dashVel.set(0, 0, 0); this.dashT = 0; } }
+    const sp = d.move * (sw.st === "charge" ? 0.72 : 1) * (this.match.cupid?.moveK(this, mx, mz) ?? 1);
     const acc = this.onGround ? (this.buffs.iced ? 11 : 70) : 22;   // (Ice World awakening: their court is a rink)
     this.vel.x += THREE.MathUtils.clamp(mx * sp - this.vel.x, -acc * dt, acc * dt);
     this.vel.z += THREE.MathUtils.clamp(mz * sp - this.vel.z, -acc * dt, acc * dt);
 
     this.dashCd = Math.max(0, this.dashCd - dt);
-    if (input.dash && this.dashCd <= 0 && !this.locked) {
+    if (input.dash && this.dashCd <= 0 && !stuck) {
       let dx = mx, dz = mz;
       if (Math.hypot(dx, dz) < 0.1) { dx = this.facing.x; dz = this.facing.z; }
       const l = Math.hypot(dx, dz) || 1;
@@ -290,7 +298,7 @@ export class Player {
     }
     if (this.dashT > 0) { this.dashT -= dt; if (this.dashT <= 0) this.dashVel.set(0, 0, 0); }
 
-    if (input.jump && this.onGround && !this.locked) { this.vel.y = d.jump; this.onGround = false; this.kick(-0.22); this.match.onJump(this); }
+    if (input.jump && this.onGround && !stuck) { this.vel.y = d.jump; this.onGround = false; this.kick(-0.22); this.match.onJump(this); }
     this.vel.y -= GRAV * (this.dashT > 0 && this.airDash ? 0.5 : 1) * dt;
 
     const mv = { x: (this.vel.x + this.dashVel.x) * dt, y: this.vel.y * dt, z: (this.vel.z + this.dashVel.z) * dt };

@@ -393,6 +393,7 @@ export class HorizonConvene {
 
   // letters orbit in on shrinking ellipses (each its own phase), the last N stretches toward the hole and snaps back
   cardStep(t) {
+    const T = this.T;   // the newer versions (hzstage.js) run the same card on their own timeline
     const show = t >= T.card;
     this.cardEl.style.visibility = show ? "visible" : "hidden";
     if (!show) { this.ring.style.opacity = "0"; return; }
@@ -450,6 +451,7 @@ export class HorizonConvene {
     this.onDone?.();
   }
 }
+HorizonConvene.prototype.T = T;
 export const CONVENE_T = T;
 // play it; resolves when the player presses Continue
 export const playHorizonConvene = (opts) => new Promise((res) => new HorizonConvene({ ...opts, onDone: () => { opts?.onDone?.(); res(); } }));

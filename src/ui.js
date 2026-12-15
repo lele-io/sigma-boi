@@ -23,12 +23,13 @@ const HZ_ICON = {
   mass: '<circle cx="12" cy="8.6" r="4.4" fill="currentColor"/><path d="M3.6 15.2q8.4 6.4 16.8 0M6.4 19.6q5.6 3.4 11.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   sling: '<path d="M4 18c3-9 9-12 15-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 3.6l4.4 2.4-2.6 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="18" r="2.6" fill="currentColor"/>',
   dilate: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5s8 3.5 8 8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 18.6h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  hearts: '<path d="M12 20s-8-5-8-10.5A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.500C20 15 12 20 12 20z" fill="currentColor"/>',
   throne: '<path d="M4 18.5V8.6l4.2 3.6L12 5.2l3.8 7 4.2-3.6v9.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
 // an Event Horizon ability = a pill the size of the other meters (owner 2026-12-13: the square tiles were too big and in the way):
 // fill = cooldown / time left (--f), small icon, name, state ("READY", seconds, charges), key if it has one
 function hzTile(id, cap, key) {
-  const ic = h("span", { class: "hzi" }); ic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${HZ_ICON[id]}</svg>`;
+  const ic = h("span", { class: "hzi" }); ic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${HZ_ICON[id] || HZ_ICON.hearts}</svg>`;
   return h("div", { class: "meter hzt " + id }, h("i"), h("span", {}, ic, h("b", {}, cap), h("em", {}), key ? h("kbd", {}, key) : null));
 }
 const setF = (el, f) => el.style.setProperty("--f", Math.max(0, Math.min(1, f || 0)).toFixed(3));
@@ -68,7 +69,10 @@ export class MatchHUD {
             h("div", { class: "meter awaken", hidden: true }, h("i"), h("span", {}, h("em", {}, "Awakening"), h("kbd", {}, keyName(binds().awaken))))),
           h("div", { class: "mgrp hzdock", hidden: true },
             hzTile("horizon", "Black hole"), hzTile("tidal", "Tidal Lock"), hzTile("photon", "Photon"), hzTile("sling", "Slingshot", keyName(binds().sling)),
-            hzTile("dilate", "Dilation", keyName(binds().dilate))))),
+            hzTile("dilate", "Dilation", keyName(binds().dilate))),
+          // Cupidium racket (cupidracket.js)
+          h("div", { class: "mgrp cudock", hidden: true },
+            hzTile("hearts", "Hearts"), hzTile("kiss", "Thorned Kiss", keyName(binds().kiss)), hzTile("bloom", "Full Bloom", keyName(binds().bloom)), hzTile("streak", "Streak"), hzTile("steal", "Stolen hearts")))),
       h("div", { class: "hzside", hidden: true }, hzTile("mass", "Mass"), hzTile("throne", "Throne", keyName(binds().throne))),
       h("div", { class: "offarrow" }, h("span", { class: "tip" }), h("b", {})),
       h("div", { class: "keys" }, keyHint()));
@@ -177,15 +181,20 @@ export class MatchHUD {
     // debuffs on you: one chip each (name, what it does, a draining timer) for as long as it lasts
     {
       const L = this.dbL || (this.dbL = $(".dblist", this.root)), max = this.dbMax || (this.dbMax = {});
-      const on = Object.keys(DEBUFF).filter((k) => p.buffs[k] > 0), key = on.join();
+      const on = Object.keys(DEBUFF).filter((k) => p.buffs[k] > 0), rob = mt?.cupid?.stolen(p) || 0, key = on.join() + (rob || "");
       for (const k of Object.keys(max)) if (!on.includes(k)) delete max[k];
       for (const k of on) max[k] = Math.max(max[k] || 0, p.buffs[k]);
       if (L.dataset.k !== key) {
         L.dataset.k = key; L.innerHTML = "";
         for (const k of on) L.append(h("div", { class: "dbchip", style: `--dc:${DEBUFF[k].color}`, "data-k": k },
           h("b", {}, DEBUFF[k].name), h("span", {}, DEBUFF[k].fx || ""), h("em", {}), h("i", {})));
+        if (rob) {   // Cupidium: Steal Your Heart (no timer: until they lose a point)
+          const ic = h("span", { class: "cu-crack" }); ic.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.500s-8.500-5.200-8.500-11A4.500 4.500 0 0 1 12 7l-1.600 3.200 3 2.200-2.200 3z" fill="#ff5c9a"/><path d="M12.800 20s7.700-5 7.700-10.500A4.500 4.500 0 0 0 13.200 7l-1.200 3 3 2.400-2.400 3.200z" fill="#c22e68"/></svg>';
+          L.append(h("div", { class: "dbchip robbed", style: "--dc:#ff5c9a" }, ic, h("b", {}, `−${rob}`), h("span", {}, "every stat")));
+        }
       }
       for (const el of L.children) {
+        if (!el.dataset.k) continue;
         const k = el.dataset.k, left = p.buffs[k] || 0;
         el.lastChild.style.width = Math.max(0, left / (max[k] || 1)) * 100 + "%";
         const t = left.toFixed(1) + "s"; if (el.children[2].textContent !== t) el.children[2].textContent = t;
@@ -213,7 +222,18 @@ export class MatchHUD {
       const t = on ? `${A.name} · ${Math.ceil(p.buffs.awaken)}s` : p.awk >= 1 ? "AWAKEN!" : "Awakening";
       if (aw.dataset.t !== t) { aw.dataset.t = t; aw.querySelector("em").textContent = t; }
     }
-    this.horizonHud(p, mt);
+    this.horizonHud(p, mt); this.cupidHud(p, mt);
+  }
+  // Cupidium racket: numbers from match.cupid.info
+  cupidHud(p, mt) {
+    const I = mt?.cupid?.info(p), R = this.root, dock = this.cuDock || (this.cuDock = $(".cudock", R)), q = (c) => (this.cuq ||= {})[c] || (this.cuq[c] = $(".hzt." + c, R));
+    dock.hidden = !I; if (!I) return;
+    const he = q("hearts"), ki = q("kiss"), bl = q("bloom"), st = q("streak"), sl = q("steal"), secs = (n) => `${Math.ceil(n)}s`;
+    setF(he, I.hearts / 3); he.classList.toggle("ready", I.hearts >= 3); setT(he, "em", `${I.hearts}/3`);
+    const act = (el, show, on, left, cd, word) => { el.hidden = !show; if (!show) return; setF(el, on ? 1 : 1 - left / cd); el.classList.toggle("ready", !on && left <= 0); el.classList.toggle("on", on); setT(el, "em", on ? word : left > 0 ? secs(left) : "READY"); };
+    act(ki, I.kiss, I.kissOn, I.kissLeft, 15, "next shot"); act(bl, I.bloom, I.bloomOn, I.bloomLeft, 20, secs(I.bloomLeft));
+    st.hidden = I.streak < 0; if (I.streak >= 0) { setT(st, "b", `Streak ${I.streak}`); setT(st, "em", I.next ? `${I.next[0] - I.streak} to ${I.next[1]}` : "CUPID'S ARROW"); setF(st, I.next ? I.streak / I.next[0] : 1); st.classList.toggle("on", !I.next); }
+    sl.hidden = I.steal < 0; if (I.steal >= 0) { setT(sl, "em", I.steal ? `+${I.steal * 0.5} stats` : "0/3"); setF(sl, I.steal / 3); sl.classList.toggle("idle", !I.steal); }
   }
   // Event Horizon racket: black hole cooldown + Tidal Lock well (R2+); numbers come from match.horizonInfo
   horizonHud(p, mt) {
