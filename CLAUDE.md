@@ -743,7 +743,7 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   stat at R1, +0.5 per rank. Model `racket_cupidium.glb` from `blender/racket_cupidium.py` (run in its OWN namespace): the arrow is its own object `Arrow`; root userData = bow anchors `bowTop` /
   `bowBottom` / `nock` / `arrowTail` / `arrowTip` (game axes) and `gripAt` (makeRacket renames the model's `grip`: mountRacket reads `userData.grip` as a number, an array made the racket NaN).
   - Powers: `cupidracket.js` `CupidPowers` = `match.cupid` (rules, numbers in `CU`, rank gates by `p.rank` 0..4), `cupidfx.js` (visuals), models `cupid_fx.glb` from `blender/cupid_fx.py` (its own namespace).
-    R1 Heart Containers, R2 Red String, R3 Steal Your Heart + Thorned Kiss (bind E), R4 Rose Garden + Full Bloom (bind F), R5 streaks 5 / 10 / 20. Hits carry `cu` = bits T_SAVE / T_KISS / T_FIVE / T_GOD / T_LOVE.
+    R1 Heart Containers, R2 Red String, R3 Steal Your Heart + Thorned Kiss (bind E), R4 Rose Garden + Full Bloom (bind F), R5 streaks 5 / 10 / 20 (20 = head looks `BIG` 3x, reach only ×`BIG_REACH` 1.4: owner found x3 reach way too strong). Hits carry `cu` = bits T_SAVE / T_KISS / T_FIVE / T_GOD / T_LOVE.
     Lovestruck slows the FLIGHT (`flightK` in `stepShuttle`, ×0.8), not the launch speed: `solveShot` picks another arc for a slower launch, which made long shots faster.
     Roses / vines: UV-driven vertex shader (grow along the vine, bud to bloom, wither), timed on `clock()` so clips scrub. `fx.setTrail(color, boost, thin)`: `thin` = width by camera distance.
   - Convene `cupidconvene.js` (timeline `T`): slow plain heart in the dark, silhouette archer (`dress()`: black shape + pink contour until the end), the arrow flies a real arch past the moon (`flightPos`, `ARCH`),
@@ -752,3 +752,10 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   loading screen) or "classic" (`convene.js`, also used for perf / lowFx / potato and if a download fails); localStorage `rallyriot.hz` overrides it on one device. Shared stage `hzstage.js`: `makeHole` (full-screen ray march,
   units = hole radius, `uMass` grows it, `uReach` / `uDisk` the disc), `track` camera keys, last pass `grade` (radial blur, Kuwahara brush filter when `static paint`). Both reuse HorizonConvene's name card through `this.T`.
   Models + nebula: `blender/horizon_cine.py`, run HEADLESS (`blender -b --factory-startup -P blender/horizon_cine.py -- models sky`). Tile / moon vertex colours are masks (r, g = paint B, C; b = AO).
+- Release switch (2026-12-14, owner: a dev-page button that "pushes" the update): `release.js` `cupiLive()` = relay flag `upd_cupi` (OFF unless true, the opposite of the other `upd_*`), set on dev.html → Updates →
+  "Release to everyone" (two presses) / "Take it back"; "Preview here" = localStorage `rallyriot.cupi` "1" on that browser. Dev server: always on ("0" turns it off). Gates: the roll in `summon`, drop-rate row, Loadout / trade
+  lists, keybind rows, patch notes entry (`when` on the whole entry; set its `d` to the release day), news pop-up, Racket powers tab, new Event Horizon convene (`playHorizon` → classic). The code itself must be pushed first.
+  The title re-reads the flags every 90 s, so a release shows up without a reload.
+- News pop-ups: `NEWS` in news.js is a list (newest first, `when`, `after`). Cupidium's "Not now" → `Game.showcaseTip` → `spotlight()` (spotlight.js: dark screen, one circled button) on Techniques → `openMenu("techs", "rackets")`
+  = Racket powers tab with the showcase video `public/ui/showcase/cupidium.mp4` (`CHAPTERS` in techguide.js = start second of each power; re-check them if the video is re-cut).
+- The O's of EVENT HORIZON on the name card are black holes (`holeO` in convene.js, colors `--o1` / `--o2`, all three convenes).

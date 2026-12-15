@@ -320,6 +320,20 @@ function flagsCard() {
     h("div", { class: "sub" }, S.flagNote || ""));
 }
 
+// Release button (owner, 2026-12-14): the Cupidium update ships hidden (release.js); this puts it live for everyone on every site, or takes it back
+let relArmed = 0;
+function releaseCard() {
+  loadFlagsOnce();
+  const live = S.flags.upd_cupi === true, armed = Date.now() - relArmed < 8000, mine = localStorage.getItem("rallyriot.cupi") === "1";
+  const go = () => { if (!armed) { relArmed = Date.now(); S.flagNote = "Press again to release it to every player."; return render(); } relArmed = 0; setFlag("upd_cupi", true); };
+  return h("div", { class: "card" }, h("h2", {}, "Cupidium update"),
+    h("div", { class: "sub", style: "margin-bottom:8px" }, "Cupidium racket and its powers, its cutscene, the news pop-up + showcase video, the new Event Horizon cutscene and the patch notes."),
+    h("div", { class: "row" }, h("b", {}, live ? "LIVE" : "HIDDEN"), h("span", { class: "sub" }, live ? "Every player has it. Taking it back hides it again (anyone who pulled Cupidium keeps it)." : "Players see nothing of it yet."),
+      live ? h("button", { class: "bad", onclick: () => setFlag("upd_cupi", false) }, "Take it back") : h("button", { class: "hot", onclick: go }, armed ? "Press again to release" : "Release to everyone")),
+    h("div", { class: "row" }, h("b", {}, "Preview"), h("span", { class: "sub" }, mine ? "ON: this browser sees the update before release (this site only)" : "OFF: this browser sees what players see"),
+      h("button", { class: mine ? "" : "hot", onclick: () => { if (mine) localStorage.removeItem("rallyriot.cupi"); else localStorage.setItem("rallyriot.cupi", "1"); render(); } }, mine ? "Stop preview" : "Preview here")),
+    h("div", { class: "sub" }, S.flagNote || ""));
+}
 // Updates (owner): one switch per big update + sub-switches; off = the game as it was right before that update (flags.js UPDATES)
 function updatesCard() {
   loadFlagsOnce();
@@ -616,7 +630,7 @@ function passwordsCard() {
 const CATS = [
   ["game", "Game", "Game switches", () => [flagsCard()]],
   ["social", "Social", "Poll answers and clips", () => socialPage()],
-  ["updates", "Updates", "Turn recent updates (or parts of them) on / off", () => updatesCard()],
+  ["updates", "Updates", "Release updates, or turn recent ones (or parts of them) on / off", () => [releaseCard(), ...updatesCard()]],
   ["players", "Players", "Give rackets, usernames, devices and bans", () => (S.data ? [giveCard(), namesCard(), manualCard(), devicesCard(), ipCard()] : [h("div", { class: "card sub" }, "Loading players…")])],
   ["passwords", "Passwords", "Set and view account passwords", () => [passwordsCard()]],
   ["access", "Access", "Which devices and sites may open the game", () => [sitesCard(), approvedCard()]],

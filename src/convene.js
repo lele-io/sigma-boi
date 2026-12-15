@@ -93,6 +93,16 @@ function makeShuttle() {
   glow.position.y = 0.1; s.add(skirt, cork, glow); return s;
 }
 
+// the O's of HORIZON are small black holes (owner, like the arrow I's of CUPIDIUM): shadow, bright ring with a hot spot running round it (.hzo-s,
+// turned by cardStep), the disc as a tilted line of light passing in front. Colors: --o1 ring, --o2 outer glow (style.css)
+const holeO = () => { const e = h("span", { class: "hzo", "aria-hidden": "true" }); e.innerHTML = `<svg viewBox="0 0 100 100"><defs>
+  <radialGradient id="hzoG"><stop offset=".56" stop-color="var(--o2)" stop-opacity=".95"/><stop offset="1" stop-color="var(--o2)" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hzoD"><stop offset="0" stop-color="var(--o2)" stop-opacity="0"/><stop offset=".24" stop-color="var(--o1)"/><stop offset=".5" stop-color="#fff"/><stop offset=".76" stop-color="var(--o1)"/><stop offset="1" stop-color="var(--o2)" stop-opacity="0"/></linearGradient></defs>
+  <linearGradient id="hzoR" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="var(--o1)"/></linearGradient>
+  <circle cx="50" cy="50" r="52" fill="url(#hzoG)"/><circle cx="50" cy="50" r="36" fill="#000" stroke="url(#hzoR)" stroke-width="10"/>
+  <g class="hzo-s"><path d="M50 14A36 36 0 0 1 81 32" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/></g>
+  <path d="M-30 57Q22 53 50 53Q78 53 130 57Q78 63 50 63Q22 63 -30 57Z" fill="url(#hzoD)" transform="rotate(-5 50 50)"/></svg>`; return e; };
+
 export class HorizonConvene {
   constructor({ racketId = "horizon", card, onDone, manual = false } = {}) {
     this.t = 0; this.card = card; this.onDone = onDone; this.manual = manual; this.events = new Set();
@@ -245,8 +255,8 @@ export class HorizonConvene {
   // name card (DOM, positioned by step(); no CSS animations so recordings are exact)
   buildCard() {
     const c = this.card || {};
-    this.letters = [...(c.name || "EVENT HORIZON")].map((ch, i) => h("span", { class: "hzc-l" + (ch === " " ? " sp" : "") }, ch === " " ? " " : ch));
-    this.nameEl = h("div", { class: "hzc-name" }, ...this.letters);
+    this.letters = [...(c.name || "EVENT HORIZON")].map((ch, i) => h("span", { class: "hzc-l" + (ch === " " ? " sp" : "") }, ch === " " ? " " : ch === "O" ? holeO() : ch));
+    this.nameEl = h("div", { class: "hzc-name", "aria-label": "Event Horizon" }, ...this.letters); this.spinO = [...this.nameEl.querySelectorAll(".hzo-s")];
     this.statsEl = h("div", { class: "hzc-stats" }, c.stats || "");
     this.rarEl = h("div", { class: "hzc-rar" }, c.badge || "", h("div", { class: "hzc-odds" }, c.sub || "1 in 137,500"), c.status || "");
     this.btn = h("button", { class: "btn hot hzc-go", onclick: () => this.close() }, c.button || "Continue");
@@ -397,7 +407,7 @@ export class HorizonConvene {
     const show = t >= T.card;
     this.cardEl.style.visibility = show ? "visible" : "hidden";
     if (!show) { this.ring.style.opacity = "0"; return; }
-    const n = this.letters.length;
+    const n = this.letters.length; this.spinO.forEach((e, i) => e.setAttribute("transform", `rotate(${(t * 130 + i * 140) % 360} 50 50)`));
     this.letters.forEach((el, i) => {
       const last = i === n - 1, a0 = T.card + i * 0.06, p = lin(t, a0, a0 + 0.95 - i * 0.02), q = ease(p);
       const R = (1 - q) * (260 + i * 14), ang = (1 - q) * (5.5 + i * 0.35) + i * 0.9;

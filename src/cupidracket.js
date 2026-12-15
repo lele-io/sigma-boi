@@ -23,7 +23,7 @@ export const CU = {
   KISS_CD: 15, KISS_SLOW: 1, SLOW: 0.7,                           // Thorned Kiss; SLOW = speed on a rose / after a kiss
   ROSE_T: 5, ROSE_R: 0.8,                                         // thorn roses
   BLOOM_CD: 20, BLOOM_R: 1, ROOT_T: 0.7, RUSH_T: 3, RUSH_K: 1.15, // Full Bloom
-  FIVE: 5, FIVE_K: 1.15, GOD: 10, ARROW: 20, BIG: 3,              // Cupid's Arrow
+  FIVE: 5, FIVE_K: 1.15, GOD: 10, ARROW: 20, BIG: 3, BIG_REACH: 1.4,              // Cupid's Arrow
 };
 // hit tags (bits of hit.cu)
 const T_SAVE = 1, T_KISS = 2, T_FIVE = 4, T_GOD = 8, T_LOVE = 16;   // T_LOVE: hit by a Lovestruck player
@@ -121,7 +121,7 @@ export class CupidPowers {
     else if (s.streak === CU.ARROW) {
       say("CUPID'S ARROW!", "#ff8fc0"); sfx.cupWhoosh?.(0.9); s.big = 1; s.grow = null;
       fx.skyArrow(p.racketObj, () => { s.grow = m.clock(); m.fx.shake(1); sfx.cupBurst?.(); if (p === m.local) m.fovKick = Math.max(m.fovKick || 0, 14); });
-      p.cuBig = CU.BIG; p.refreshD();
+      p.cuBig = CU.BIG_REACH; p.refreshD();
     }
   }
   tie(q, x, z) {

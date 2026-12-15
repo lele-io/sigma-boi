@@ -1204,6 +1204,8 @@ body.voided .hud .scorebar, body.voided .hud .meters, body.voided .hud .rallychi
 .hzc-stats { background: rgba(10, 4, 20, .55); border: 1px solid rgba(199, 125, 255, .35); border-radius: 14px; padding: 12px 16px; backdrop-filter: blur(4px); }
 .hzc-stats.red { filter: sepia(1) saturate(9) hue-rotate(-55deg) brightness(.85); border-color: #ff3355; box-shadow: 0 0 22px #ff335555; }
 .hzc-rar { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.hzc-name { --o1: #ffd9a0; --o2: #a35cff; } .hzm .hzc-name { --o1: #f0c552; --o2: #3a52ff; }
+.hzo { display: inline-block; width: .86em; height: .86em; margin: 0 .03em; vertical-align: -.09em; } .hzo svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .hzc-odds { font: 800 13px 'RR Body'; letter-spacing: .2em; text-transform: uppercase; color: #d8b8ff; }
 .hzc-go { align-self: flex-start; font-size: 20px; padding: 12px 34px; }
 .hzm .hzc-name { color: #fff3cf; text-shadow: 0 0 18px #2a3be0, 0 3px 0 #0a0a3a; } .hzm .hzc-stats, .hzm .hzc-rar { background: rgba(6, 7, 44, .78); border: 1px solid rgba(230, 181, 74, .5); } .hzm .hzc-stats.red { border-color: #ff3355; } .hzm .hzc-rar { padding: 10px 16px; border-radius: 14px; } .hzm .hzc-odds { color: #f0c552; }   /* horizonmosaic.js */
@@ -1414,3 +1416,11 @@ body:has(.rpwrap) .hud .meters { display: none !important; }   /* clips: no loca
 .pw .pwr { color: var(--rc); font-family: 'RR Display'; font-weight: 400; }
 .pw kbd { margin-left: 8px; font: 12px 'RR Display'; color: var(--ink); background: var(--chalk); border-radius: 4px; padding: 0 5px; }
 .pw.off { opacity: .5; }
+
+/* Techniques → Racket powers: the Cupidium showcase video + a button per power (techguide.js) */
+.tg-show { display: grid; gap: 10px; }
+.tg-vid { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; }
+.tg-chap { display: flex; flex-wrap: wrap; gap: 6px; }
+.tg-chap button { padding: 7px 12px; border: 1px solid rgba(255, 124, 181, .45); border-radius: 8px; background: none; color: inherit; font: 700 13px 'RR Body'; cursor: pointer; }
+.tg-chap button:hover { background: rgba(255, 124, 181, .14); }
+.tg-chap button.on { background: #ff7cb5; border-color: #ff7cb5; color: #3b0f26; }

@@ -4,11 +4,12 @@
 import { h } from "./ui.js";
 import { playHorizonConvene } from "./convene.js";
 import { profile } from "./save.js";
+import { cupiLive } from "./release.js";
 export const HZ_VERSION = "cine";
 
 export async function playHorizon(opts) {
   const s = profile().settings || {}, v = localStorage.getItem("rallyriot.hz") || HZ_VERSION;
-  if (v === "classic" || s.potato || s.perf || s.lowFx) return playHorizonConvene(opts);
+  if (!cupiLive() || v === "classic" || s.potato || s.perf || s.lowFx) return playHorizonConvene(opts);
   const black = h("div", { class: "hzc" }); document.body.append(black);   // it opens on black anyway: the models load behind it
   try {
     const K = v === "mosaic" ? (await import("./horizonmosaic.js")).HorizonMosaic : (await import("./horizoncine.js")).HorizonCine; await K.load();

@@ -205,7 +205,7 @@ export class Player {
     if (b.thorned) d.move *= CU.SLOW;                                  // Cupidium: thorn rose / Thorned Kiss
     if (b.bloomrush) d.move *= CU.RUSH_K;                               // Cupidium: Full Bloom (the holder's team)
     if (b.cubound) { d.move = 0; d.jump = 0; }                          // ...and whoever stood on a rose
-    if (this.cuBig) d.reach *= this.cuBig;                              // Cupid's Arrow: the racket head is this many times bigger
+    if (this.cuBig) d.reach *= this.cuBig;                              // Cupid's Arrow: the head looks CU.BIG times as big, reach only grows this much (owner: x3 was way too strong)
     if (b.zcut) { d.shot *= 0.8; d.move *= 0.85; }
     if (b.cracked) d.shot *= 0.9;
     if (b.fainted) { d.move *= 0.05; d.jump = 0; d.reach *= 0.4; d.dashCd *= 20; }

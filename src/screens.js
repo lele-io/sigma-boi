@@ -16,6 +16,7 @@ import { TRAILS, TITLES, cos, titleCls } from "./cosmetics.js";
 import { binds, keyName } from "./keybinds.js";
 import { sfx } from "./sfx.js";
 import { playHorizon } from "./horizonplay.js";
+import { cupiLive } from "./release.js";
 import { playCupidiumConvene } from "./cupidconvene.js";
 import "./summon.css";
 import { HAIR, OUTFIT, HAT, FACE, EYES, BROWS, MOUTH, BUILD, EYEWEAR, NECK, WRIST, SKIN_TONES, PALETTE, EYE_COLORS, DEFAULT_LOOK, normalizeLook, randomLook } from "./looks.js";
@@ -217,6 +218,7 @@ export function openLoadout(host, lobby, onChange) {
     }
     for (const r of RACKETS) {
       const n = p.inv[r.id] || 0, rk = rank(r.id);
+      if (r.id === "cupidium" && !n && !cupiLive()) continue;
       const c = h("button", {
         class: "rcard" + (n ? "" : " locked") + (r.id === sel ? " sel" : "") + (r.id === p.equipped ? " eq" : "") + (RARITY[r.rarity].prism ? " prism" : ""), style: `--rc:${RARITY[r.rarity].color}`,
         onclick: () => { if (!n) return; sel = r.id; fusing = false; sfx.ui(); lobby.setRacket(sel); draw(); },
@@ -325,7 +327,7 @@ export function openLoadout(host, lobby, onChange) {
   const draw = () => { drawBar(); drawGrid(); drawDetail(); };
   const owned = RACKETS.filter((r) => p.inv[r.id]).length;
   draw();
-  return panel(host, `Loadout · ${owned}/${RACKETS.length} collected`, () => lobby.setRacket(profile().equipped), bar, h("div", { class: "loadout" }, detail, grid));
+  return panel(host, `Loadout · ${owned}/${RACKETS.length - (cupiLive() || p.inv.cupidium ? 0 : 1)} collected`, () => lobby.setRacket(profile().equipped), bar, h("div", { class: "loadout" }, detail, grid));
 }
 
 // ---------------------------------------------------------------- summon
@@ -369,7 +371,7 @@ export function openSummon(host, lobby, hud) {
       ? h("table", { class: "sm-rates" }, h("tr", {}, h("th", {}, "Rarity"), h("th", {}, "Scroll")),
         ...Object.entries(SKILL_RATES).map(([r, w]) => h("tr", {}, h("td", {}, h("i", { style: `background:${rcol(r)}` }), RARITY[r].name), h("td", {}, w + "%"))))
       : h("table", { class: "sm-rates" }, h("tr", {}, h("th", {}, "Rarity"), h("th", {}, "Spin"), h("th", {}, "Lucky"), h("th", {}, "Daily")),
-        ...RARITIES.map((r) => { if (r.singular) return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", { colspan: 3 }, `1 in ${r.odds.toLocaleString("en-US")} (every spin, no pity)`));
+        ...RARITIES.filter((r) => r.id !== "cupidium" || cupiLive()).map((r) => { if (r.singular) return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", { colspan: 3 }, `1 in ${r.odds.toLocaleString("en-US")} (every spin, no pity)`));
           const t = (k) => RARITIES.reduce((a, x) => a + x[k], 0), pc = (k) => (r[k] ? (r[k] / t(k) * 100).toFixed(1) + "%" : "—");
           return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", {}, pc("weight")), h("td", {}, pc("lucky")), h("td", {}, pc("daily"))); }));
     const pity = section === "skills" ? null : h("div", { class: "sm-pity" },

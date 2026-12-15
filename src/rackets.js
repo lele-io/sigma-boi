@@ -2,6 +2,7 @@
 // Stats run 1..12. Rarer rackets get a bigger total budget. All names/art are original to Rally Riot.
 // weight = Spin odds (%), lucky = Lucky Spin odds, daily = Daily Spin odds (Uncommon or better). Transcendent: 0.8% (1.6% on a
 // Lucky Spin), the Wuthering Waves 5-star rate, and never from pity.
+import { cupiLive } from "./release.js";
 export const RARITIES = [
   { id: "common", name: "Common", color: "#b8c0cc", weight: 50.4, lucky: 0, daily: 0 },
   { id: "uncommon", name: "Uncommon", color: "#5be37d", weight: 27, lucky: 0, daily: 54 },
@@ -34,7 +35,7 @@ export const CUPID_POWERS = [
   [2, "Thorned Kiss", "Your next shot leaves a trail of rose petals. Whoever returns it is 30% slower for 1 s, and a thorn rose grows where they stood. 15 s cooldown.", "kiss"],
   [3, "Rose Garden", "Every second smash plants a thorn rose where it lands, for 5 s. Opponents within 0.8 m of it are 30% slower."],
   [3, "Full Bloom", "Every rose on the court bursts. Opponents within 1 m of one are rooted for 0.7 s (they can still swing). Your team runs 15% faster for 3 s. 20 s cooldown.", "bloom"],
-  [4, "Cupid's Arrow", "PERFECT hits in a row in one rally: 5 = your next shot is 15% faster; 10 = golden wings, and that shot ignores the extra reach opponents get against fast shots; 20 = an arrow from the sky makes your racket head 3 times as big, reach included, until the rally ends. Any other hit resets the streak."],
+  [4, "Cupid's Arrow", "PERFECT hits in a row in one rally: 5 = your next shot is 15% faster; 10 = golden wings, and that shot ignores the extra reach opponents get against fast shots; 20 = an arrow from the sky makes your racket head giant (+40% reach) until the rally ends. Any other hit resets the streak."],
 ];
 export const RACKETS = [
   R("practice", "Practice Paddle", "common", "round", "#c9ced6", "#8fd3ff", [4, 4, 4, 4, 4, 4, 4], "Every legend starts somewhere."),
@@ -190,7 +191,7 @@ export function rollRarity(lucky, pity) {
   return key === "lucky" ? "rare" : key === "daily" ? "uncommon" : "common";
 }
 export function summon(lucky, pity) {
-  if (Math.random() < 1 / CUPIDIUM_ODDS) return RACKET.cupidium;
+  if (cupiLive() && Math.random() < 1 / CUPIDIUM_ODDS) return RACKET.cupidium;
   if (Math.random() < 1 / SINGULAR_ODDS) return RACKET.horizon;   // same odds on every spin kind, pity ignored
   const rarity = rollRarity(lucky, pity);
   const pool = RACKETS.filter((r) => r.rarity === rarity && !r.exclusive);

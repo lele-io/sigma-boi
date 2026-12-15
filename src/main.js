@@ -37,6 +37,8 @@ import { techGuide } from "./techguide.js";
 import { item } from "./tickets.js";
 import { banGate } from "./ban.js";
 import { loadFlags } from "./flags.js";
+import { cupiLive } from "./release.js";
+import { spotlight } from "./spotlight.js";
 import { saveClip, loadClip, replayBar, replaysBody, newClips, markMineNew } from "./replay.js";
 import { bossPlayer, bossDef, BOSS_IDS, bossLive } from "./bosses.js";
 import { openEvents, eventsClaimable, recordTrial, TRIAL, starText } from "./events.js";
@@ -257,14 +259,22 @@ class Game {
         small("loadout", "w_loadout", "Loadout", "loadout"),
         h("div", { class: "popwrap" }, socialBtn, socialMenu)));
     this.drawTopbar();
-    showNews(() => this.toggleMenu("summon"));   // one-time "what's new" pop-up (news.js)
+    // one-time "what's new" pop-up (news.js); "Not now" on Cupidium's leads to the spotlight on the Techniques button (its showcase video)
+    const news = () => { if (this.lobby !== lobby || this.menu) return; showNews(() => this.toggleMenu("summon"), () => this.showcaseTip()); };
+    let wasLive = cupiLive(); const released = () => { if (this.lobby !== lobby) return; if (wasLive !== cupiLive()) { wasLive = cupiLive(); this.drawTopbar(); } news(); };
+    flagsReady.then(news);
     // glowing red dot on Clips when someone posted a new clip (cleared when the Clips page opens)
     const lob = lobby, poll = () => {
       if (this.lobby !== lob) return clearInterval(this.clipPoll);
+      loadFlags().then(released);   // (an update released on dev.html shows up here without a reload)
       Promise.all([newClips(), tradeWaiting()]).then(([clips, trades]) => { if (this.lobby !== lob) return; this.clipDot(clips, clips || trades > 0); this.tradeDot(trades); });
     };
     clearInterval(this.clipPoll); this.clipPoll = setInterval(poll, 90e3);
     (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(poll, { timeout: 4000 });   // (load speed: after the title is up)
+  }
+  // the dark screen with one circled button: where the Cupidium showcase lives
+  showcaseTip() {
+    spotlight({ find: () => this.topbar?.querySelector(".ibtn.techs"), title: "See what Cupidium can do", text: "Every power in slow motion is in here. Press the button to watch.", onGo: () => this.openMenu("techs", "rackets") });
   }
   tradeDot(n) { const b = this.tradeBtn; if (!b) return; b.querySelector(".badge")?.remove(); if (n) b.append(h("span", { class: "badge" }, String(n))); }
   clipDot(on, social = on) {
@@ -297,7 +307,7 @@ class Game {
       } });
     this.topbar.innerHTML = "";
     // one player card: you, your racket, then your currencies
-    const ib = (ic, t, title, id) => h("button", { class: "ibtn", title, onclick: () => { sfx.ui(); this.toggleMenu(id); } }, ...icon2(ic, t), h("span", {}, title));
+    const ib = (ic, t, title, id) => h("button", { class: "ibtn " + id, title, onclick: () => { sfx.ui(); this.toggleMenu(id); } }, ...icon2(ic, t), h("span", {}, title));
     this.topbar.append(h("div", { class: "quick" }, ib("custom", "t_brush", "Customize", "customize"), ib("book", "t_bolt", "Techniques", "techs"), ib("help", "t_help", "How to play", "howto"), ib("gear", "t_gear", "Settings", "controls")));
     // Patch notes (patchnotes.js): opens as a pop-up, red dot until the newest entry was seen
     const ul = h("button", { class: "ibtn", title: "Patch notes · Patch " + updVersion(), onclick: () => { sfx.ui(); openUpdateLog(() => ul.querySelector(".newdot")?.remove()); } }, ...icon2("log", "t_log"), h("span", {}, "Patch notes"));
@@ -331,7 +341,7 @@ class Game {
     else if (id === "pass") pn = openPass(this.ui, () => this.drawTopbar());
     else if (id === "events") pn = openEvents(this.ui, (cfg) => { pn.close(); this.startMatch(cfg); }, () => this.drawTopbar(), sub);
     else if (id === "howto") pn = panel(this.ui, "How to play", null, howTo());
-    else if (id === "techs") pn = panel(this.ui, "Techniques & Awakenings", null, techGuide());
+    else if (id === "techs") pn = panel(this.ui, "Techniques & Awakenings", null, techGuide(sub));
     else if (id === "customize") pn = openCustomize(this.ui, L, () => {});
     else if (id === "controls") pn = panel(this.ui, "Settings", () => { this.input.capture = null; }, settings(this.input));
     pn.wrap.classList.add("panel-" + id, "fitpage");
@@ -668,6 +678,7 @@ function controls(input) {
     grid.innerHTML = "";
     const b = binds();
     for (const [a, label] of ACTIONS) {
+      if ((a === "kiss" || a === "bloom") && !cupiLive() && !profile().inv?.cupidium) continue;
       const cap = h("button", { class: "keycap" + (waiting === a ? " wait" : "") }, waiting === a ? "PRESS A KEY…" : keyName(b[a]));
       cap.onclick = (e) => { e.stopPropagation(); sfx.ui(); listen(a); };
       grid.append(h("span", {}, label), cap);
@@ -716,7 +727,7 @@ function howTo() {
 
 // the approval gate comes first (gate.js): nothing else loads until this device is approved; then the ban check (ban.js)
 // then, with an account, the newest save from the relay (another device may have saved since this one last ran)
-loadFlags();
+const flagsReady = loadFlags();
 gateBoot().then(banGate).then(() => Promise.race([pull(), new Promise((r) => setTimeout(r, 5000))])).then(() => {
   applyBarLabels();   // the pulled save may carry a different setting
   // JoJo pass: on now if its season started (before the Game reads techniques / rackets), else it switches itself on at JOJO_START
