@@ -14,6 +14,7 @@ import { devJwk, devSign } from "./devkey.js";
 import { gateQuery, gateToken } from "./ban.js";
 import { RACKET, RARITY } from "./rackets.js";
 import { racketIcon } from "./screens.js";
+import { TITLES, NAMED, titleCls, cos } from "./cosmetics.js";
 import "./chat.css";
 
 // chat key (= your chat identity), DMs and mutes follow the ACCOUNT (synced profile), not the device (owner 2026-12-12)
@@ -24,6 +25,11 @@ const IDLE = 15 * 60e3, HIDE = 2 * 60e3;
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 const myColor = () => (COLOR_RE.test(profile().settings?.chatColor || "") ? profile().settings.chatColor : "");
 const nameStyle = (m) => (m.c && COLOR_RE.test(m.c) ? `color:${m.c}` : null);
+// equipped title next to the name (owner, 2026-12-15): messages carry its id (`ti`); a personal title only shows on its owner
+const myTitle = () => { const t = cos().title || ""; return t ? { ti: t } : {}; };
+const titleChip = (m) => { const T = m.ti && Object.hasOwn(TITLES, m.ti) ? TITLES[m.ti] : null;
+  if (!T || (T.personal && !(NAMED[String(m.n).trim().toLowerCase()] || []).includes(m.ti))) return null;
+  return h("span", { class: "ptitle chti" + titleCls(T), style: `--tc:${T.color}` }, T.name); };
 // yours = sent by this chat identity, or by your account name from another device (older messages had per-device ids)
 const isMe = (m) => m.i === CH.me || (!!profile().name && m.n === profile().name);
 const CH = {
@@ -178,13 +184,13 @@ export function pullsShown() { pullHold = false; CH.lastAct = Date.now(); flushP
 function flushPulls() {
   if (pullHold || !pullQ().length) return;
   if (CH.state !== "on") return chatConnect();   // "hi" comes back here
-  setPullQ(pullQ().filter((r) => !sendRaw({ k: "pull", r })));
+  setPullQ(pullQ().filter((r) => !sendRaw({ k: "pull", r, ...myTitle() })));
 }
 const isPull = (m) => !!(m.pull && RACKET[m.pull] && RARITY[RACKET[m.pull].rarity]?.singular);
 function pullCard(m, hud) {
   const R = RACKET[m.pull], mine = isMe(m);
   return h(hud ? "div" : "button", { class: `chpull ${m.pull}` + (hud ? " hud" : ""), id: hud ? null : "chm-" + m.mid, title: hud || mine ? null : "Message " + m.n, onclick: hud || mine ? null : () => openDm(m.i, m.n) },
-    racketIcon(R), h("span", { class: "chp-t" }, h("span", { class: "chp-who" }, h("b", {}, m.n), " pulled"), h("strong", {}, R.name),
+    racketIcon(R), h("span", { class: "chp-t" }, h("span", { class: "chp-who" }, h("b", {}, m.n), " ", titleChip(m), " pulled"), h("strong", {}, R.name),
       h("small", {}, `1 in ${RARITY[R.rarity].odds.toLocaleString("en-US")}`, hud ? null : ` · ${timeOf(m.t)}`)));
 }
 
@@ -239,7 +245,7 @@ function line(m, cont) {
   return h("div", { class: "chline" + (cont ? " cont" : ""), id: "chm-" + m.mid },
     m.re ? h("div", { class: "chre", onclick: () => { const el = document.getElementById("chm-" + m.re.mid); if (!el) return toastFn("That message is too old to show"); el.scrollIntoView({ block: "center" }); el.classList.remove("chflash"); void el.offsetWidth; el.classList.add("chflash"); } },
       "↪ ", h("b", {}, m.re.n), " ", m.re.x) : null,
-    cont ? null : h("div", { class: "chhd" }, h("button", { class: "chname" + (mine ? " me" : ""), style: nameStyle(m), title: mine ? "" : "Message " + m.n, onclick: () => { if (!mine) openDm(m.i, m.n); } }, m.n), h("small", {}, timeOf(m.t))),
+    cont ? null : h("div", { class: "chhd" }, h("button", { class: "chname" + (mine ? " me" : ""), style: nameStyle(m), title: mine ? "" : "Message " + m.n, onclick: () => { if (!mine) openDm(m.i, m.n); } }, m.n), titleChip(m), h("small", {}, timeOf(m.t))),
     h("div", { class: "chtx" }, m.x), acts);
 }
 
@@ -272,7 +278,7 @@ function render() {
       if (k !== day) { box.append(h("div", { class: "chday" }, h("span", {}, k))); day = k; prev = null; }
       else if (prev && m.t - prev.t >= 20 * 60e3) { box.append(h("div", { class: "chgap" })); prev = null; }
       if (isPull(m)) { box.append(pullCard(m)); prev = null; continue; }
-      const cont = !!prev && prev.i === m.i && m.t - prev.t < 7 * 60e3 && !m.re;
+      const cont = !!prev && prev.i === m.i && (prev.ti || "") === (m.ti || "") && m.t - prev.t < 7 * 60e3 && !m.re;
       prev = m; box.append(line(m, cont));
     }
     if (!log.length) box.append(hint("No messages yet. Say hi!"));
@@ -280,7 +286,7 @@ function render() {
     inp.value = draft;
     const say = () => {
       const x = inp.value.trim().slice(0, 200); if (!x) return;
-      const o = { k: "say", x, mid: Math.random().toString(36).slice(2, 10) }; if (CH.reply) o.re = CH.reply; if (myColor()) o.c = myColor();
+      const o = { k: "say", x, mid: Math.random().toString(36).slice(2, 10) }; if (CH.reply) o.re = CH.reply; if (myColor()) o.c = myColor(); Object.assign(o, myTitle());
       if (!sendRaw(o)) return toastFn("Chat isn't connected yet");
       inp.value = ""; drawer.dataset.draft = ""; if (CH.reply) { CH.reply = null; render(); }
     };
@@ -384,7 +390,7 @@ const HUD_LINES = 8;
 let hudLong = 0;   // a big pull keeps the in-game log up for 20 s
 function hudLine(m) {
   if (isPull(m)) return pullCard(m, true);
-  return h("div", { class: "chg-line" + (m.sys ? " sys" : "") }, m.sys ? null : h("b", { class: isMe(m) ? "me" : "", style: nameStyle(m) }, m.n + ":"), " ", m.x);
+  return h("div", { class: "chg-line" + (m.sys ? " sys" : "") }, m.sys ? null : h("b", { class: isMe(m) ? "me" : "", style: nameStyle(m) }, m.n), titleChip(m) && [" ", titleChip(m)], m.sys ? null : h("b", { class: isMe(m) ? "me" : "", style: nameStyle(m) }, ":"), " ", m.x);
 }
 function hudRender() {
   if (!hud) return;
@@ -423,7 +429,7 @@ export function chatInGame(on, opts = {}) {
   hudIn = h("input", { class: "chg-in", maxlength: 200, placeholder: "Type here to chat (Enter to send, Esc to cancel)", autocomplete: "off", spellcheck: "false" });
   const send = () => {
     const x = hudIn.value.trim().slice(0, 200);
-    if (x && !sendRaw({ k: "say", x, mid: Math.random().toString(36).slice(2, 10), ...(myColor() ? { c: myColor() } : {}) })) toastFn("Chat isn't connected yet");
+    if (x && !sendRaw({ k: "say", x, mid: Math.random().toString(36).slice(2, 10), ...(myColor() ? { c: myColor() } : {}), ...myTitle() })) toastFn("Chat isn't connected yet");
     hudType(false);
   };
   hudIn.addEventListener("keydown", (e) => {

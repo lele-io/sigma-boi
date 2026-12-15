@@ -767,6 +767,7 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   units = hole radius, `uMass` grows it, `uReach` / `uDisk` the disc), `track` camera keys, last pass `grade` (radial blur, Kuwahara brush filter when `static paint`). Both reuse HorizonConvene's name card through `this.T`.
   Models + nebula: `blender/horizon_cine.py`, run HEADLESS (`blender -b --factory-startup -P blender/horizon_cine.py -- models sky`). Tile / moon vertex colours are masks (r, g = paint B, C; b = AO).
 - Big pulls (2026-12-15): `announcePull` / `pullsShown` (chat.js, called by screens.js) send `{k:"pull", r}` after the cutscene; the relay writes the message (say + `pull`), drawn as a big gold / pink `.chpull` card in chat and the in-game log; Chat button glows.
+- Chat titles (2026-12-15): messages carry `ti` (equipped title id, relay `titleId`), drawn by `titleChip` in chat.js (wraps, never cut off; personal titles only on their `NAMED` owner).
 - News pop-ups: `NEWS` in news.js is a list (newest first, `when`, `after`), shown once per DEVICE (localStorage, owner 2026-12-15), counted when it appears. Cupidium's "Not now" → `Game.showcaseTip` → `spotlight()` (spotlight.js: dark screen, one circled button) on Techniques → `openMenu("techs", "rackets")`
   = Racket powers tab with the showcase video `public/ui/showcase/cupidium.mp4` (`CHAPTERS` in techguide.js = start second of each power; re-check them if the video is re-cut).
 - The O's of EVENT HORIZON on the name card are black holes (`holeO` in convene.js, colors `--o1` / `--o2`, all three convenes).

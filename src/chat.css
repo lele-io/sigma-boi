@@ -42,7 +42,10 @@
 #chatBtn.cupidium { --g: #ff5c9a; }
 @keyframes chglow { from { box-shadow: 0 0 0 1px var(--g); } to { box-shadow: 0 0 0 4px var(--g); } }
 @media (prefers-reduced-motion: reduce) { .chpull::after, #chatBtn.horizon, #chatBtn.cupidium { animation: none; } }
-.chhd { display: flex; align-items: baseline; gap: 8px; }
+.chhd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding-right: 58px; }   /* room for the hover buttons, so they never cover a title */
+.ptitle.chti { display: inline-block; margin: 0; max-width: 100%; padding: 0 6px; font-size: 12px; line-height: 18px; white-space: normal; overflow: visible; }
+.chg-line .chti, .chp-who .chti { vertical-align: middle; }
+.chg-line .chti:not([class*=tfx]) { background: rgba(20, 16, 12, .75); }
 .chhd small { font-size: 12px; color: var(--muted); }
 .chname { border: 0; background: none; padding: 0; color: var(--sun); font: 800 14px 'RR Body'; cursor: pointer; }
 .chname.me { color: var(--teal); cursor: default; }

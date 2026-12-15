@@ -415,7 +415,7 @@ export function openSummon(host, lobby, hud) {
       for (let i = 0; i < n; i++) {
         const r = summon(K.lucky, p.pity);
         p.spinCount = (p.spinCount || 0) + 1;   // racket spin counter (owner, 2026-12-11: starts at 0 for everyone on that day)
-        p.pity = RARITY[r.rarity].tier >= 4 ? 0 : p.pity + 1;
+        if (r.id !== "cupidium") p.pity = RARITY[r.rarity].tier >= 4 ? 0 : p.pity + 1;   // Cupidium and pity never touch (owner, 2026-12-15): pity can't give it, pulling it keeps your count
         const isNew = !p.inv[r.id];
         p.inv[r.id] = (p.inv[r.id] || 0) + 1;
         // duplicates refund some Yen (and can be fused in the Loadout)
