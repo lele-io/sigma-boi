@@ -6,7 +6,7 @@ import { RACKET } from "./rackets.js";
 import { normalizeLook, HATS_COVER_HAIR, OUTFIT_FIT } from "./looks.js";
 
 const RACKET_FAMILIES = ["classic", "aero", "blade", "storm", "seraph", "celestial"];
-const NAMES = ["court", "lobby", "backdrop", "avatar", "shuttle", "weapon_bisento", ...RACKET_FAMILIES.map((f) => "racket_" + f)];
+const NAMES = ["court", "lobby", "backdrop", "avatar", "shuttle", "weapon_bisento", "racket_cupidium", ...RACKET_FAMILIES.map((f) => "racket_" + f)];
 const models = {};
 
 // ---- art style: cel shading (3-band toon ramp) + inverted-hull ink outlines
@@ -24,7 +24,7 @@ function toToon(m) {
   const t = new THREE.MeshToonMaterial({
     name: m.name, color: m.color.clone(), gradientMap: toonRamp(),
     emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0), emissiveIntensity: m.emissiveIntensity ?? 1,
-    transparent: m.transparent, opacity: m.opacity, side: m.side, map: m.map || null,   // textured models (weapon_bisento) keep their texture
+    transparent: m.transparent, opacity: m.opacity, side: m.side, map: m.map || null, emissiveMap: /^Cupid_/.test(m.name) ? m.emissiveMap : null,   // textured models (weapon_bisento) keep their texture
   });
   return t;
 }
@@ -112,7 +112,7 @@ export async function loadAssets(onProgress) {
   // (small face strokes and trims stay outline-free: an ink hull would turn them into blobs)
   models.avatar.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; });   // skinned bounds don't follow the pose
   addOutlines(models.avatar, (o) => /Nose|EarInner|Lace|Cuff|Sock|Eye|Shine|Lash|Lid|Brow|Mouth|Teeth|Scar|Stitch|Blush|Freckle|Bandaid|EyeBlack|Halo|Jewel|Details|Button|Aglet|Zip|Buckle|ClaspGem|Glass|Pocket|Knot|Tie|Logo|Seam|Stripe|Placket|Neckline|Waistband|Hem|Band[LR]|Pendant|Chain|Shades/.test(o.name));
-  addOutlines(models.shuttle);
+  addOutlines(models.shuttle); addOutlines(models.racket_cupidium, (o) => /CupidGlow|Strings/.test(o.name));
   for (const f of RACKET_FAMILIES) addOutlines(models["racket_" + f], (o) => /Strings|Groove|Glow|GripTape|Orbit|Halo/.test(o.name));
   for (const n of ["court", "lobby"]) addOutlines(models[n], (o) => flat.test(o.name) || /tile|tuft|Banner/i.test(o.name) || o.material.emissiveIntensity > 1.5);
 }
@@ -559,6 +559,9 @@ function makeHorizon(r) {
 export function makeRacket(id, model) {
   let r = RACKET[id] || RACKET.practice;
   if (model) r = { ...r, model };
+  if (r.model === "cupidium") {   // One in a Cupidium (blender/racket_cupidium.py): own colors, no paint; userData = the bow anchors (cupidconvene.js)
+    const o = cloneWith("racket_cupidium"); o.traverse((x) => { if (x.userData.bowTop) Object.assign(o.userData, x.userData); }); o.userData.accent = new THREE.Color(r.accent); return o;
+  }
   if (r.model === "paddle") return makePaddle(r);
   if (r.model === "bisento") return makeBisento(r);
   if (r.model === "gavel") return makeGavel(r);

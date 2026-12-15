@@ -739,3 +739,9 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   (#fffbe6 / #ffc84a; UI + trail keep #ffa11f), 2.6 m wire in loose loops that droop toward the real floor (`uDown`), swing = lashes out
   straight (uLen 1.3) and snaps back; awakened holder = second strand on HandL (the form's HandL when transformed; `keepInForm` skips the
   aww_ weapon swap); Quickhack equipped = cyan spark down the wire on each hit (`userData.onHit`, called from match.applyHit). Icon: own SVG.
+- One in a Cupidium (2026-12-14): racket `cupidium`, own rarity "Cupidium" (`singular: true`, `odds` on the rarity; `CUPIDIUM_ODDS` 1,562,500, rolled before
+  Event Horizon in `summon`), all stats 14, no perk yet. Model `racket_cupidium.glb` from `blender/racket_cupidium.py` (run in its OWN namespace): the arrow is
+  its own object `Arrow`; root userData = bow anchors `bowTop` / `bowBottom` / `nock` / `arrowTail` / `arrowTip` (game axes); strings = `CupidStrings`.
+  Convene = `cupidconvene.js` `CupidiumConvene` / `playCupidiumConvene` (timeline `T`; same rules as convene.js: own renderer, `this.t` only, `manual: true`
+  + `step(dt)`, never skipped). Silhouette = the player's own avatar with a rim matcap; arms are two-bone IK (`reach`), `stiffTorso` stops the shirt stretching.
+  Bloom threshold is 1, so only HDR colors (string, trail, glints) glow. Sounds `sfx.cup*`.

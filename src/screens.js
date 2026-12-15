@@ -4,7 +4,7 @@ import { bossClaimable, claimBoss, shardsOf, SHARDS_FOR, shardIcon } from "./bos
 import { awakenBlock } from "./techguide.js";
 import { h } from "./ui.js";
 import { iconEl } from "./icons.js";
-import { RACKETS, RACKET, RARITY, RARITIES, SINGULAR_ODDS, STAT_KEYS, STAT_LABEL, racketStats, jukeFor, summon, PITY, MAX_RANK, rankName, fuseBoost } from "./rackets.js";
+import { RACKETS, RACKET, RARITY, RARITIES, STAT_KEYS, STAT_LABEL, racketStats, jukeFor, summon, PITY, MAX_RANK, rankName, fuseBoost } from "./rackets.js";
 import { profile, update } from "./save.js";
 import { buySpins, PRICES } from "./economy.js";
 import { formVariants } from "./bossmodel.js";
@@ -16,6 +16,7 @@ import { TRAILS, TITLES, cos, titleCls } from "./cosmetics.js";
 import { binds, keyName } from "./keybinds.js";
 import { sfx } from "./sfx.js";
 import { playHorizonConvene } from "./convene.js";
+import { playCupidiumConvene } from "./cupidconvene.js";
 import "./summon.css";
 import { HAIR, OUTFIT, HAT, FACE, EYES, BROWS, MOUTH, BUILD, EYEWEAR, NECK, WRIST, SKIN_TONES, PALETTE, EYE_COLORS, DEFAULT_LOOK, normalizeLook, randomLook } from "./looks.js";
 
@@ -95,6 +96,14 @@ export function racketIcon(r, owned = true) {
     <ellipse cx="20" cy="36" rx="3.2" ry="1" fill="none" stroke="${A}" stroke-width=".8"/><ellipse cx="20" cy="38.5" rx="2.4" ry=".8" fill="none" stroke="${A}" stroke-width=".8"/>
     <rect x="17.6" y="41" width="4.8" height="16" rx="2" fill="#120a1c"/><path d="M17.6 44h4.8M17.6 48h4.8M17.6 52h4.8" stroke="${A}" stroke-width="1.1"/>
     <circle cx="20" cy="59.5" r="2.4" fill="#000"/><ellipse cx="20" cy="59.5" rx="3.8" ry="1.4" fill="none" stroke="${A}" stroke-width=".8"/></svg>`;
+  // One in a Cupidium: cupid's bow on a red handle, heart-tipped arrow through it
+  if (r.model === "cupidium") svg = `<svg viewBox="-5 -3 50 67" width="40" height="54">
+    <path d="M27 2 C33 1 34 8 28 9 C20 10 12 14 10 20 C12 26 20 30 28 31 C33 32 31 38 26 36" fill="none" stroke="#ea7fb4" stroke-width="4" stroke-linecap="round"/>
+    <path d="M27 8 L36 20 L27 32" fill="none" stroke="#ffc4de" stroke-width="1"/><path d="M4 20H40" stroke="#ffd25c" stroke-width="2"/><path d="M34 20l6-5M38 20l6-5M34 20l6 5M38 20l6 5" stroke="#ffd1e6" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-3 20C1 14 4 12 6.5 13.5C9 15 8.5 18.5 6.5 20C8.5 21.5 9 25 6.5 26.5C4 28 1 26 -3 20Z" fill="#e0345a" stroke="#fff" stroke-width="1"/>
+    <path d="M20 17C18 13 23 11 24 14C25 11 30 13 28 17L24 22Z" fill="#ff4f93" stroke="#fff" stroke-width=".9"/>
+    <rect x="20" y="38" width="8" height="17" rx="2.5" fill="#e23a66"/><rect x="20" y="51" width="8" height="5" fill="#b321b0"/><path d="M19.5 44h9M19.5 56h9" stroke="#ffd25c" stroke-width="2"/>
+    <circle cx="20" cy="36" r="3.4" fill="#fff"/><circle cx="25" cy="35" r="4" fill="#fff"/><circle cx="29" cy="37" r="3" fill="#fff"/><path d="M24 57C20 60 20 63.5 22.5 63.5C23.5 63.5 24 62.5 24 62C24 62.5 24.5 63.5 25.5 63.5C28 63.5 28 60 24 57Z" fill="#e0345a" stroke="#ffd25c" stroke-width="1.2"/></svg>`;
   const e = h("div", { class: "ricon" + (owned ? "" : " locked") + (r.pattern === "prism" ? " prism" : "") });
   if (r.model === "gavel") {
     e.innerHTML = `<svg viewBox="-5 -3 50 67" width="40" height="54"><rect x="6" y="4" width="28" height="14" rx="5" fill="${F2}" stroke="${A}" stroke-width="1.2"/><path d="M13 4v14M27 4v14" stroke="${A}" stroke-width="1.6"/><rect x="18" y="18" width="4" height="40" rx="2" fill="${F}"/><circle cx="20" cy="59" r="2.6" fill="${F}"/></svg>`;
@@ -129,7 +138,7 @@ export function racketIcon(r, owned = true) {
 const fuseCost = (id) => { const r = RACKET[id]; return 100 * (RARITY[r.rarity].tier + 1) * (1 + (profile().ranks?.[id] || 0)); };
 // Selling (owner, 2026-12-11): copies of a racket that is already R5 have no use, so they sell for a share of a Spin's price
 // (PRICES.spin) by rarity. Only copies beyond the one you keep, and only for R5 rackets.
-export const SELL_PCT = { common: 0.04, uncommon: 0.08, rare: 0.16, epic: 0.3, legendary: 0.6, mythical: 1, transcendent: 2, singular: 4 };
+export const SELL_PCT = { common: 0.04, uncommon: 0.08, rare: 0.16, epic: 0.3, legendary: 0.6, mythical: 1, transcendent: 2, singular: 4, cupidium: 8 };
 export const sellPrice = (id) => Math.round(PRICES.spin * (SELL_PCT[RACKET[id]?.rarity] || 0));
 export const spareCopies = (id, q = profile()) => ((q.ranks?.[id] || 0) >= MAX_RANK ? Math.max(0, (q.inv[id] || 0) - 1) : 0);
 function sellSpares(ids) {
@@ -204,7 +213,7 @@ export function openLoadout(host, lobby, onChange) {
       const c = h("button", {
         class: "rcard" + (n ? "" : " locked") + (r.id === sel ? " sel" : "") + (r.id === p.equipped ? " eq" : "") + (RARITY[r.rarity].prism ? " prism" : ""), style: `--rc:${RARITY[r.rarity].color}`,
         onclick: () => { if (!n) return; sel = r.id; fusing = false; sfx.ui(); lobby.setRacket(sel); draw(); },
-      }, racketIcon(r, !!n), h("div", { class: "rn" }, n ? r.name : "???"), r.exclusive && !n ? h("div", { class: "cnt" }, r.exclusive === "pass" ? "PASS" : "BOSS") : RARITY[r.rarity].singular && !n ? h("div", { class: "cnt" }, "1/" + SINGULAR_ODDS.toLocaleString("en-US")) : null, n > 1 ? h("div", { class: "cnt" }, "×" + n) : null, n && rk ? h("div", { class: "rank" }, rankName(rk)) : null);
+      }, racketIcon(r, !!n), h("div", { class: "rn" }, n ? r.name : "???"), r.exclusive && !n ? h("div", { class: "cnt" }, r.exclusive === "pass" ? "PASS" : "BOSS") : RARITY[r.rarity].singular && !n ? h("div", { class: "cnt" }, "1/" + RARITY[r.rarity].odds.toLocaleString("en-US")) : null, n > 1 ? h("div", { class: "cnt" }, "×" + n) : null, n && rk ? h("div", { class: "rank" }, rankName(rk)) : null);
       grid.append(c);
     }
   };
@@ -352,7 +361,7 @@ export function openSummon(host, lobby, hud) {
       ? h("table", { class: "sm-rates" }, h("tr", {}, h("th", {}, "Rarity"), h("th", {}, "Scroll")),
         ...Object.entries(SKILL_RATES).map(([r, w]) => h("tr", {}, h("td", {}, h("i", { style: `background:${rcol(r)}` }), RARITY[r].name), h("td", {}, w + "%"))))
       : h("table", { class: "sm-rates" }, h("tr", {}, h("th", {}, "Rarity"), h("th", {}, "Spin"), h("th", {}, "Lucky"), h("th", {}, "Daily")),
-        ...RARITIES.map((r) => { if (r.singular) return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", { colspan: 3 }, `1 in ${SINGULAR_ODDS.toLocaleString("en-US")} (every spin, no pity)`));
+        ...RARITIES.map((r) => { if (r.singular) return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", { colspan: 3 }, `1 in ${r.odds.toLocaleString("en-US")} (every spin, no pity)`));
           const t = (k) => RARITIES.reduce((a, x) => a + x[k], 0), pc = (k) => (r[k] ? (r[k] / t(k) * 100).toFixed(1) + "%" : "—");
           return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", {}, pc("weight")), h("td", {}, pc("lucky")), h("td", {}, pc("daily"))); }));
     const pity = section === "skills" ? null : h("div", { class: "sm-pity" },
@@ -438,12 +447,12 @@ function reveal(host, lobby, results, done) {
   let i = 0;
   const box = h("div", { class: "reveal" }); host.append(box); host.classList.add("cine");
   const finish = () => { box.remove(); host.classList.remove("cine"); done(); };
-  // Singular pulls (Event Horizon) get their own convene (convene.js) and it is never skipped (owner 2026-12-11: "if you press
+  // Singular / Cupidium pulls get their own convene (convene.js Event Horizon, cupidconvene.js One in a Cupidium) and it is never skipped (owner 2026-12-11: "if you press
   // 'skip all' then u still see the entire animation"): Skip all / the big-batch summary first play every one not shown yet
   const shownHz = new Set();
-  const hzCard = (x) => ({ name: x.r.name.toUpperCase(), stats: statBars(x.r.id), badge: rarityBadge(x.r.rarity), sub: `1 in ${SINGULAR_ODDS.toLocaleString()}`,
+  const hzCard = (x) => ({ name: x.r.name.toUpperCase(), stats: statBars(x.r.id), badge: rarityBadge(x.r.rarity), sub: `${x.r.id === "cupidium" ? "Cupidium · " : ""}1 in ${RARITY[x.r.rarity].odds.toLocaleString("en-US")}`,
     status: x.isNew ? h("div", { class: "new big" }, "New racket") : h("div", { class: "muted" }, `Duplicate · +${x.refund} Yen · can be fused`) });
-  const convene = (x) => { shownHz.add(x); lobby.endSummon(); box.innerHTML = ""; return playHorizonConvene({ racketId: x.r.id, card: hzCard(x) }); };
+  const convene = (x) => { shownHz.add(x); lobby.endSummon(); box.innerHTML = ""; return (x.r.id === "cupidium" ? playCupidiumConvene : playHorizonConvene)({ look: profile().look, racketId: x.r.id, card: hzCard(x) }); };
   const convenes = async () => { for (const x of results) if (RARITY[x.r.rarity].singular && !shownHz.has(x)) await convene(x); };
   const summary = async () => {
     await convenes();

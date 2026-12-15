@@ -12,9 +12,11 @@ export const RARITIES = [
   { id: "transcendent", name: "Transcendent", color: "#8ffcff", weight: 0.8, lucky: 1.6, daily: 0.8, prism: true },
   // (owner, 2026-12-11) one racket, Event Horizon: 1 in SINGULAR_ODDS on ANY racket summon (Spin, Lucky and Daily alike: no lucky
   // boost), never from pity. Not in the weighted tables (weights 0); summon() rolls it first.
-  { id: "singular", name: "Singular", color: "#c77dff", weight: 0, lucky: 0, daily: 0, singular: true },
+  { id: "singular", name: "Singular", color: "#c77dff", weight: 0, lucky: 0, daily: 0, singular: true, odds: 137500 },
+  // (owner, 2026-12-14) one racket, One in a Cupidium: 1 in 1,562,500, rolled like the Singular one (any racket summon, no boost, no pity)
+  { id: "cupidium", name: "Cupidium", color: "#ff5fa2", weight: 0, lucky: 0, daily: 0, singular: true, odds: 1562500 },
 ];
-export const SINGULAR_ODDS = 137500;
+export const SINGULAR_ODDS = 137500, CUPIDIUM_ODDS = 1562500;
 export const RARITY = Object.fromEntries(RARITIES.map((r, i) => [r.id, { ...r, tier: i }]));
 export const STAT_KEYS = ["movement", "dash", "jump", "power", "speed", "reach", "spin"];
 export const STAT_LABEL = { movement: "Movement", dash: "Dash", jump: "Jump", power: "Power", speed: "Speed", reach: "Reach", spin: "Spin" };
@@ -76,15 +78,17 @@ export const RACKETS = [
     exclusive: "pass" },
   R("aurora", "Aurora Paradox", "transcendent", "wing", "#f4f0ff", "#8ffcff", [10, 10, 10, 11, 10, 10, 10], "Every color at once. Every answer at once."),
   R("genesis", "Genesis Prism", "transcendent", "wing", "#1a1030", "#ff9df5", [11, 11, 9, 10, 11, 9, 10], "The first light, split into a weapon."),
+  // Cupidium (1 in 1,562,500, CUPIDIUM_ODDS): every stat at 14 like Event Horizon, no perk yet
+  R("cupidium", "One in a Cupidium", "cupidium", "cupidium", "#ff5fa2", "#ff7cb5", [14, 14, 14, 14, 14, 14, 14], "Love at first serve."),
   // Singular (1 in 137,500, see SINGULAR_ODDS): every stat at 14, the fused maximum (owner: "14 is the max"; Singular skips the 12 base cap) + its own perk (match.horizonSave)
   { ...R("horizon", "Event Horizon", "singular", "horizon", "#050208", "#c77dff", [14, 14, 14, 14, 14, 14, 14], "A racket with a black hole where the strings should be. Nothing that falls in comes back the same."),
     perk: { id: "horizon", name: "Event Horizon", text: "once every 10 s (9 s at R2, 8 R3, 7 R4, 6.5 R5), a shot about to land in your court falls into a black hole and is fired straight back. R2+ Tidal Lock: your smashes leave a gravity well where they land that drags every return made while it is up short toward it (1.5 s R2, 3 s R3, 4.5 s R4, 6 s R5). R3+ Photon Sphere: an opponent's smash that passes close to you is caught in a half orbit around you and slung back 30% faster at the most open spot of their court (twice per point, 3 s apart). R3+ Gravity Slingshot (E, every 12 s): for 0.9 s your reach grows 1.5 m as the shot is pulled to your racket, and that return goes 10% faster. R4+ Time Dilation Field (F, every 18 s): for 1.5 s the opponents' shots move 40% slower while they are on your side of the net. R4+ Mass: every hit you make in a rally adds a stack (max 5); every other shot plunges harder past the net with each stack, still landing where you aimed. R5 Galactic Core: the shots between your Mass shots are 2% faster per hit you made this rally (max +20%), and the black hole on your racket grows. R5 Domain Expansion · Schwarzschild Throne (H when full; hits, black-hole saves and photon catches fill it): for 10 s of rally time the arena becomes deep space around a giant black hole, your black hole recharges in 2 s, Photon Sphere has no limit (1 s apart), opponents are Time Dilated (25% slower, 15% weaker shots) and their returns bend toward you. Afterwards your Event Horizon perks are off for 8 s and you are 30% slower for 3 s." } },
 ];
 // Looks: frame family by rarity (blender/rackets.py), a second color and a paint pattern for the frame shader (assets.js).
 // pattern: solid | gradient | stripes | carbon | flames | stars | split | rings
-export const FAMILY_BY_RARITY = { common: "classic", uncommon: "aero", rare: "blade", epic: "storm", legendary: "seraph", mythical: "celestial", transcendent: "celestial", singular: "celestial" };
+export const FAMILY_BY_RARITY = { common: "classic", uncommon: "aero", rare: "blade", epic: "storm", legendary: "seraph", mythical: "celestial", transcendent: "celestial", singular: "celestial", cupidium: "celestial" };
 const PAINT = {
-  horizon: ["#c77dff", "stars", "horizon"],
+  horizon: ["#c77dff", "stars", "horizon"], cupidium: ["#ffd25c", "solid", "cupidium"],
   practice: ["#8a93a3", "rings"], birch: ["#8a5a32", "gradient"], rec: ["#ff9d5c", "stripes"],
   gale: ["#2f9e8a", "gradient"], copper: ["#7a3b1d", "rings"], pebble: ["#4a4f5a", "carbon"],
   tide: ["#5ff0ff", "gradient"], frost: ["#ffffff", "stripes"], thorn: ["#a6ff4d", "carbon"],
@@ -123,6 +127,7 @@ export const JUKE = {
   mythical:  { chance: 0.45, dist: 3.5, late: 0 },
   transcendent: { chance: 0.5, dist: 3.5, late: 0 },
   singular: { chance: 0.55, dist: 3.5, late: 0 },
+  cupidium: { chance: 0.55, dist: 3.5, late: 0 },
 };
 const JUKE_OVERRIDE = { pickle: { chance: 0.72, dist: 3.5, late: 0 } };   // the paddle swerves most shots
 // rank = fuse rank (0 = R1 .. 4 = R5): every rank adds +3% swerve chance
@@ -173,6 +178,7 @@ export function rollRarity(lucky, pity) {
   return key === "lucky" ? "rare" : key === "daily" ? "uncommon" : "common";
 }
 export function summon(lucky, pity) {
+  if (Math.random() < 1 / CUPIDIUM_ODDS) return RACKET.cupidium;
   if (Math.random() < 1 / SINGULAR_ODDS) return RACKET.horizon;   // same odds on every spin kind, pity ignored
   const rarity = rollRarity(lucky, pity);
   const pool = RACKETS.filter((r) => r.rarity === rarity && !r.exclusive);
