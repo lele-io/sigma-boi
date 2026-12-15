@@ -84,7 +84,7 @@ function sliceSpawn(pat) {
 const SHUTTLE_SVG = `<svg viewBox="0 0 100 100"><path class="sk" d="M16 6 L84 6 L64 62 L36 62 Z"/>
 <path class="rib" d="M27 6 L42 62 M39 6 L47 62 M50 6 L50 62 M61 6 L53 62 M73 6 L58 62 M22 22 L78 22 M27 38 L73 38"/>
 <rect class="band" x="34" y="58" width="32" height="7" rx="2"/><path class="cork" d="M35 64 L65 64 L65 72 A15 15 0 0 1 35 72 Z"/></svg>`;
-const CL_MODES = ["keys", "mash", "react", "slice"];
+const CL_MODES = ["keys", "mash", "slice"];   // "react" removed (owner 2026-12-15); its code stays for old clients / clips
 const CL_DUR = { keys: CLASH, mash: 6, slice: 8 };   // react: 3 rounds (clashMode builds c.goAts)
 const CL_REACT_N = 3, CL_REACT_LATE = 1.2, CL_REACT_GAP = 1.3;   // reaction rounds, "too slow" after GO, s from one GO to the next round's start
 const CL_NAME = { keys: "Key prompts", mash: "Button mash", react: "Reaction time", slice: "Slice" };
