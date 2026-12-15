@@ -748,7 +748,7 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
 - Pass events (`NAV[m].pass` + `theme`, modes.js) are NOT in the Simulation list any more: Events → "Pass events" tab (events.js `passev`,
   `passEvents()`): grouped by pass theme, this season first, past passes' events playable as reruns; Play = `openMenu("sim", id)` straight
   into the stage; Back from it returns to Events → Pass events.
-- Title polls: racket vote + `STAND_POLL` ("stands-slot": addition vs replace techniques), plain option poll (also on dev.html → Poll).
+- Title polls: (racket vote removed 2026-12-15, answers still on dev.html) `STAND_POLL` ("stands-slot": addition vs replace techniques), plain option poll (also on dev.html → Poll).
 - Lucy's Monowire v2 (owner 2026-12-13, after the anime key art): no cuff / emitter, glowing point at the hand, yellow-white core + halo
   (#fffbe6 / #ffc84a; UI + trail keep #ffa11f), 2.6 m wire in loose loops that droop toward the real floor (`uDown`), swing = lashes out
   straight (uLen 1.3) and snaps back; awakened holder = second strand on HandL (the form's HandL when transformed; `keepInForm` skips the
