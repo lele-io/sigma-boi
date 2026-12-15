@@ -154,7 +154,7 @@ Do NOT modify `lele-io/cupidium-relay` or `lele-io/one-in-a-cupidium`.
   lightning tubes, auras, armed racket glow, skill-shot halo + landing impact) + DOM cut-in `.skcut` (`match.cutIn`).
 - Awakenings (`AWAKEN` in skills.js, keyed by technique id; bind `awaken` default G): `p.awk` 0..1 fills from hits (+0.06, PERFECT +0.04,
   smash +0.03), points (+0.1 won / +0.04 lost), using the technique (+0.05) (`match.gainAwk`, owner client only). Full → `match.awaken`: fires the
-  technique, `buffs.awaken` = dur (rare 7 / epic 10 / legendary 12 / Sandevistan 9 s, uncommon none; the clock only runs in rallies, `match.tick`); `keepAwake` keeps timed buffs on, re-arms
+  technique (the Q cooldown is restored afterwards: awakening never resets or starts it, owner 2026-12-15), `buffs.awaken` = dur (rare 7 / epic 10 / legendary 12 / Sandevistan 9 s, uncommon none; the clock only runs in rallies, `match.tick`); `keepAwake` keeps timed buffs on, re-arms
   next-shot ones, caps instant cooldowns at `AWAKEN_INSTANT_CD` 3 s; `AWAKEN[id].m` multiplies stats in `refreshD`. Overclock's warp lasts the whole
   awakening. Online `{k:"aw"}` → `awakenGoes` → `startCine`: 2.6 s domain-expansion-style cutscene (`CINE`, sim ×0.03 on every
   client, camera push-in `renderCine`, color dome, DOM `.awcine`). HUD `.meter.awaken`.

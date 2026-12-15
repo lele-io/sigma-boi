@@ -747,7 +747,7 @@ export class Match {
     const cd0 = p.skillCd;
     p.awk = 0; p.buffs.awaken = A.dur; p.skillCd = 0;
     this.quietVfx = true; this.useSkill(p); this.quietVfx = false;   // the technique goes off at once (sent online as usual); its pillar waits for the cutscene's wide shot
-    if (p.skill === "asura") p.skillCd = cd0;   // Zoro (owner): awakening doesn't touch the Q cooldown (ready stays ready, a running one keeps counting)
+    p.skillCd = cd0;   // owner: awakening never touches the Q cooldown (ready stays ready, a running one keeps counting)
     p.buffs.awaken = A.dur; p.refreshD();
     this.awakenGoes(p);
     if (this.net && (p === this.local || p.kind === "bot")) this.net.send({ k: "aw", id: p.id, s: p.skill });
