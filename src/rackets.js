@@ -218,7 +218,7 @@ export function derive(stats) {   // (floors: past 14 the time formulas would re
     jump: 6.4 + 0.36 * stats.jump,                // m/s take-off
     shot: 16.5 + 0.75 * stats.power,              // m/s base shot speed
     chargeTime: Math.max(0.15, 0.95 - 0.045 * stats.speed),       // s to full charge
-    recover: Math.max(0.05, 0.36 - 0.019 * stats.speed),          // s after a swing (owner 2026-12-12: ~15% shorter, was 0.42 - 0.022)
+    recover: Math.max(0.04, 0.24 - 0.0125 * stats.speed),         // s after a swing (owner 2026-12-15: ~1/3 shorter, was 0.36 - 0.019; before that 0.42 - 0.022)
     reach: 1.45 + 0.1 * stats.reach,              // m from the hit centre (bigger hit area: playtesters found it too small)
     spin: 0.32 * stats.spin,                      // sidespin at full charge
   };

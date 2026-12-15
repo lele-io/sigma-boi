@@ -709,7 +709,7 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   moves above the dock; meters hidden in clips (`!important`, the replay bar sits there). The Wall never counts toward matches / wins (win rate).
 - 2026-12-12 batch 7: leaderboard own row juts LEFT (margin, not translateX: it cut the right column off); Gravity Blade checks its real
   flight (deep / soft contacts fell on your own side: retry full speed, else a normal shot); pops get a random tilt / offset + crit shake
-  (ui.addPop `--rot/--dx/--sk`, CSS popshake; rally chip too); swing recovery `recover` 0.36 - 0.019·speed (was 0.42 - 0.022);
+  (ui.addPop `--rot/--dx/--sk`, CSS popshake; rally chip too); swing recovery `recover` 0.24 - 0.0125·speed, min 0.04 (owner 2026-12-15; was 0.36 - 0.019, before that 0.42 - 0.022);
   Simulation results = Back · Next · Again (`simResult` next: holo next level, simu next open objective, moon next leg; runs → their page;
   Next only to a next level / objective / leg / floor of the same mode, never to another mode). Back on a hologram result reopens that boss (`openSim` start "holo:<boss>"). Lucy's Monowire is orange-gold (#ffa11f, wire + Monowire Arc trail). Shipped + local-bosses GLB textures re-encoded to WebP at the same size (headless Chrome encoder, scratch script).
 - JoJo pass (2026-12-13, owner: "still cyberpunk after the push, JJBA on Monday 00:00"): `src/jojo/` (data.js = content + `JOJO_START`
