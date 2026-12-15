@@ -722,6 +722,8 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   Stand models: ids `STAND_MODEL_IDS` (stand_*; The World = dio_stand) are on dev.html → Boss models now; npm run dev reads local-bosses/stand_*.glb.
   Stands online (2026-12-13): roster `stand` (online.js `myStand`, only if owned + live); Rush / Duo starts `{k:"stand", id, a}`; host runs every
   Stand's saves (hit carries `st` via `ab.fire(..., extra)`, clients draw `standFx`), sends Duo stamina `a:"sta"` and its end `a:"end"`.
+  Stand HUD (`.st-hud`) has a cooldown row per zone passive (`ZONE_NAME`: Magician's Red Flame Detector, Emerald barrier, String web) and Guard shows seconds left; clients start
+  `zoneAt` / `guardAt` themselves when a host save (`h.st` zone / guard) arrives.
 - Battle passes archive (TDX style, pass page "Battle passes": Active / All): ended passes unlock for `ARC_PRICE` 1200 event tokens (`unlockArc`),
   carry on from `p.arcSave[theme]` (written at the rollover); `p.arc[theme]` {xp, claimed, claimedGold, gold}; match XP also goes to `p.arcOn`
   (capped at tier 50, no bonus); `claimArc`, `arcGold`. No Gift button yet.

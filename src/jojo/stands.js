@@ -19,6 +19,7 @@ import { STANDS, kitText } from "./data.js";
 export { STANDS, kitText };
 
 const GUARD_CD = 10, GUARD_R = 3.2, RUSH_CD = 16, RUSH_T = 3, DUO_CD = 20, DUO_T = 10, DUO_SPEED = 5.5, DUO_R = 1.5, ZONE_CD = { barrier: 8, web: 12, flame: 10 };
+const ZONE_NAME = { barrier: "Emerald barrier", web: "String web", flame: "Flame Detector" };
 
 // lab: the stand bots get in the next match (on window: the lab can load this module twice, only the first one installs the patches)
 export const setBotStand = (id) => { window.__botStand = id; };
@@ -173,6 +174,7 @@ export function installStands() {
     applyHit.call(this, h);
     const p = this.players.find((q) => q.id === h.by); if (!p?.jstand) return;
     const S = STANDS[p.jstand], foes = this.players.filter((q) => q.team !== p.team);
+    if (h.st && !host(this)) { const ss = st(this, p); if (h.st === "zone" && S.zone) ss.zoneAt = this.time + ZONE_CD[S.zone]; if (h.st === "guard") ss.guardAt = this.time + (S.guardCd || GUARD_CD); }
     if (h.st && !this.stFx) { st(this, p).lunge = 0.35; standFx(this, p, { x: h.p[0], y: h.p[1], z: h.p[2] }, h.st); }   // a host's Stand save, drawn here
     if (h.sr) { for (const q of foes) if (q === this.local || (q.kind === "bot" && host(this))) { q.buffs.timestop = Math.max(q.buffs.timestop || 0, 0.35); q.refreshD(); }
       fists(this, p, S.color); }
@@ -278,7 +280,8 @@ function standHud(m) {
   const el = h("div", { class: "st-hud", style: `--c:${S.color}` }, h("b", {}, S.name), h("small", {}, kitText(S)),
     has(p, "rush") ? h("div", { class: "st-k rush" }, h("kbd", {}, keyName(binds().standRush)), h("span", {}, "Rush"), h("i")) : null,
     has(p, "duo") ? h("div", { class: "st-k duo" }, h("kbd", {}, keyName(binds().standDuo)), h("span", {}, S.duoAuto ? "Sheer Heart Attack" : "Duo"), h("i")) : null,
-    has(p, "guard") ? h("div", { class: "st-k guard" }, h("kbd", {}, "auto"), h("span", {}, "Guard"), h("i")) : null);
+    has(p, "guard") ? h("div", { class: "st-k guard" }, h("kbd", {}, "auto"), h("span", {}, "Guard"), h("i")) : null,
+    S.zone ? h("div", { class: "st-k zone" }, h("kbd", {}, "auto"), h("span", {}, ZONE_NAME[S.zone]), h("i")) : null);
   document.body.append(el); m.stHud = el;
 }
 function hudTick(m) {
@@ -287,7 +290,8 @@ function hudTick(m) {
   const set = (cls, f, txt) => { const k = el.querySelector(".st-k." + cls); if (!k) return; k.querySelector("i").style.setProperty("--f", Math.max(0, Math.min(1, f)).toFixed(3)); k.classList.toggle("ready", f >= 1); if (txt != null) k.querySelector("span").textContent = txt; };
   set("rush", s.rushT > 0 ? 1 : 1 - s.rushCd / RUSH_CD, s.rushT > 0 ? "RUSH!" : "Rush");
   if (s.duo) set("duo", s.duo.sta / s.duo.max, "Out · stamina"); else set("duo", 1 - s.duoCd / DUO_CD, S.duoAuto ? "Sheer Heart Attack" : "Duo");
-  set("guard", 1 - Math.max(0, s.guardAt - m.time) / (S.guardCd || GUARD_CD));
+  const gl = Math.max(0, s.guardAt - m.time); set("guard", 1 - gl / (S.guardCd || GUARD_CD), gl > 0 ? `Guard · ${Math.ceil(gl)}s` : "Guard");
+  if (S.zone) { const zl = Math.max(0, s.zoneAt - m.time); set("zone", 1 - zl / ZONE_CD[S.zone], zl > 0 ? `${ZONE_NAME[S.zone]} · ${Math.ceil(zl)}s` : ZONE_NAME[S.zone]); }
 }
 
 
