@@ -521,10 +521,16 @@ export class Match {
     // the net: the Wall dives for yours (wallSave), its own falls in your court like a net-cord drop.
     if (!sh.netted && this.wallGame && Math.sign(sh.p[0]) !== Math.sign(px) && sh.p[1] < netH && Math.abs(sh.p[2]) < COURT.halfW + 0.4) {
       const dir = px > 0 ? -1 : 1;
+      const wallShot = this.players.some((q) => q.wall && q.team === sh.lastTeam);
       sh.p[0] = dir * 0.12; sh.p[1] = netH + 0.06;
-      sh.v = [dir * 2.2, 2.4, sh.v[2] * 0.3]; sh.s = 0; sh.t = 0; sh.dv = 0; sh.j = null;
-      this.fx.emit(new THREE.Vector3(...sh.p), "#ffffff", 16, 2.5, 0.4);
-      this.ui?.banner("NET CORD!", "#ffffff", 0.8);
+      if (wallShot) {
+        // the Wall never plays a net shot (owner 2026-12-15): its ball just clears the tape at full pace, no net-cord drop
+        sh.v = [sh.v[0], Math.max(sh.v[1], 1.5), sh.v[2]];
+      } else {
+        sh.v = [dir * 2.2, 2.4, sh.v[2] * 0.3]; sh.s = 0; sh.t = 0; sh.dv = 0; sh.j = null;
+        this.fx.emit(new THREE.Vector3(...sh.p), "#ffffff", 16, 2.5, 0.4);
+        this.ui?.banner("NET CORD!", "#ffffff", 0.8);
+      }
     }
     if (!sh.netted && Math.sign(sh.p[0]) !== Math.sign(px) && sh.p[1] < netH && Math.abs(sh.p[2]) < COURT.halfW + 0.4) {
       sh.netted = true; sh.p[0] = px > 0 ? 0.08 : -0.08;
