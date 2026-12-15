@@ -151,6 +151,9 @@ h2 { font-family: 'RR Display'; margin: 0 0 12px; font-weight: 400; color: var(-
 /* ---------- rackets / loadout / summon ---------- */
 .rbadge { display: inline-block; font-size: 12px; font-weight: 800; color: var(--rc); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); border-radius: 6px; padding: 0 6px; }
 .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.rsec { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 10px; font: 800 13px 'RR Body'; color: var(--text2); }
+.rsec:first-child { margin-top: 0; }
+.rsec::after { content: ""; flex: 1; height: 1px; background: var(--hair2); }
 .rcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px 8px; border-radius: 12px; border: 1px solid var(--hair); border-bottom: 3px solid var(--rc); color: var(--text);
   background: var(--raised); transition: background-color .15s var(--ease); }
 .rcard:hover { background: var(--raised2); }

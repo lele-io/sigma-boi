@@ -34,9 +34,9 @@ export const ART = {
   // Gravity Blade: a shuttlecock yanked down through purple rings of gravity
   gravity: `<ellipse cx="32" cy="50" rx="24" ry="7" fill="none" stroke="#b18cff" stroke-width="3"/><ellipse cx="32" cy="50" rx="14" ry="4" fill="#5a3d9e" opacity=".8"/>
     <path d="M22 8l10 26 10-26z" fill="#fff" ${o()}/><path d="M27 8l5 26M37 8l-5 26" stroke="#c9b8f0" stroke-width="1.4"/><circle cx="32" cy="37" r="5" fill="#b18cff" ${o()}/><path d="M32 43v6M28 46l4 4 4-4" fill="none" stroke="#b18cff" stroke-width="2.5" stroke-linecap="round"/>`,
-  // Flow: a basketball with the zone's cyan light streaming off it
-  flow: `<path d="M2 20c10 2 14 6 18 10M2 32h16M2 44c10-2 14-6 18-10" fill="none" stroke="#5ce1ff" stroke-width="3" stroke-linecap="round"/>${ball(40, 32, 18, "#ff8a2a")}
-    <path d="M22 32h36M40 14v36M27 19c6 6 6 20 0 26M53 19c-6 6-6 20 0 26" fill="none" stroke="${K}" stroke-width="2"/>`,
+  // Flow (Blue Lock, Isagi): a soccer ball with the zone's cyan light streaming off it
+  flow: `<path d="M2 20c10 2 14 6 18 10M2 32h16M2 44c10-2 14-6 18-10" fill="none" stroke="#5ce1ff" stroke-width="3" stroke-linecap="round"/>${ball(40, 32, 18, "#fff")}
+    <path d="M40 24l7.6 5.5-2.9 9h-9.4l-2.9-9zM34 15l6 3.6 6-3.6-6-1zM56 24.500l-1.600 6.800 3.500 4.200.1-5zM50.500 46.500l-.7-6.500-6.500 9.300 3.200-.6zM29.500 46.500l.7-6.500 6.500 9.300-3.200-.6zM24 24.500l1.600 6.800-3.500 4.200-.1-5z" fill="${K}"/><path d="M40 24v-6M47.600 29.500l6.800 1.600M44.700 38.500l4.600 2.800M35.300 38.500l-4.600 2.800M32.400 29.500l-6.800 1.600" stroke="${K}" stroke-width="1.800"/>`,
   // Setter Dump: a volleyball tipped over the tape
   feather: `<path d="M2 46h60" stroke="#fff" stroke-width="3"/><path d="M4 48h56v14H4z" fill="none" stroke="#8a93a0" stroke-width="1.2" stroke-dasharray="3 3"/>${ball(34, 24, 15, "#ffe14a")}
     <path d="M22 16c8 2 16 8 18 22M34 9c-2 8 2 18 13 21M20 30c6-2 14 0 20 8" fill="none" stroke="#2d5bd8" stroke-width="3.5"/>${ball(34, 24, 15, "none")}<path d="M54 40c2-4 2-8 0-12" fill="none" stroke="#fff2c4" stroke-width="2.4" stroke-linecap="round"/>`,

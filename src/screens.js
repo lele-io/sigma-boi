@@ -16,7 +16,7 @@ import { TRAILS, TITLES, cos, titleCls } from "./cosmetics.js";
 import { binds, keyName } from "./keybinds.js";
 import { sfx } from "./sfx.js";
 import { playHorizon } from "./horizonplay.js";
-import { cupiLive } from "./release.js";
+import { announcePull, pullsShown } from "./chat.js";
 import { playCupidiumConvene } from "./cupidconvene.js";
 import "./summon.css";
 import { HAIR, OUTFIT, HAT, FACE, EYES, BROWS, MOUTH, BUILD, EYEWEAR, NECK, WRIST, SKIN_TONES, PALETTE, EYE_COLORS, DEFAULT_LOOK, normalizeLook, randomLook } from "./looks.js";
@@ -175,6 +175,11 @@ export function openLoadout(host, lobby, onChange) {
         sellArm = 0; const r = sellSpares(ids); sold = `Sold ${r.n} for ¥${r.yen.toLocaleString("en-US")}`; sfx.summon(1); onChange && onChange(); draw();
       } }, !n ? sold || "No R5 duplicates to sell" : armed ? `Sell ${n} for ¥${yen.toLocaleString("en-US")}? Click again` : `Sell R5 duplicates (${n}) · ¥${yen.toLocaleString("en-US")}`));
   };
+  // small headings between what you spin for, pass exclusives and boss rewards (owner, 2026-12-15); `of(x)` = 0 / 1 / 2
+  const sections = (items, of, card) => ["From spins", "Rally Pass", "Bosses"].forEach((t, i) => {
+    const cards = items.filter((x) => of(x) === i).map(card).filter(Boolean);
+    if (cards.length) grid.append(h("div", { class: "rsec" }, i === 0 && section === "skills" ? "From scrolls" : t), ...cards);
+  });
   const drawGrid = () => {
     grid.innerHTML = "";
     if (section === "stands") {   // JoJo pass Stands (jojo/data.js): owned ones equip on top of your technique
@@ -206,25 +211,23 @@ export function openLoadout(host, lobby, onChange) {
     if (section === "skills") {
       const own = profile().skills || {};
       // rarest first, like the Techniques guide (owner: order them by rarity); catalog order inside a rarity
-      for (const sk of [...SKILLS].sort((a, b) => RARITY[b.rarity].tier - RARITY[a.rarity].tier)) {
+      sections([...SKILLS].sort((a, b) => RARITY[b.rarity].tier - RARITY[a.rarity].tier), (sk) => (sk.pass ? 1 : sk.boss ? 2 : 0), (sk) => {
         const n = own[sk.id] || 0;
-        if (sk.boss && (!BOSSES[sk.boss] || !bossLive(sk.boss)) && !n) continue;   // legacy boss technique (its boss is gone or switched off)
-        grid.append(h("button", {
+        if (sk.boss && (!BOSSES[sk.boss] || !bossLive(sk.boss)) && !n) return null;   // legacy boss technique (its boss is gone or switched off)
+        return h("button", {
           class: "rcard skcard" + (n ? "" : " locked") + (sk.id === skSel ? " sel" : "") + (sk.id === profile().skill ? " eq" : ""), style: `--rc:${techRarityColor(sk.id)}`,
           onclick: () => { if (!n) return; skSel = sk.id; sfx.ui(); draw(); },
-        }, skillGlyph(sk.id, 52), h("div", { class: "rn" }, n ? sk.name : "???"), sk.pass ? h("div", { class: "cnt" }, "PASS") : sk.boss ? h("div", { class: "cnt" }, "BOSS") : null));
-      }
+        }, skillGlyph(sk.id, 52), h("div", { class: "rn" }, n ? sk.name : "???"), sk.pass ? h("div", { class: "cnt" }, "PASS") : sk.boss ? h("div", { class: "cnt" }, "BOSS") : null);
+      });
       return;
     }
-    for (const r of RACKETS) {
+    sections(RACKETS, (r) => (r.exclusive === "pass" ? 1 : r.exclusive ? 2 : 0), (r) => {
       const n = p.inv[r.id] || 0, rk = rank(r.id);
-      if (r.id === "cupidium" && !n && !cupiLive()) continue;
-      const c = h("button", {
+      return h("button", {
         class: "rcard" + (n ? "" : " locked") + (r.id === sel ? " sel" : "") + (r.id === p.equipped ? " eq" : "") + (RARITY[r.rarity].prism ? " prism" : ""), style: `--rc:${RARITY[r.rarity].color}`,
         onclick: () => { if (!n) return; sel = r.id; fusing = false; sfx.ui(); lobby.setRacket(sel); draw(); },
       }, racketIcon(r, !!n), h("div", { class: "rn" }, n ? r.name : "???"), r.exclusive && !n ? h("div", { class: "cnt" }, r.exclusive === "pass" ? "PASS" : "BOSS") : RARITY[r.rarity].singular && !n ? h("div", { class: "cnt" }, "1/" + RARITY[r.rarity].odds.toLocaleString("en-US")) : null, n > 1 ? h("div", { class: "cnt" }, "×" + n) : null, n && rk ? h("div", { class: "rank" }, rankName(rk)) : null);
-      grid.append(c);
-    }
+    });
   };
   const drawSkill = () => {
     const sk = SKILL[skSel];
@@ -327,7 +330,7 @@ export function openLoadout(host, lobby, onChange) {
   const draw = () => { drawBar(); drawGrid(); drawDetail(); };
   const owned = RACKETS.filter((r) => p.inv[r.id]).length;
   draw();
-  return panel(host, `Loadout · ${owned}/${RACKETS.length - (cupiLive() || p.inv.cupidium ? 0 : 1)} collected`, () => lobby.setRacket(profile().equipped), bar, h("div", { class: "loadout" }, detail, grid));
+  return panel(host, `Loadout · ${owned}/${RACKETS.length} collected`, () => lobby.setRacket(profile().equipped), bar, h("div", { class: "loadout" }, detail, grid));
 }
 
 // ---------------------------------------------------------------- summon
@@ -341,7 +344,8 @@ const KINDS = {
 };
 const rcol = (rar) => RARITY[rar].color;
 export function openSummon(host, lobby, hud) {
-  let section = "rackets";
+  let section = "rackets", psst = false;
+  try { psst = !localStorage.getItem("rallyriot.psst"); localStorage.setItem("rallyriot.psst", "1"); } catch (e) {}   // a one-time note (owner, 2026-12-15): this visit only
   const wrap = h("div", { class: "sm" });
   const esc = (e) => { if (e.code === "Escape" && wrap.isConnected && wrap.style.display !== "none") api.close(); };
   const close = () => { wrap.remove(); removeEventListener("keydown", esc); };
@@ -371,7 +375,7 @@ export function openSummon(host, lobby, hud) {
       ? h("table", { class: "sm-rates" }, h("tr", {}, h("th", {}, "Rarity"), h("th", {}, "Scroll")),
         ...Object.entries(SKILL_RATES).map(([r, w]) => h("tr", {}, h("td", {}, h("i", { style: `background:${rcol(r)}` }), RARITY[r].name), h("td", {}, w + "%"))))
       : h("table", { class: "sm-rates" }, h("tr", {}, h("th", {}, "Rarity"), h("th", {}, "Spin"), h("th", {}, "Lucky"), h("th", {}, "Daily")),
-        ...RARITIES.filter((r) => r.id !== "cupidium" || cupiLive()).map((r) => { if (r.singular) return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", { colspan: 3 }, `1 in ${r.odds.toLocaleString("en-US")} (every spin, no pity)`));
+        ...RARITIES.map((r) => { if (r.singular) return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", { colspan: 3 }, `1 in ${r.odds.toLocaleString("en-US")} (every spin, no pity)`));
           const t = (k) => RARITIES.reduce((a, x) => a + x[k], 0), pc = (k) => (r[k] ? (r[k] / t(k) * 100).toFixed(1) + "%" : "—");
           return h("tr", {}, h("td", {}, h("i", { style: `background:${r.color}` }), r.name), h("td", {}, pc("weight")), h("td", {}, pc("lucky")), h("td", {}, pc("daily"))); }));
     const pity = section === "skills" ? null : h("div", { class: "sm-pity" },
@@ -394,7 +398,7 @@ export function openSummon(host, lobby, hud) {
           section === "skills" ? h("div", { class: "sm-note" }, SKILL.overclock.name + " is not in the pool: it is the Rally Pass's tier-30 reward. Equip techniques in the Loadout and use them with ", h("b", {}, keyName(binds().skill)), ".") : null),
         h("div", { class: "sm-col side" },
           pity,
-          h("div", { class: "sm-box" }, h("div", { class: "sm-sec" }, "Get tickets"), shop),
+          h("div", { class: "sm-box" }, h("div", { class: "sm-sec" }, "Get tickets"), psst ? h("div", { class: "sm-psst" }, "(psst you can pay me money to get more spins)") : null, shop),
           h("div", { class: "sm-box" }, h("div", { class: "sm-sec" }, "Drop rates"), rates))));
   };
   draw();
@@ -416,10 +420,11 @@ export function openSummon(host, lobby, hud) {
         results.push({ r, isNew, refund });
       }
     });
+    for (const x of results) if (RARITY[x.r.rarity].singular) announcePull(x.r.id);   // public chat tells everyone, once the cutscene is over
     questEvent("summon", n);
     hud && hud();
     wrap.style.display = "none";
-    reveal(host, lobby, results, () => { wrap.style.display = ""; lobby.endSummon(); draw(); hud && hud(); });
+    reveal(host, lobby, results, () => { pullsShown(); wrap.style.display = ""; lobby.endSummon(); draw(); hud && hud(); });
   }
   function goSkill(n) {
     const results = [];

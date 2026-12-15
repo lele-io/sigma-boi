@@ -12,6 +12,8 @@ import { hasAccount, accountGate, renameAccount, reclaimName, acct } from "./acc
 import { binds, keyName } from "./keybinds.js";
 import { devJwk, devSign } from "./devkey.js";
 import { gateQuery, gateToken } from "./ban.js";
+import { RACKET, RARITY } from "./rackets.js";
+import { racketIcon } from "./screens.js";
 import "./chat.css";
 
 // chat key (= your chat identity), DMs and mutes follow the ACCOUNT (synced profile), not the device (owner 2026-12-12)
@@ -133,6 +135,7 @@ function chatIn(m) {
   if (m.k === "hi") {
     CH.me = m.me; CH.state = "on"; CH.on = {}; (m.on || []).forEach((p) => (CH.on[p.i] = p)); CH.log = (m.h || []).slice(-80);
     (m.dm || []).forEach((d) => gotDm(d, true));
+    flushPulls();
     const n = (m.dm || []).length; if (n) notify(`${n} message${n > 1 ? "s" : ""} while you were away`, "", () => show("dms"));
   } else if (m.k === "bye") { CH.replaced = true; chatClose(); CH.state = "replaced"; }
   else if (m.k === "on") { CH.on[m.i] = { i: m.i, n: m.n, d: m.d || "" }; if (CH.dm[m.i]) CH.dm[m.i].n = m.n; }
@@ -141,7 +144,8 @@ function chatIn(m) {
   else if (m.k === "say") {
     if (CH.log.some((x) => x.mid === m.mid && x.i === m.i)) return;
     CH.log.push(m); if (CH.log.length > 80) CH.log.shift();
-    if (m.i !== CH.me && !CH.mute[m.i] && !(CH.open && CH.view === "pub")) CH.unread++;
+    if (m.i !== CH.me && !CH.mute[m.i] && !(CH.open && CH.view === "pub")) { CH.unread++; if (isPull(m)) CH.pull = m.pull; }
+    if (isPull(m)) hudLong = Date.now() + 20e3;
   } else if (m.k === "del") CH.log = CH.log.filter((x) => !(x.mid === m.mid && x.i === m.i));
   else if (m.k === "dm") gotDm(m, false);
   else if (m.k === "dmok") { const th = thread(m.to); const x = th.m.find((q) => q.me && q.mid === m.mid); if (x) { x.st = m.on ? 2 : 1; x.x = m.x; } saveDm(); }
@@ -162,6 +166,28 @@ function status() {
   if (d !== CH.st && Date.now() - CH.stAt > 60e3 && sendRaw({ k: "st", d })) { CH.st = d; CH.stAt = Date.now(); }
 }
 
+// ---------------------------------------------------------------- big pulls (owner, 2026-12-15)
+// Pulling Event Horizon (gold) or Cupidium (pink) posts a big card in public chat for everyone. The pull waits in localStorage until the
+// cutscene is over (no spoiler) and chat is connected, so closing the game mid-cutscene doesn't lose it.
+const PULLQ = "rallyriot.pullq";
+let pullHold = false;
+const pullQ = () => { try { const q = JSON.parse(localStorage.getItem(PULLQ)); return Array.isArray(q) ? q : []; } catch (e) { return []; } };
+const setPullQ = (q) => { try { if (q.length) localStorage.setItem(PULLQ, JSON.stringify(q)); else localStorage.removeItem(PULLQ); } catch (e) {} };
+export function announcePull(id) { pullHold = true; if (!pullQ().includes(id)) setPullQ([...pullQ(), id]); }
+export function pullsShown() { pullHold = false; CH.lastAct = Date.now(); flushPulls(); }
+function flushPulls() {
+  if (pullHold || !pullQ().length) return;
+  if (CH.state !== "on") return chatConnect();   // "hi" comes back here
+  setPullQ(pullQ().filter((r) => !sendRaw({ k: "pull", r })));
+}
+const isPull = (m) => !!(m.pull && RACKET[m.pull] && RARITY[RACKET[m.pull].rarity]?.singular);
+function pullCard(m, hud) {
+  const R = RACKET[m.pull], mine = isMe(m);
+  return h(hud ? "div" : "button", { class: `chpull ${m.pull}` + (hud ? " hud" : ""), id: hud ? null : "chm-" + m.mid, title: hud || mine ? null : "Message " + m.n, onclick: hud || mine ? null : () => openDm(m.i, m.n) },
+    racketIcon(R), h("span", { class: "chp-t" }, h("span", { class: "chp-who" }, h("b", {}, m.n), " pulled"), h("strong", {}, R.name),
+      h("small", {}, `1 in ${RARITY[R.rarity].odds.toLocaleString("en-US")}`, hud ? null : ` · ${timeOf(m.t)}`)));
+}
+
 // a small card that pops in at the top right (DMs)
 function notify(title, body, go) {
   let box = document.getElementById("chatNotifs");
@@ -180,7 +206,7 @@ function notify(title, body, go) {
 function badge() {
   if (!btn) return;
   const u = dmUnread() + CH.unread;
-  btn.innerHTML = "";
+  btn.innerHTML = ""; btn.classList.remove("horizon", "cupidium"); if (CH.pull) btn.classList.add(CH.pull);   // glows until the chat is opened
   put(btn, h("span", {}, "Chat"), CH.state === "on" ? h("span", { class: "chon" }, h("i", { class: "sdot" }), String(onlineN())) : null, u ? h("em", {}, String(u)) : null);
 }
 function show(view, peer) { CH.view = view || CH.view; if (peer) CH.peer = peer; toggle(true); }
@@ -235,7 +261,7 @@ function render() {
     : hint("Connecting…");
 
   if (CH.view === "pub") {
-    CH.unread = 0;
+    CH.unread = 0; CH.pull = "";
     const draft = drawer.dataset.draft || "";
     const log = CH.log.filter((m) => !CH.mute[m.i]);
     const box = h("div", { class: "chlog" });
@@ -245,6 +271,7 @@ function render() {
       const k = dayOf(m.t);
       if (k !== day) { box.append(h("div", { class: "chday" }, h("span", {}, k))); day = k; prev = null; }
       else if (prev && m.t - prev.t >= 20 * 60e3) { box.append(h("div", { class: "chgap" })); prev = null; }
+      if (isPull(m)) { box.append(pullCard(m)); prev = null; continue; }
       const cont = !!prev && prev.i === m.i && m.t - prev.t < 7 * 60e3 && !m.re;
       prev = m; box.append(line(m, cont));
     }
@@ -354,7 +381,9 @@ export function chatVisible(on) { if (btn) btn.hidden = !on; if (!on && CH.open)
 // keys are released so your player stops (onTyping).
 let hud = null, hudLog = null, hudIn = null, hudFade = null, onTypingFn = () => {};
 const HUD_LINES = 8;
+let hudLong = 0;   // a big pull keeps the in-game log up for 20 s
 function hudLine(m) {
+  if (isPull(m)) return pullCard(m, true);
   return h("div", { class: "chg-line" + (m.sys ? " sys" : "") }, m.sys ? null : h("b", { class: isMe(m) ? "me" : "", style: nameStyle(m) }, m.n + ":"), " ", m.x);
 }
 function hudRender() {
@@ -369,7 +398,7 @@ function hudWake() {
   if (!hud) return;
   hud.classList.add("awake");
   clearTimeout(hudFade);
-  hudFade = setTimeout(() => { if (document.activeElement !== hudIn) hud.classList.remove("awake"); }, 9000);
+  hudFade = setTimeout(() => { if (document.activeElement !== hudIn) hud.classList.remove("awake"); }, Math.max(9000, hudLong - Date.now()));
 }
 function hudType(on) {
   if (!hud) return;

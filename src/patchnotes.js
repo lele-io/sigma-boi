@@ -1,7 +1,6 @@
 // Patch notes (owner, 2026-12-13: "patch notes for each session, like One in a Cupidium's update log"): one entry per day of work,
 // not per push. Newest first. Title bar → Patch notes (red dot until you open the newest one; seen version in the account kv).
 // Add today's entry at the top when a session ships something players can see. Sections hidden by `when` show up once it's true.
-import { cupiLive } from "./release.js";
 import { h } from "./ui.js";
 import { acctGet, acctSet } from "./save.js";
 import { jojoLive } from "./jojo/data.js";
@@ -98,13 +97,13 @@ const UPD = [
         "The Gold track now costs ¥10,000"],
       "Domain clash": ["Reaction time clashes are easier: bots now react at the average of every player's real reaction times, give or take 60 ms (Easy bots a bit slower)"],
       "Events": ["Court Trials now reset with each Rally Pass season instead of each month, and they were reset for this season"] } },
-  // (hidden until the owner releases it on dev.html, release.js; set `d` to the release day)
-  { d: "Dec 14", t: "Cupidium", c: "#ff7cb5", when: cupiLive, s: { "New": ["Cupidium racket: 1 in 1,562,500", "Ability showcase video", "New Event Horizon cutscene"] },
+  { d: "Dec 15", t: "Cupidium", c: "#ff7cb5", s: { "New": ["Cupidium racket: 1 in 1,562,500", "Ability showcase video", "New Event Horizon cutscene", "Big pulls show in chat", "Loadout sections"], "Fixed": ["Flow icon is a soccer ball"] },
     x: { "Cupidium": ["New racket, 1 in 1,562,500 on any racket summon, 17 in every stat, with its own cutscene",
         "R1 Heart Containers: PERFECT hits fill hearts; a heart returns a shot you can't reach and makes a rival Lovestruck", "R2 Red String of Fate: shows where your next shot comes from, and you run there faster",
         "R3 Steal Your Heart (win points, take stats) and Thorned Kiss (E)", "R4 Rose Garden and Full Bloom (F)", "R5 Cupid's Arrow: streaks of 5, 10 and 20 PERFECTs"],
-      "Summons": ["Event Horizon has a new, longer cutscene"],
-      "Techniques": ["Watch every Cupidium power in slow motion: Techniques → Racket powers"] } },
+      "Summons": ["Event Horizon has a new, longer cutscene", "Pulling Event Horizon or Cupidium posts a big message in public chat"],
+      "Loadout": ["Rackets and techniques are split into sections: spins, Rally Pass, bosses"],
+      "Techniques": ["Flow's icon is now a soccer ball", "Watch every Cupidium power in slow motion: Techniques → Racket powers"] } },
 ].map((u, i) => ({ ...u, n: i + 1 })).reverse();   // shown newest first
 const KEY = "rallyriot.seenUpd", VIEWED = "rallyriot.viewedUpd";
 const ver = () => "p" + UPD[0].n;

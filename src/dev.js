@@ -320,20 +320,6 @@ function flagsCard() {
     h("div", { class: "sub" }, S.flagNote || ""));
 }
 
-// Release button (owner, 2026-12-14): the Cupidium update ships hidden (release.js); this puts it live for everyone on every site, or takes it back
-let relArmed = 0;
-function releaseCard() {
-  loadFlagsOnce();
-  const live = S.flags.upd_cupi === true, armed = Date.now() - relArmed < 8000, mine = localStorage.getItem("rallyriot.cupi") === "1";
-  const go = () => { if (!armed) { relArmed = Date.now(); S.flagNote = "Press again to release it to every player."; return render(); } relArmed = 0; setFlag("upd_cupi", true); };
-  return h("div", { class: "card" }, h("h2", {}, "Cupidium update"),
-    h("div", { class: "sub", style: "margin-bottom:8px" }, "Cupidium racket and its powers, its cutscene, the news pop-up + showcase video, the new Event Horizon cutscene and the patch notes."),
-    h("div", { class: "row" }, h("b", {}, live ? "LIVE" : "HIDDEN"), h("span", { class: "sub" }, live ? "Every player has it. Taking it back hides it again (anyone who pulled Cupidium keeps it)." : "Players see nothing of it yet."),
-      live ? h("button", { class: "bad", onclick: () => setFlag("upd_cupi", false) }, "Take it back") : h("button", { class: "hot", onclick: go }, armed ? "Press again to release" : "Release to everyone")),
-    h("div", { class: "row" }, h("b", {}, "Preview"), h("span", { class: "sub" }, mine ? "ON: this browser sees the update before release (this site only)" : "OFF: this browser sees what players see"),
-      h("button", { class: mine ? "" : "hot", onclick: () => { if (mine) localStorage.removeItem("rallyriot.cupi"); else localStorage.setItem("rallyriot.cupi", "1"); render(); } }, mine ? "Stop preview" : "Preview here")),
-    h("div", { class: "sub" }, S.flagNote || ""));
-}
 // Updates (owner): one switch per big update + sub-switches; off = the game as it was right before that update (flags.js UPDATES)
 function updatesCard() {
   loadFlagsOnce();
@@ -626,12 +612,56 @@ function passwordsCard() {
     S.pwNote && L.length ? h("div", { class: "sub" }, S.pwNote) : null);
 }
 
+// give / take tickets + the log of everything given (relay /grant, owner 2026-12-15). Undo reverses one entry once.
+const TICKETS = { spins: "Spins", lucky: "Lucky Spins", dspins: "Daily Spins", scrolls: "Technique Scrolls" };
+async function grantPost(p) {
+  const m = await devSign({ at: Date.now(), ...p });
+  const r = await fetch(RELAY + "/grant", { method: "POST", body: JSON.stringify(m) }), j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || "relay said " + r.status);
+  return j;
+}
+const spinS = () => S.spin || (S.spin = { u: "", k: "spins", n: 10, note: "", log: null, busy: false });
+async function loadLog() { const G = spinS(); try { G.log = (await grantPost({ t: "grants" })).list; G.logErr = ""; } catch (e) { G.log ||= []; G.logErr = "Couldn't load: " + (e.message || e); } render(); }
+function spinsPage() {
+  const G = spinS(); if (!G.log && !G.loading) { G.loading = true; loadLog(); }
+  const run = async (p, ok) => {
+    if (G.busy) return; G.busy = true; G.note = "Saving…"; render();
+    try { G.note = ok(await grantPost(p)); } catch (e) { G.note = e.message === "nokey" ? "No dev key on this device." : "Didn't work: " + (e.message || e); }
+    G.busy = false; loadLog();
+  };
+  const said = (j) => `${j.n > 0 ? "Gave" : "Took"} ${Math.abs(j.n)} ${TICKETS[j.k]} ${j.n > 0 ? "to" : "from"} ${j.name}: ${j.was} before, ${j.now} now.`;
+  const go = (sign) => {
+    const u = G.u.trim(), n = Math.floor(+G.n);
+    if (u.length < 2) { G.note = "Type a username."; return render(); }
+    if (!(n >= 1 && n <= 10000)) { G.note = "Amount: 1 to 10,000."; return render(); }
+    if (confirm(sign > 0 ? `Give ${n} ${TICKETS[G.k]} to ${u}?` : `Take ${n} ${TICKETS[G.k]} from ${u}?`)) run({ t: "spins", u, k: G.k, n: sign * n }, said);
+  };
+  const what = (x) => x.rk ? `${x.rk.length} racket${x.rk.length === 1 ? "" : "s"} (R${(x.rank || 0) + 1}): ${x.rk.map((id) => RACKETS.find((r) => r.id === id)?.name || id).join(", ")}` : `${x.n > 0 ? "+" : ""}${x.n} ${TICKETS[x.k]}`;
+  const f = (G.q || "").trim().toLowerCase(), list = (G.log || []).filter((x) => !f || String(x.u).toLowerCase().includes(f));
+  const find = h("input", { placeholder: "filter by player", value: G.q || "", onchange: (e) => { G.q = e.target.value; render(); } });
+  return [h("div", { class: "card" }, h("h2", {}, "Give or remove spins"),
+    h("div", { class: "row" },
+      h("input", { placeholder: "username", maxlength: 16, style: "flex:1", value: G.u, autocomplete: "off", spellcheck: "false", oninput: (e) => { G.u = e.target.value; } }),
+      h("select", { "aria-label": "Ticket", onchange: (e) => { G.k = e.target.value; } }, ...Object.entries(TICKETS).map(([k, n]) => h("option", { value: k, selected: G.k === k }, n))),
+      h("input", { type: "number", "aria-label": "Amount", min: 1, max: 10000, style: "width:100px", value: G.n, oninput: (e) => { G.n = e.target.value; } }),
+      h("button", { class: "hot", disabled: G.busy, onclick: () => go(1) }, "Give"), h("button", { class: "bad", disabled: G.busy, onclick: () => go(-1) }, "Remove")),
+    h("div", { class: "sub" }, G.note || "The player gets it the next time the game loads or they switch back to its tab.")),
+  h("div", { class: "card" }, h("div", { class: "row", style: "justify-content:space-between;margin-bottom:10px" }, h("h2", { style: "margin:0" }, "Transactions"), h("div", { class: "row" }, find, h("button", { onclick: loadLog }, "Refresh"))),
+    G.logErr ? h("div", { class: "sub" }, G.logErr) : null,
+    !G.log ? h("div", { class: "sub" }, "Loading…") : !list.length ? h("div", { class: "sub" }, "Nothing here yet.") : h("div", { class: "scroll" }, h("table", { class: "tbl" },
+      h("thead", {}, h("tr", {}, ...["Time", "Player", "What", "Before / after", ""].map((t) => h("th", {}, t)))),
+      h("tbody", {}, ...list.map((x) => h("tr", {}, h("td", {}, new Date(x.at).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })), h("td", {}, x.u),
+        h("td", {}, what(x), x.undoOf ? h("span", { class: "sub" }, " (undo)") : null), h("td", {}, x.k ? `${x.was} / ${x.now}` : ""),
+        h("td", { style: "text-align:right" }, x.undone ? h("span", { class: "sub" }, "Undone") : x.k && x.n && !x.undoOf ? h("button", { disabled: G.busy, onclick: () => { if (confirm(`Undo "${what(x)}" for ${x.u}?`)) run({ t: "spinundo", id: x.id }, said); } }, "Undo") : null)))))))];
+}
+
 // categories (owner: like the Cupidium dev page): a sidebar, one category's cards at a time; the choice is remembered
 const CATS = [
   ["game", "Game", "Game switches", () => [flagsCard()]],
   ["social", "Social", "Poll answers and clips", () => socialPage()],
-  ["updates", "Updates", "Release updates, or turn recent ones (or parts of them) on / off", () => [releaseCard(), ...updatesCard()]],
+  ["updates", "Updates", "Turn recent updates (or parts of them) on / off", () => updatesCard()],
   ["players", "Players", "Give rackets, usernames, devices and bans", () => (S.data ? [giveCard(), namesCard(), manualCard(), devicesCard(), ipCard()] : [h("div", { class: "card sub" }, "Loading players…")])],
+  ["spins", "Spins", "Give or remove spins, and everything you gave", () => spinsPage()],
   ["passwords", "Passwords", "Set and view account passwords", () => [passwordsCard()]],
   ["access", "Access", "Which devices and sites may open the game", () => [sitesCard(), approvedCard()]],
   ["assets", "Assets", "Boss models and the blocked-page image", () => [modelCard(), imageCard()]],

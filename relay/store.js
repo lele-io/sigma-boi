@@ -26,6 +26,8 @@
 //                          changes your own; dev-signed {p, sig} with {t:"clipdel", at, id} deletes anyone's (dev.html)
 //   GET  /flags            game switches set on dev.html, e.g. {founder: false}; POST /flags {p, sig}: dev-signed {t:"flags", at, flags}
 //   POST /grant            dev-signed {t:"grant", at, u, rk: {racket id: rank 0..4}}: gives rackets to an account (dev.html)
+//                         {t:"spins", at, u, k: "spins"|"lucky"|"dspins"|"scrolls", n} gives / takes tickets, {t:"spinundo", at, id} reverses one,
+//                         {t:"grants", at} -> {list}: the log of all of them
 //   GET  /trades?u=<name>  trade offers to or from that username (open ones + finished ones from the last 7 days)
 //   POST /trades           {act:"new", from, fk, to, give:{rk:[],sk:[]}, want:{rk:[],sk:[]}} -> {id}; the sender's client already
 //                          took the `give` items out of its save (escrow). POST /trades/<id> {act, by, k}: accept / decline (the
@@ -70,6 +72,25 @@ function cleanClip(raw) {
   const names = Array.isArray(j.names) ? j.names.slice(0, 2).map((s) => clipStr(s, 24)) : ["?", "?"];
   const score = Array.isArray(j.score) ? j.score.slice(0, 2).map((s) => Math.max(0, Math.min(999, Math.floor(+s || 0)))) : [0, 0];
   return { o: j.o, by: clipStr(j.by, 24), names, score, dur: Math.max(0, Math.min(36000, Math.floor(+j.dur || 0))), mode: clipStr(j.mode, 40), ...(j.rally != null ? { rally: Math.max(0, Math.min(9999, Math.floor(+j.rally || 0))) } : {}), posted: false, at: Date.now() };
+}
+
+// change an account's stored save: read, edit, write back only if the player didn't save in between (else start over)
+const SPIN_KEYS = ["spins", "lucky", "dspins", "scrolls"];
+async function editSave(env, u, fn) {
+  const key = String(u || "").trim().toLowerCase().replace(/\s+/g, " ").slice(0, 16);
+  if (key.length < 2) return { error: "no username", st: 400 };
+  const acct = env.STORE.get(env.STORE.idFromName("__acct__" + key));
+  if (!(await acct.acctExists())) return { error: "No account called " + u + ".", st: 404 };
+  for (let i = 0; i < 4; i++) {
+    const base = await acct.acctAt(), raw = await acct.acctGet(); if (!raw) return { error: "That account has no save yet.", st: 404 };
+    let save; try { save = JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).text()); } catch (e) { return { error: "Couldn't read that save.", st: 500 }; }
+    if (!save || !save.p) return { error: "That save looks broken.", st: 500 };
+    fn(save.p); save.at = Date.now();
+    const buf = new Uint8Array(await new Response(new Blob([JSON.stringify(save)]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+    const r = await acct.acctPutIf(buf, base);
+    if (r.ok) return { name: save.p.name || String(u), id: save.p.id || "", at: r.at };
+  }
+  return { error: "The player kept saving at the same moment. Try again.", st: 409 };
 }
 
 export async function storeRoute(req, env, url, parts, json, CORS) {
@@ -212,27 +233,37 @@ export async function storeRoute(req, env, url, parts, json, CORS) {
     let j; try { j = JSON.parse(body); } catch (e) { return json({ error: "bad json" }, 400); }
     if (!j || typeof j.p !== "string" || typeof j.sig !== "string" || !(await devOk(j.p, j.sig))) return json({ error: "not allowed" }, 403);
     let q; try { q = JSON.parse(j.p); } catch (e) { return json({ error: "bad payload" }, 400); }
-    if (q.t !== "grant" || typeof q.at !== "number" || Math.abs(Date.now() - q.at) > 10 * 60e3 || !q.rk || typeof q.rk !== "object") return json({ error: "bad payload" }, 400);
-    const key = String(q.u || "").trim().toLowerCase().replace(/\s+/g, " ").slice(0, 16);
-    if (key.length < 2) return json({ error: "no username" }, 400);
-    const acct = env.STORE.get(env.STORE.idFromName("__acct__" + key));
-    if (!(await acct.acctExists())) return json({ error: "No account called " + q.u + "." }, 404);
-    const raw = await acct.acctGet(); if (!raw) return json({ error: "That account has no save yet." }, 404);
-    let save; try { save = JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).text()); } catch (e) { return json({ error: "Couldn't read that save." }, 500); }
-    if (!save || !save.p) return json({ error: "That save looks broken." }, 500);
-    const p = save.p; p.inv = p.inv || {}; p.ranks = p.ranks || {};
-    const given = [];
-    for (const [id, r] of Object.entries(q.rk).slice(0, 80)) {
-      if (!/^[a-z0-9_-]{2,24}$/.test(id)) continue;
-      const rank = Math.max(0, Math.min(4, Math.floor(+r || 0)));
-      if (!p.inv[id]) p.inv[id] = 1;
-      p.ranks[id] = Math.max(p.ranks[id] || 0, rank);
-      given.push(id);
+    if (typeof q.at !== "number" || Math.abs(Date.now() - q.at) > 10 * 60e3) return json({ error: "bad payload" }, 400);
+    const log = env.STORE.get(env.STORE.idFromName("__grants__"));
+    if (q.t === "grants") return json({ ok: true, list: await log.grantList() });
+    if (q.t === "spins" || q.t === "spinundo") {   // give (n > 0) or take (n < 0) tickets; undo reverses one logged change, once
+      let { u, k, n } = q, undo = null;
+      if (q.t === "spinundo") {
+        undo = await log.grantUndo(String(q.id || ""), true); if (!undo) return json({ error: "That one can't be undone (already undone?)." }, 409);
+        u = undo.u; k = undo.k; n = -undo.n;
+      }
+      if (!SPIN_KEYS.includes(k) || !Number.isInteger(n) || !n || Math.abs(n) > 10000) return json({ error: "bad payload" }, 400);
+      let e;
+      const r = await editSave(env, u, (p) => { const was = Math.max(0, Math.floor(+p[k] || 0)), now = Math.max(0, was + n); p[k] = now; e = { k, n: now - was, was, now }; });
+      if (r.error) { if (undo) await log.grantUndo(undo.id, false); return json({ error: r.error }, r.st); }
+      await log.grantAdd({ u: r.name, ...e, ...(undo ? { undoOf: undo.id } : {}) });
+      return json({ ok: true, name: r.name, ...e });
     }
-    save.at = Date.now();
-    const buf = new Uint8Array(await new Response(new Blob([JSON.stringify(save)]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
-    const at = await acct.acctPut(buf);
-    return json({ ok: true, given, id: p.id || "", name: p.name || q.u, at });
+    if (q.t !== "grant" || !q.rk || typeof q.rk !== "object") return json({ error: "bad payload" }, 400);
+    let given;
+    const r = await editSave(env, q.u, (p) => {
+      p.inv = p.inv || {}; p.ranks = p.ranks || {}; given = [];
+      for (const [id, v] of Object.entries(q.rk).slice(0, 80)) {
+        if (!/^[a-z0-9_-]{2,24}$/.test(id)) continue;
+        const rank = Math.max(0, Math.min(4, Math.floor(+v || 0)));
+        if (!p.inv[id]) p.inv[id] = 1;
+        p.ranks[id] = Math.max(p.ranks[id] || 0, rank);
+        given.push(id);
+      }
+    });
+    if (r.error) return json({ error: r.error }, r.st);
+    await log.grantAdd({ u: r.name, rk: given, rank: Math.max(0, ...Object.values(q.rk).map((v) => +v || 0)) });
+    return json({ ok: true, given, id: r.id, name: r.name, at: r.at });
   }
   if (parts[0] === "acct") {
     const op = parts[1] || "";
@@ -343,6 +374,13 @@ export class Store extends DurableObject {
     const ids = Object.keys(d); if (ids.length > 2000) ids.sort((a, b) => d[a][2] - d[b][2]).slice(0, ids.length - 2000).forEach((k) => delete d[k]);
     await this.ctx.storage.put("d", d);
     return { ok: true, ...(await this.rtGet()) };
+  }
+  // "__grants__": everything given from dev.html, "g:<id>" = {id, at, u, k, n, was, now} (tickets; n < 0 = taken) or {.., rk: [ids], rank}
+  async grantAdd(e) { const at = Date.now(), id = at.toString(36).padStart(9, "0") + Math.random().toString(36).slice(2, 6); await this.ctx.storage.put("g:" + id, { id, at, ...e }); return { ok: true }; }
+  async grantList() { return [...(await this.ctx.storage.list({ prefix: "g:", reverse: true, limit: 500 })).values()]; }
+  async grantUndo(id, on) {   // marks it undone (on) or puts it back (the save couldn't be changed); null = can't
+    const g = await this.ctx.storage.get("g:" + id); if (!g || !g.k || !g.n || g.undoOf || !!g.undone === on) return null;
+    await this.ctx.storage.put("g:" + id, { ...g, undone: on }); return g;
   }
   async flagsGet() { return (await this.ctx.storage.get("flags")) || {}; }
   async flagsSet(f) { const cur = (await this.ctx.storage.get("flags")) || {}; const next = { ...cur, ...f }; await this.ctx.storage.put("flags", next); return { ok: true, flags: next }; }

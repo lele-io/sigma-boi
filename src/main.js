@@ -37,7 +37,6 @@ import { techGuide } from "./techguide.js";
 import { item } from "./tickets.js";
 import { banGate } from "./ban.js";
 import { loadFlags } from "./flags.js";
-import { cupiLive } from "./release.js";
 import { spotlight } from "./spotlight.js";
 import { saveClip, loadClip, replayBar, replaysBody, newClips, markMineNew } from "./replay.js";
 import { bossPlayer, bossDef, BOSS_IDS, bossLive } from "./bosses.js";
@@ -261,12 +260,10 @@ class Game {
     this.drawTopbar();
     // one-time "what's new" pop-up (news.js); "Not now" on Cupidium's leads to the spotlight on the Techniques button (its showcase video)
     const news = () => { if (this.lobby !== lobby || this.menu) return; showNews(() => this.toggleMenu("summon"), () => this.showcaseTip()); };
-    let wasLive = cupiLive(); const released = () => { if (this.lobby !== lobby) return; if (wasLive !== cupiLive()) { wasLive = cupiLive(); this.drawTopbar(); } news(); };
-    flagsReady.then(news);
+    news();
     // glowing red dot on Clips when someone posted a new clip (cleared when the Clips page opens)
     const lob = lobby, poll = () => {
       if (this.lobby !== lob) return clearInterval(this.clipPoll);
-      loadFlags().then(released);   // (an update released on dev.html shows up here without a reload)
       Promise.all([newClips(), tradeWaiting()]).then(([clips, trades]) => { if (this.lobby !== lob) return; this.clipDot(clips, clips || trades > 0); this.tradeDot(trades); });
     };
     clearInterval(this.clipPoll); this.clipPoll = setInterval(poll, 90e3);
@@ -678,7 +675,6 @@ function controls(input) {
     grid.innerHTML = "";
     const b = binds();
     for (const [a, label] of ACTIONS) {
-      if ((a === "kiss" || a === "bloom") && !cupiLive() && !profile().inv?.cupidium) continue;
       const cap = h("button", { class: "keycap" + (waiting === a ? " wait" : "") }, waiting === a ? "PRESS A KEY…" : keyName(b[a]));
       cap.onclick = (e) => { e.stopPropagation(); sfx.ui(); listen(a); };
       grid.append(h("span", {}, label), cap);
@@ -727,7 +723,7 @@ function howTo() {
 
 // the approval gate comes first (gate.js): nothing else loads until this device is approved; then the ban check (ban.js)
 // then, with an account, the newest save from the relay (another device may have saved since this one last ran)
-const flagsReady = loadFlags();
+loadFlags();
 gateBoot().then(banGate).then(() => Promise.race([pull(), new Promise((r) => setTimeout(r, 5000))])).then(() => {
   applyBarLabels();   // the pulled save may carry a different setting
   // JoJo pass: on now if its season started (before the Game reads techniques / rackets), else it switches itself on at JOJO_START

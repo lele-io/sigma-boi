@@ -7,7 +7,6 @@ import { sfx } from "./sfx.js";
 import { profile, update } from "./save.js";
 import { RELAY_URL } from "./net.js";
 import { RACKET, RACKETS, RARITY } from "./rackets.js";
-import { cupiLive } from "./release.js";
 import { SKILL, SKILLS, skillGlyph } from "./skills.js";
 import { racketIcon, panel } from "./screens.js";
 import { acct } from "./account.js";
@@ -105,7 +104,7 @@ export function openTrade(host, onChange) {
         h("input", { class: "tr-to", placeholder: "Their username", value: to, maxlength: 16, oninput: (e) => (to = e.target.value), onkeydown: (e) => e.stopPropagation() }),
         h("div", { class: "lbl" }, `You give (up to ${MAX_SIDE})`), picker(give, myRk, "rk", (id) => p.inv[id] || 0), picker(give, mySk, "sk", (id) => ((p.skills || {})[id] ? 1 : 0)),
         h("div", { class: "lbl" }, `You want (up to ${MAX_SIDE}, may be empty: a gift)`),
-        h("details", {}, h("summary", {}, `Rackets (${want.rk.length})`), picker(want, RACKETS.filter((r) => r.id !== "practice" && (r.id !== "cupidium" || cupiLive())), "rk")),
+        h("details", {}, h("summary", {}, `Rackets (${want.rk.length})`), picker(want, RACKETS.filter((r) => r.id !== "practice"), "rk")),
         h("details", {}, h("summary", {}, `Techniques (${want.sk.length})`), picker(want, SKILLS, "sk")),
         h("div", { class: "row", style: "justify-content:flex-start" }, h("button", { class: "btn hot", disabled: busy, onclick: send }, "Send offer")),
         h("div", { class: "muted", style: "font-size:12px" }, "What you give leaves your collection now and comes back if they decline or you cancel."));

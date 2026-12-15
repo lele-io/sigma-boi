@@ -2,6 +2,7 @@
 //   GET /chat?k=<secret>&n=<name>&d=<doing>  WebSocket for the public chat (everyone online, DMs). Hibernates when quiet.
 //        Client -> relay: {k:"say",x,mid,re?:{mid,n,x},c?:"#rrggbb"} (re = reply quote, c = name color), {k:"del",mid} (delete your own),
 //        {k:"devdel",p,sig} (developer deletes any: p = {act:"chatDel",mid,i,ts}), {k:"dm",to,x,mid}, {k:"st",d}
+//        {k:"pull",r:"horizon"|"cupidium"} (pulled one of the two rarest rackets: posted to everyone as a say with `pull`, the relay writes the text)
 //        Relay -> client: hi {me,on,h,dm}, on, off, st, say, del, dm, dmok, slow, bye (replaced by a newer tab)
 //   GET /names?n=<name> -> {taken, i}; POST /names {i, n} -> {ok} | {ok:false, taken:true}  (one device per username)
 import { DurableObject } from "cloudflare:workers";
@@ -9,6 +10,7 @@ import { DurableObject } from "cloudflare:workers";
 const enc = new TextEncoder();
 // strip control characters, cap length, and mask the worst words
 const chatClean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
+const PULLS = { horizon: "Event Horizon", cupidium: "Cupidium" };
 const BAD_RE = /\b(f+u+c+k+\w*|motherf\w*|sh+i+t+(s|ty|ter|head)?|bullshit|b+i+t+c+h+\w*|c+u+n+t+s?|dick(s|head)?|pussy|pussies|ass(hole|holes|hat)|bastards?|sluts?|whores?|fag(s|got|gots)?|nigg\w*|retard(s|ed)?|cocks?|twats?|wank\w*|porn\w*|rape|kys)\b/gi;
 const chatMask = (s) => s.replace(BAD_RE, (w) => w[0] + "*".repeat(w.length - 1));
 
@@ -128,6 +130,14 @@ export class Chat extends DurableObject {
       await this.chatLoad(); const n = this.ch.length; this.ch = this.ch.filter((o) => !(o.mid === mid && o.i === who));
       if (this.ch.length !== n) await this.ctx.storage.put("chatH", this.ch);
       this.chatAll({ k: "del", i: who, mid }); return;
+    }
+    if (m.k === "pull") {  // a big pull: `x` is for old tabs, new ones draw a card from `pull`. One per racket every 30 s per player
+      const r = String(m.r || ""); if (!Object.hasOwn(PULLS, r) || now - (a.pl?.[r] || 0) < 30e3) return;
+      a.pl = { ...a.pl, [r]: now }; ws.serializeAttachment(a);
+      const out = { i: a.i, n: a.n, x: `pulled ${PULLS[r]}!`, t: now, mid: crypto.randomUUID().slice(0, 8), pull: r };
+      await this.chatLoad(); this.ch.push(out); if (this.ch.length > 60) this.ch = this.ch.slice(-60);
+      await this.ctx.storage.put("chatH", this.ch);
+      this.chatAll({ k: "say", ...out }); return;
     }
     if (m.k !== "say" && m.k !== "dm") return;
     a.tk = (a.tk || []).filter((t) => now - t < 15e3);

@@ -2,7 +2,6 @@
 // Stats run 1..12. Rarer rackets get a bigger total budget. All names/art are original to Rally Riot.
 // weight = Spin odds (%), lucky = Lucky Spin odds, daily = Daily Spin odds (Uncommon or better). Transcendent: 0.8% (1.6% on a
 // Lucky Spin), the Wuthering Waves 5-star rate, and never from pity.
-import { cupiLive } from "./release.js";
 export const RARITIES = [
   { id: "common", name: "Common", color: "#b8c0cc", weight: 50.4, lucky: 0, daily: 0 },
   { id: "uncommon", name: "Uncommon", color: "#5be37d", weight: 27, lucky: 0, daily: 54 },
@@ -191,7 +190,7 @@ export function rollRarity(lucky, pity) {
   return key === "lucky" ? "rare" : key === "daily" ? "uncommon" : "common";
 }
 export function summon(lucky, pity) {
-  if (cupiLive() && Math.random() < 1 / CUPIDIUM_ODDS) return RACKET.cupidium;
+  if (Math.random() < 1 / CUPIDIUM_ODDS) return RACKET.cupidium;
   if (Math.random() < 1 / SINGULAR_ODDS) return RACKET.horizon;   // same odds on every spin kind, pity ignored
   const rarity = rollRarity(lucky, pity);
   const pool = RACKETS.filter((r) => r.rarity === rarity && !r.exclusive);

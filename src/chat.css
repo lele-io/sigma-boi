@@ -25,6 +25,23 @@
 .chline { position: relative; padding: 4px 6px; border-radius: 8px; margin-top: 6px; }
 .chline.cont { margin-top: 0; padding-top: 1px; }
 .chline:hover { background: rgba(255, 255, 255, .04); }
+/* big pulls: Event Horizon gold, Cupidium pink */
+.chpull { --p1: #ffe9a8; --p2: #f0a92b; --pb: #2a1c08; position: relative; overflow: hidden; flex: none; display: flex; align-items: center; gap: 12px; width: 100%; margin: 12px 0 6px; padding: 14px; text-align: left; color: #fff;
+  border: 2px solid var(--p2); border-radius: 12px; background: var(--pb); font: 700 14px/1.2 'RR Body'; cursor: pointer; }
+.chpull.cupidium { --p1: #ffd3e4; --p2: #ff5c9a; --pb: #351021; }
+.chpull > svg, .chpull > img { flex: none; width: 52px; height: 52px; }
+.chp-t { display: grid; gap: 3px; min-width: 0; }
+.chp-who { overflow-wrap: anywhere; } .chp-who b { color: var(--p1); }
+.chpull strong { font: 27px/1.05 'RR Display'; color: var(--p1); }
+.chpull small { font-size: 12px; color: var(--p1); opacity: .85; }
+.chpull::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .28) 50%, transparent 58%) no-repeat; background-size: 250% 100%; animation: chshine 3.6s linear infinite; }
+@keyframes chshine { from { background-position: 130% 0; } 60%, to { background-position: -60% 0; } }
+.chpull.hud { margin: 6px 0; padding: 10px 12px; width: auto; }
+.chpull.hud strong { font-size: 24px; }
+#chatBtn.horizon, #chatBtn.cupidium { --g: #f0a92b; border-color: var(--g); animation: chglow 1.4s ease-in-out infinite alternate; }
+#chatBtn.cupidium { --g: #ff5c9a; }
+@keyframes chglow { from { box-shadow: 0 0 0 1px var(--g); } to { box-shadow: 0 0 0 4px var(--g); } }
+@media (prefers-reduced-motion: reduce) { .chpull::after, #chatBtn.horizon, #chatBtn.cupidium { animation: none; } }
 .chhd { display: flex; align-items: baseline; gap: 8px; }
 .chhd small { font-size: 12px; color: var(--muted); }
 .chname { border: 0; background: none; padding: 0; color: var(--sun); font: 800 14px 'RR Body'; cursor: pointer; }

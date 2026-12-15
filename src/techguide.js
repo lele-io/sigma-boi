@@ -1,6 +1,5 @@
 // Techniques guide: every technique and its awakening, with what they do (title screen → Techniques, and the pause screen).
 import { h } from "./ui.js";
-import { cupiLive } from "./release.js";
 import { BOSSES, bossLive } from "./bosses.js";
 import { SKILLS, AWAKEN, AWAKEN_INSTANT_CD, skillGlyph } from "./skills.js";
 import { RARITY, RACKET } from "./rackets.js";
@@ -35,8 +34,7 @@ function racketPowers() {
 
 export function techGuide(start) {
   const own = profile().skills || {}, eq = profile().skill, b = binds();
-  const rk = cupiLive() || (profile().inv || {}).cupidium;
-  let filter = start === "rackets" && rk ? "rackets" : "all";
+  let filter = start === "rackets" ? "rackets" : "all";
   const intro = h("div", { class: "muted tg-intro" },
       `Use your equipped technique with ${keyName(b.skill)}. Hits, PERFECTs, smashes, points and using your technique fill the Awakening bar; when it's full press ${keyName(b.awaken)}. `,
       `While awake your technique never runs out (timed ones stay on, next-shot ones re-arm after every shot, instant ones recharge every ${AWAKEN_INSTANT_CD} s), plus the boosts listed. The awakening clock only runs during rallies.`);
@@ -62,7 +60,7 @@ export function techGuide(start) {
     }
   };
   const seg = h("div", { class: "seg tg-seg" });
-  const drawSeg = () => { seg.innerHTML = ""; for (const [n, v] of [["All", "all"], ["Owned", "owned"], ["Has awakening", "aw"], ...(rk ? [["Racket powers", "rackets"]] : [])]) seg.append(h("button", { class: filter === v ? "on" : "", onclick: () => { filter = v; drawSeg(); draw(); } }, n)); };
+  const drawSeg = () => { seg.innerHTML = ""; for (const [n, v] of [["All", "all"], ["Owned", "owned"], ["Has awakening", "aw"], ["Racket powers", "rackets"]]) seg.append(h("button", { class: filter === v ? "on" : "", onclick: () => { filter = v; drawSeg(); draw(); } }, n)); };
   drawSeg(); draw();
   return h("div", { class: "col tg", style: "gap:10px" },
     intro,
