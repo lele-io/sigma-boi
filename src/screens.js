@@ -155,6 +155,10 @@ function sellSpares(ids) {
   return { yen, n };
 }
 export function openLoadout(host, lobby, onChange) {
+  // double-click a card to equip it (Roblox BedWars kits). The grid redraws on every click, so the browser's dblclick never lands on
+  // the same element: two clicks on the same card within 0.4 s count instead.
+  let lastTap = { k: null, t: 0 };
+  const tap2 = (k) => { const t = performance.now(), hit = lastTap.k === k && t - lastTap.t < 400; lastTap = hit ? { k: null, t: 0 } : { k, t }; if (hit) onChange && onChange(); return hit; };
   const p = profile();
   let sel = p.equipped, section = "rackets", fusing = false, skSel = p.skill || Object.keys(p.skills || {})[0] || null, stSel = p.stand || Object.keys(p.stands || {})[0] || "star", trSel = cos().trail || "", tiSel = cos().title || "";
   const detail = h("div", { class: "detail" });
@@ -186,7 +190,7 @@ export function openLoadout(host, lobby, onChange) {
       const own = profile().stands || {};
       for (const [id, S] of Object.entries(STANDS))
         grid.append(h("button", { class: "rcard stcard" + (own[id] ? "" : " locked") + (id === stSel ? " sel" : "") + (id === profile().stand ? " eq" : ""), style: `--rc:${S.color}`,
-          onclick: () => { stSel = id; sfx.ui(); draw(); } }, standArt(id, "", 52), h("div", { class: "rn" }, S.name), own[id] ? null : h("div", { class: "cnt" }, "PASS")));
+          onclick: () => { stSel = id; if (tap2("st" + id) && own[id]) update((q) => (q.stand = id)); sfx.ui(); draw(); } }, standArt(id, "", 52), h("div", { class: "rn" }, S.name), own[id] ? null : h("div", { class: "cnt" }, "PASS")));
       return;
     }
     if (section === "titles") {
@@ -195,7 +199,7 @@ export function openLoadout(host, lobby, onChange) {
         const own = !id || !!c.titles[id];
         if (T.personal && !own) continue;   // someone's personal title: only its owner sees it
         grid.append(h("button", { class: "rcard ticard" + (own ? "" : " locked") + (id === tiSel ? " sel" : "") + (id === (c.title || "") ? " eq" : ""), style: `--tc:${T.color}`,
-          onclick: () => { tiSel = id; sfx.ui(); draw(); } }, h("span", { class: "ttart" + titleCls(T) }, T.name), own ? null : h("div", { class: "cnt" }, "PASS")));
+          onclick: () => { tiSel = id; if (tap2("ti" + id) && own) update((q) => { q.cos = { ...cos(q), title: id }; }); sfx.ui(); draw(); } }, h("span", { class: "ttart" + titleCls(T) }, T.name), own ? null : h("div", { class: "cnt" }, "PASS")));
       }
       return;
     }
@@ -204,7 +208,7 @@ export function openLoadout(host, lobby, onChange) {
       for (const [id, T] of [["", { name: "Default", color: "#ffb347" }], ...Object.entries(TRAILS)]) {
         const own = !id || !!c.trails[id];
         grid.append(h("button", { class: "rcard trcard" + (own ? "" : " locked") + (id === trSel ? " sel" : "") + (id === (c.trail || "") ? " eq" : ""), style: `--rc:${T.color}`,
-          onclick: () => { trSel = id; sfx.ui(); draw(); } }, h("i", { class: "trsw" }), h("div", { class: "rn" }, T.name), own ? null : h("div", { class: "cnt" }, "PASS")));
+          onclick: () => { trSel = id; if (tap2("tr" + id) && own) update((q) => { q.cos = { ...cos(q), trail: id }; }); sfx.ui(); draw(); } }, h("i", { class: "trsw" }), h("div", { class: "rn" }, T.name), own ? null : h("div", { class: "cnt" }, "PASS")));
       }
       return;
     }
@@ -216,7 +220,7 @@ export function openLoadout(host, lobby, onChange) {
         if (sk.boss && (!BOSSES[sk.boss] || !bossLive(sk.boss)) && !n) return null;   // legacy boss technique (its boss is gone or switched off)
         return h("button", {
           class: "rcard skcard" + (n ? "" : " locked") + (sk.id === skSel ? " sel" : "") + (sk.id === profile().skill ? " eq" : ""), style: `--rc:${techRarityColor(sk.id)}`,
-          onclick: () => { if (!n) return; skSel = sk.id; sfx.ui(); draw(); },
+          onclick: () => { if (!n) return; skSel = sk.id; if (tap2("sk" + sk.id)) update((q) => (q.skill = sk.id)); sfx.ui(); draw(); },
         }, skillGlyph(sk.id, 52), h("div", { class: "rn" }, n ? sk.name : "???"), sk.pass ? h("div", { class: "cnt" }, "PASS") : sk.boss ? h("div", { class: "cnt" }, "BOSS") : null);
       });
       return;
@@ -225,7 +229,7 @@ export function openLoadout(host, lobby, onChange) {
       const n = p.inv[r.id] || 0, rk = rank(r.id);
       return h("button", {
         class: "rcard" + (n ? "" : " locked") + (r.id === sel ? " sel" : "") + (r.id === p.equipped ? " eq" : "") + (RARITY[r.rarity].prism ? " prism" : ""), style: `--rc:${RARITY[r.rarity].color}`,
-        onclick: () => { if (!n) return; sel = r.id; fusing = false; sfx.ui(); lobby.setRacket(sel); draw(); },
+        onclick: () => { if (!n) return; sel = r.id; fusing = false; if (tap2("r" + r.id)) update((q) => (q.equipped = r.id)); sfx.ui(); lobby.setRacket(sel); draw(); },
       }, racketIcon(r, !!n), h("div", { class: "rn" }, n ? r.name : "???"), r.exclusive && !n ? h("div", { class: "cnt" }, r.exclusive === "pass" ? "PASS" : "BOSS") : RARITY[r.rarity].singular && !n ? h("div", { class: "cnt" }, "1/" + RARITY[r.rarity].odds.toLocaleString("en-US")) : null, n > 1 ? h("div", { class: "cnt" }, "×" + n) : null, n && rk ? h("div", { class: "rank" }, rankName(rk)) : null);
     });
   };

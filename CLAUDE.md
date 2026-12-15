@@ -410,7 +410,7 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   with `poseAthlete`). Waits for `setPortraitRenderer` (main.js, after `preloadBossModel` finished; it now awaits the shipped models too).
   Used on Tactical Holograms (list + detail), Matrix board, gate enemy.
 - Technique UI color = rarity (`techRarityColor`, skills.js; boss techniques `BOSS_TECH_COLOR` red, Transcendent glyphs cycle hue); match VFX keep `color`.
-- Loadout is full screen (`.drawer.panel-loadout`: grid left, detail pinned right).
+- Loadout is full screen (`.drawer.panel-loadout`: grid left, detail pinned right). Double-click a card = equip (`tap2` in openLoadout: two clicks on the same card within 0.4 s, since draw() rebuilds the grid; rackets, techniques, Stands, titles, trails).
 - Shuttle readability (owner: bloom hid the white shuttle + white trail): trail = one solid-color camera-facing ribbon that tapers to the tail (fx.js `onBeforeRender`; owner: no dark rims / dots),
   `setTrail` forces colors vivid (grey/white → orange); match `bloomK` 0.3 (0.18 in bright domains), halo opacity 0.85.
 - Liberations (`liberation.js`, replaced awpose.js; owner: "they all pan from the body to the head"): every technique plays one of 10
