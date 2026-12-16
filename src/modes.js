@@ -378,7 +378,7 @@ const moonCfg = (i) => ({ type: "casual", size: 1, level: MOON[i].level, points:
   sim: { mode: "moon", leg: i }, rewardLabel: `To the Moon: ${MOON[i].name}` });
 
 // JoJo pass events (built in the lab first, in the game since 2026-12-15).
-// STEEL BALL RUN: horse races over nine stages of America (src/sbr/): Grand Prix laps, Rally Stages, the nine-stage Full Race, Time Trials.
+// STEEL BALL RUN: horse races over nine stages of America (src/sbr/): Grand Prix laps, the nine-stage Full Race, Time Trials.
 export const SBR = [["San Diego Beach", "Sand, surf and the first 15 km"], ["Arizona Desert", "Mesas, cacti and twisters"], ["Rocky Mountains", "Switchbacks, cliffs and snow"], ["Great Plains", "Wheat, crests and flat-out straights"], ["Illinois Skyline", "Lakefront, farms and cobbled streets"], ["Michigan Lakeline", "Ice that cracks, forest trails"], ["Philadelphia Triangle", "Old town corners and covered bridges"], ["Both Sides Now", "Cliffs and breaking waves"], ["Manhattan Rhapsody", "Over the bridge to the last church"]].map(([name, text]) => ({ name, text }));
 // SBR_RW[i]: what it takes (SBR_GOAL) and what it pays, once a season. Order matters (saved in S.sbr.got): 0-2 stages 1-3, 3 / 4 = the Full Race
 // top 3 / win (they were the old three-stage Grand Prix), 5-10 stages 4-9. sbrIx = reward index of a stage.

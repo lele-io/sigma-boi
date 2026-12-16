@@ -1,5 +1,5 @@
 // The nine stages of the Steel Ball Run (route and landmarks after the JoJo wiki's race page, landscapes after the real places).
-// Every map is a closed course: a Grand Prix laps it, a Rally Stage runs from the start line (u 0) to `goal`, so start and finish look like the
+// Every map is a closed course: a Grand Prix laps it, a Full Race leg (format "rally" inside the code) runs from the start line (u 0) to `goal`, so start and finish look like the
 // two ends of that stage. u = fraction of the lap. pts: [x, z, height, half width]; the course is a smooth curve through them.
 // surf: ground of the track by range; shape(h, x, z): hand-shaped land away from the track; mods: cliffs beside the track
 //   { u: [a, b], side: -1 left | 1 right | 0 both, h: metres (+ wall, - drop), at: metres past the edge, run: how quickly it rises }
@@ -123,8 +123,11 @@ export const STAGES = [
 ];
 export const SPEED = [{ id: "trot", name: "Trot", top: 28 }, { id: "gallop", name: "Gallop", top: 34 }, { id: "stampede", name: "Stampede", top: 40 }];
 export const LEVELS = [{ id: "easy", name: "Easy", k: 0.9 }, { id: "normal", name: "Normal", k: 0.96 }, { id: "hard", name: "Hard", k: 1 }, { id: "legend", name: "Legend", k: 1.035 }];
-export const FORMATS = [{ id: "gp", name: "Grand Prix", text: "Laps of one map" }, { id: "rally", name: "Rally Stage", text: "Start to finish, with checkpoints" }, { id: "full", name: "Full Race", text: "All nine stages, points added up" }, { id: "tt", name: "Time Trial", text: "Alone against your ghost, no items" }];
+export const FORMATS = [{ id: "gp", name: "Grand Prix", text: "Laps of one map" }, { id: "full", name: "Full Race", text: "All nine stages, points added up" }, { id: "tt", name: "Time Trial", text: "Alone against your ghost, no items" }];
 // stage points: the manga's own table
 export const STAGE_PTS = [100, 50, 40, 35, 30, 25, 20, 15, 13, 12, 11, 10];
 
+// seconds of a clean ride at Gallop: [one lap, the Full Race leg]; the setup page turns them into a range
+const PACE = [[70, 60], [91, 75], [94, 81], [94, 75], [75, 50], [91, 71], [79, 55], [83, 57], [95, 48]];
+export const timeOf = (stage, cls, leg) => { const t = PACE[stage][leg ? 1 : 0] * 34 / SPEED[cls].top; return [t, t * 1.35]; };
 STAGES.forEach((s, i) => { s.song ??= i; });   // which tune (audio.js)
