@@ -797,3 +797,4 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   - Horse / rider models (`SBR_MODEL_IDS` in bossmodel.js: sbr_valkyrie, sbr_slowdancer, sbr_gyro, sbr_johnny) are game rips: local-bosses only, the owner
     uploads them on dev.html → Boss models. Until then every client draws the built-in low-poly horse and avatar riders.
   - `grant` (pass.js) pays event tokens itself: never add `r.tok` again next to it (Simulation rewards paid double for a few hours).
+- A new technique needs BOTH icons: `ART` (techart.js, illustrated) and `G` (skills.js, line glyph: Classic setting + liberation emblem); the nine JoJo ones were added 2026-12-15.

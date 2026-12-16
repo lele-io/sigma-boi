@@ -199,6 +199,15 @@ export const skillRarityColor = (id) => (SKILL[id] ? RARITY[SKILL[id].rarity].co
 
 // small emblem per skill (24px line art, currentColor)
 const G = {
+  ora: `<path d="M8 8a2 2 0 0 1 2-2h8a3 3 0 0 1 3 3v5a5 5 0 0 1-5 5h-4a4 4 0 0 1-4-4z"/><path d="M11.5 6v5M14.7 6v5M18 6v5M8 14h6"/><path d="M2 8h3M2 12h3M2 16h3"/>`,
+  kcrimson: `<path d="M12 2c5 0 8 3 8 8 0 6-4 10-8 12-4-2-8-6-8-12 0-5 3-8 8-8z"/><path d="M6 12l4.5 1.500M18 12l-4.5 1.500M10 18h4"/><circle cx="12" cy="6.5" r="2.2"/>`,
+  requiem: `<path d="M5 9L3 3l5 3 4-4 4 4 5-3-2 6"/><path d="M5 9v5c0 4 3 7 7 8 4-1 7-4 7-8V9"/><path d="M12 8v6M10 10l2-2.500L14 10M8 15l2 .7M16 15l-2 .7"/>`,
+  sticky: `<path d="M3 8c6-1 9 1 11 4-2 3-5 5-11 4M14 12h7"/><path d="M5 6v3M8.5 6.500L8 9.500M5 18v-3M8.5 17.500L8 14.500M17 10.500v3M20 10.500v3"/><path d="M14 12l1 6"/>`,
+  crazyd: `<path d="M7 4h10l4 6-9 11L3 10z"/><path d="M3 10h18M13 4l-2 6 2.5 4-1.5 7"/>`,
+  hierophant: `<path d="M11 8l4-4 5 1 1 5-4 4-5-1zM4 8l2.5-2.500L9 6l.5 3L7 11.5 4.5 11zM13 18l2.5-2 3 .5.5 3-2.5 2-3-.5z"/><path d="M3 20l6-6"/>`,
+  stonefree: `<path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/><path d="M12 5l5 2 2 5-2 5-5 2-5-2-2-5 2-5z"/>`,
+  btd: `<path d="M6 5l3 2.500h6L18 5l.5 7c0 4-3 7-6.5 7.500C8.5 19 5.5 16 5.5 12z"/><path d="M8.5 11.500l2 .7M15.5 11.500l-2 .7M10.5 15.500h3"/><path d="M2 12a10 10 0 0 0 10 10M2 12l-1 3M2 12l2.5 2"/>`,
+  whitesnake: `<circle cx="11" cy="13" r="8.5"/><circle cx="11" cy="13" r="2.2"/><path d="M6 10.500A6 6 0 0 1 9 7.5"/><path d="M22 3l-6 3M22 8l-5 2"/>`,
   wind: `<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>`,
   vision: `<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2"/>`,
   blink: `<path d="M4 18l5-12M10 18l5-12"/><path d="M15 6h5l-2 4h3l-6 9 1-6h-3z" fill="currentColor" stroke="none"/>`,

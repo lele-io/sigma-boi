@@ -8,6 +8,47 @@ const bolt = (d, c, w = 0) => `<path d="${d}" fill="${c}" ${w ? o(w) : ""}/>`;
 const ball = (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${o()}/>`;
 
 export const ART = {
+  // ---- JoJo Rally Pass (2026-12-15)
+  // ORA Rush: Star Platinum's studded purple fist, with more fists and speed lines behind it
+  ora: `<path d="M2 14h14M2 24h9M2 42h9M2 52h14M62 8L50 14M62 56l-12-6" stroke="#c9b8ff" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="36" y="5" width="20" height="18" rx="6" fill="#5a3fc0" ${o()}/><path d="M41 6v8M46 6v8M51 6v8" stroke="${K}" stroke-width="1.6"/><rect x="38" y="43" width="19" height="17" rx="6" fill="#5a3fc0" ${o()}/><path d="M43 44v8M48 44v8M53 44v8" stroke="${K}" stroke-width="1.6"/>
+    <path d="M13 27c0-5 3-8 7-8h20c5 0 8 3 8 8v11c0 7-5 11-11 11H24c-7 0-11-4-11-11z" fill="#9a7bff" ${o(2.4)}/><path d="M21.5 20v12M30.5 20v12M39.5 20v12" stroke="${K}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M14 36c5-4 14-5 21-3 4 1 4 7 0 7H25" fill="#b8a0ff" ${o()}/><circle cx="17.5" cy="25" r="2.5" fill="#ffd75a" ${o(1.2)}/><circle cx="26" cy="25" r="2.5" fill="#ffd75a" ${o(1.2)}/><circle cx="35" cy="25" r="2.5" fill="#ffd75a" ${o(1.2)}/><circle cx="43.8" cy="25" r="2.5" fill="#ffd75a" ${o(1.2)}/>`,
+  // King Crimson: the crimson face behind its white lattice, with Epitaph's little face on the forehead
+  kcrimson: `<path d="M32 4c14 0 22 9 22 23 0 8-2 15-6 21l-8 11H24l-8-11c-4-6-6-13-6-21C10 13 18 4 32 4z" fill="#d9304a" ${o(2.4)}/>
+    <path d="M16 13l34 33M48 13L14 46M32 25v34M12 32h10M42 32h10" stroke="#ffe6e2" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M22 13c0-5 4-7 10-7s10 2 10 7c0 7-5 13-10 13S22 20 22 13z" fill="#ff7a86" ${o()}/><path d="M26 13l4 2M38 13l-4 2M29 20.500h6" stroke="${K}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M14 33l13 4-2 5c-6 1-10-3-11-9zM50 33l-13 4 2 5c6 1 10-3 11-9z" fill="#b8ff9a" ${o()}/><circle cx="22" cy="38.5" r="1.8" fill="${K}"/><circle cx="42" cy="38.5" r="1.8" fill="${K}"/><path d="M24 51c4-3 12-3 16 0l-3 4H27z" fill="#5a0c1c" ${o(1.8)}/>`,
+  // Gold Experience Requiem: the golden crowned head with the Stand Arrow set in its brow
+  requiem: `<path d="M12 24L6 8l12 7 4-12 10 9 10-9 4 12 12-7-6 16z" fill="#ffd23d" ${o(2.2)}/><path d="M12 24c0-6 8-11 20-11s20 5 20 11v13c0 12-9 22-20 24-11-2-20-12-20-24z" fill="#ffe9a8" ${o(2.4)}/>
+    <path d="M12 26c6 2 9 8 9 15 0 6 2 11 5 15-8-3-14-10-14-19zM52 26c-6 2-9 8-9 15 0 6-2 11-5 15 8-3 14-10 14-19z" fill="#ffc21f" ${o(1.8)}/>
+    <path d="M32 11l7 11-4.5-1.500V31L32 34l-2.5-3V20.500L25 22z" fill="#fff6d8" ${o(1.8)}/><path d="M18 36l10 3-1 4c-5 1-8-2-9-7zM46 36l-10 3 1 4c5 1 8-2 9-7z" fill="#a04aff" ${o(1.8)}/><path d="M28 52h8" stroke="${K}" stroke-width="2.2" stroke-linecap="round"/>`,
+  // Sticky Fingers: a zipper opening a hole into the dark, the gold pull tab at its end
+  sticky: `<rect x="4" y="9" width="56" height="46" rx="9" fill="#3f8ae8"/><path d="M13 9h38a9 9 0 0 1 9 9H4a9 9 0 0 1 9-9zM4 46h56a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9z" fill="#7fc0ff"/><rect x="4" y="9" width="56" height="46" rx="9" fill="none" ${o()}/>
+    <path d="M4 22c14-4 26 0 34 10-8 10-20 14-34 10z" fill="#1a1030" ${o()}/><circle cx="13" cy="30" r="1.4" fill="#c9b8ff"/><circle cx="21" cy="36" r="1.2" fill="#c9b8ff"/><circle cx="24" cy="29" r="1" fill="#fff"/>
+    <path d="M6 20.500l2 4M13 19.500l1 4.500M20 20.500l-.5 4.500M27 23l-1.5 4M33 27l-3 3.500M6 43.500l2-4M13 44.500l1-4.500M20 43.500l-.5-4.500M27 41l-1.5-4M33 37l-3-3.5" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M42 29v6M47 29v6M52 29v6M57 29v6" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/><rect x="33" y="26" width="10" height="12" rx="3" fill="#ffc21f" ${o()}/><path d="M36 37h6l3 14c.5 5-12.5 5-12 0z" fill="#ffd75a" ${o()}/><circle cx="39" cy="48" r="2.2" fill="#3f8ae8" ${o(1.5)}/>`,
+  // Crazy Diamond: a broken pink diamond whose pieces fly back into place
+  crazyd: `<path d="M20 12h26l12 15-25 31L8 27z" fill="#ff8ad8" ${o(2.4)}/><path d="M20 12l-12 15h14zM46 12l12 15H44z" fill="#ffb8ea" ${o(1.6)}/><path d="M20 12h26l-2 15H22z" fill="#ffd6f4" ${o(1.6)}/><path d="M22 27h22L33 58z" fill="#ff6ac8" ${o(1.6)}/>
+    <path d="M38 12l-5 8 6 7-7 9 5 8-4 14" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M38 12l-5 8 6 7-7 9 5 8-4 14" fill="none" stroke="#7a1f5c" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M2 44l8-3 1 8zM54 44l8 2-6 6zM55 6l6 3-5 5zM6 8l6-2-1 7z" fill="#ffb8ea" ${o(1.6)}/><path d="M14 46l5-3M51 43l-5-3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
+  // Hierophant Green: Emerald Splash, a volley of cut emeralds
+  hierophant: `<path d="M4 60L22 42M2 42l12-9M22 62l9-12" stroke="#9affc4" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+    <path d="M28 26l14-14 14 2 2 14-14 14-14-2z" fill="#1fc86a" ${o(2.4)}/><path d="M34 27l10-10 8 1 1 8-10 10-8-1z" fill="#8affba" ${o(1.4)}/><path d="M28 26l6 1M42 12l2 5M56 14l-4 4M58 28l-5-2M44 42l-1-6M30 40l5-5" stroke="${K}" stroke-width="1.4"/><path d="M38 27l7-7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M8 20l7-7 8 1 1 8-7 7-8-1z" fill="#1fc86a" ${o()}/><path d="M12 21l4-4 4 .5.5 4-4 4-4-.5z" fill="#8affba"/><path d="M36 51l6-6 7 1 1 7-6 6-7-1z" fill="#1fc86a" ${o()}/><path d="M40 51.500l3-3 3.5.5.5 3.5-3 3-3.5-.5z" fill="#8affba"/>`,
+  // Stone Free: her string woven into a web that holds the shuttle
+  stonefree: `<path d="M6 8l52 48M58 8L6 56M32 2v60M2 32h60" stroke="#5ad1ff" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M32 7l18 7 8 18-8 18-18 7-18-7-8-18 8-18zM32 17l11 4 4 11-4 11-11 4-11-4-4-11 4-11z" fill="none" stroke="#9be6ff" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M27 36L13 20l8-1 1-8 8 5 7-5 1 8 8 1-9 16z" transform="rotate(38 32 34)" fill="#f7f8ff" ${o(2.2)}/><path d="M28.5 35L21 19M32 35V16M35.5 35L38 19" transform="rotate(38 32 34)" stroke="#9fb0c8" stroke-width="1.8"/>
+    <path d="M25.5 36h13v3a6.5 7 0 0 1-13 0z" transform="rotate(38 32 34)" fill="#e8c98a" ${o(2.2)}/><path d="M26 37.500h12" transform="rotate(38 32 34)" stroke="#2f9ad8" stroke-width="2.6"/>`,
+  // Bites the Dust: Killer Queen's pink cat face inside a clock running backwards
+  btd: `<circle cx="32" cy="33" r="27" fill="#3a1030" ${o()}/><path d="M32 9a24 24 0 1 1-20 11" fill="none" stroke="#ffd75a" stroke-width="3.4" stroke-linecap="round"/><path d="M8 13l3 12 10-6z" fill="#ffd75a" ${o(1.6)}/>
+    <path d="M17 12l10 7h10l10-7 1 18c0 12-7 20-16 21-9-1-16-9-16-21z" fill="#ff9fc8" ${o(2.4)}/><path d="M20 18l5 4-5 4zM44 18l-5 4 5 4z" fill="#c83a7a"/>
+    <path d="M20 31l10 2-1 5c-5 1-8-2-9-7zM44 31l-10 2 1 5c5 1 8-2 9-7z" fill="#fff8d8" ${o(1.8)}/><path d="M26 32.800v4.500M38 32.800v4.5" stroke="${K}" stroke-width="2"/><path d="M27 44h10M29.5 42.500v3M34.5 42.500v3" stroke="${K}" stroke-width="1.8" stroke-linecap="round"/>`,
+  // Whitesnake: the stolen technique disc, pulled out by two white fingers
+  whitesnake: `<circle cx="28" cy="34" r="25" fill="#dfe3f5" ${o(2.4)}/><path d="M28 34L12 15a25 25 0 0 1 13-6zM28 34l16 19a25 25 0 0 1-13 6z" fill="#b8a0ff"/><path d="M28 34L6 24a25 25 0 0 1 6-9zM28 34l22 10a25 25 0 0 1-6 9z" fill="#8fe6ff"/><path d="M28 34L25 9h7zM28 34l3 25h-7z" fill="#ffb8ea"/>
+    <circle cx="28" cy="34" r="25" fill="none" ${o(2.4)}/><circle cx="28" cy="34" r="9" fill="#fff" ${o(1.8)}/><circle cx="28" cy="34" r="3.6" fill="${K}"/>
+    <path d="M57 7l-13 8c-5 3-2 10 3 8l13-5c5-3 2-13-3-11z" fill="#f4f4ff" ${o()}/><path d="M59 21l-15 6c-5 2-3 9 2 8l14-3c5-2 4-12-1-11z" fill="#f4f4ff" ${o()}/><path d="M52 10.500l3.5 8.500M53 24l2 8.5" stroke="#7a5cff" stroke-width="2.6"/>`,
   // Eight Gates: the inner gate forced open, green power pouring out
   wind: `<path d="M8 56V20l24-12 24 12v36z" fill="#3a2a22" ${o()}/><path d="M14 56V24h36v32" fill="#7dffa0"/><path d="M14 56V24l12 4v28z" fill="#8a5a3a" ${o()}/><path d="M50 56V24l-12 4v28z" fill="#8a5a3a" ${o()}/>
     <path d="M32 50c-3-6 3-9 0-15M27 46c-2-4 2-6 0-10M37 46c2-4-2-6 0-10" fill="none" stroke="#eafff0" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="16" r="3" fill="#ffd75a" ${o(1.5)}/>`,
@@ -36,7 +77,7 @@ export const ART = {
     <path d="M22 8l10 26 10-26z" fill="#fff" ${o()}/><path d="M27 8l5 26M37 8l-5 26" stroke="#c9b8f0" stroke-width="1.4"/><circle cx="32" cy="37" r="5" fill="#b18cff" ${o()}/><path d="M32 43v6M28 46l4 4 4-4" fill="none" stroke="#b18cff" stroke-width="2.5" stroke-linecap="round"/>`,
   // Flow (Blue Lock, Isagi): a soccer ball with the zone's cyan light streaming off it
   flow: `<path d="M2 20c10 2 14 6 18 10M2 32h16M2 44c10-2 14-6 18-10" fill="none" stroke="#5ce1ff" stroke-width="3" stroke-linecap="round"/>${ball(40, 32, 18, "#fff")}
-    <path d="M40 24l7.6 5.5-2.9 9h-9.4l-2.9-9zM34 15l6 3.6 6-3.6-6-1zM56 24.500l-1.600 6.800 3.500 4.200.1-5zM50.500 46.500l-.7-6.500-6.500 9.300 3.200-.6zM29.500 46.500l.7-6.500 6.500 9.300-3.200-.6zM24 24.500l1.600 6.800-3.500 4.200-.1-5z" fill="${K}"/><path d="M40 24v-6M47.600 29.500l6.800 1.600M44.700 38.500l4.600 2.800M35.300 38.500l-4.600 2.800M32.400 29.500l-6.800 1.600" stroke="${K}" stroke-width="1.800"/>`,
+    <path d="M40 24l7.6 5.5-2.9 9h-9.4l-2.9-9zM34 15l6 3.6 6-3.6-6-1zM56 24.500l-1.6 6.8 3.5 4.2.1-5zM50.5 46.500l-.7-6.5-6.5 9.3 3.2-.6zM29.5 46.500l.7-6.5 6.5 9.3-3.2-.6zM24 24.500l1.6 6.8-3.5 4.2-.1-5z" fill="${K}"/><path d="M40 24v-6M47.6 29.500l6.8 1.600M44.7 38.500l4.6 2.800M35.3 38.500l-4.6 2.800M32.4 29.500l-6.8 1.6" stroke="${K}" stroke-width="1.8"/>`,
   // Setter Dump: a volleyball tipped over the tape
   feather: `<path d="M2 46h60" stroke="#fff" stroke-width="3"/><path d="M4 48h56v14H4z" fill="none" stroke="#8a93a0" stroke-width="1.2" stroke-dasharray="3 3"/>${ball(34, 24, 15, "#ffe14a")}
     <path d="M22 16c8 2 16 8 18 22M34 9c-2 8 2 18 13 21M20 30c6-2 14 0 20 8" fill="none" stroke="#2d5bd8" stroke-width="3.5"/>${ball(34, 24, 15, "none")}<path d="M54 40c2-4 2-8 0-12" fill="none" stroke="#fff2c4" stroke-width="2.4" stroke-linecap="round"/>`,
