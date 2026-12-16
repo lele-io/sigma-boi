@@ -32,13 +32,15 @@ async function pack() {
   return await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
 }
 
+// best race laps for the leaderboards: rl0..rl8 = ms per map at Gallop, the default speed class (src/sbr/store.js keeps p.races)
+const raceCard = (p) => Object.fromEntries(Array.from({ length: 9 }, (_, i) => ["rl" + i, Math.round((p.races?.[`${i}:1`]?.lap || 0) * 1000)]).filter(([, v]) => v));
 // public stats card for the leaderboard (sent with every save, relay store.js cleanPub)
 export function publicCard(p = profile()) {
   const inv = p.inv || {}, st = p.stats || {};
   let tr = 0; for (const id in inv) if (inv[id] && RACKET[id]) tr = Math.max(tr, RARITY[RACKET[id].rarity].tier);
   return { w: st.wins || 0, m: st.matches || 0, sm: st.smashes || 0, br: st.best || 0, c: Object.keys(inv).filter((k) => inv[k] && RACKET[k]).length,
     rk: p.equipped || "practice", rr: (p.ranks || {})[p.equipped] || 0, tr, pt: Math.floor(((p.pass && p.pass.xp) || 0) / 400), sk: mySkill(p),
-    bw: st.bossWins || 0, nw: st.nightmareWins || 0, pf: st.perfects || 0, sw: st.swerves || 0, wl: st.wallBest || 0, ti: (p.cos && p.cos.title) || "" };
+    bw: st.bossWins || 0, nw: st.nightmareWins || 0, pf: st.perfects || 0, sw: st.swerves || 0, wl: st.wallBest || 0, ...raceCard(p), ti: (p.cos && p.cos.title) || "" };
 }
 const pubHdr = () => encodeURIComponent(JSON.stringify(publicCard()));
 

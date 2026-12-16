@@ -17,7 +17,7 @@ import { FLAGS } from "./flags.js";
 import { h } from "./ui.js";
 import { profile, update } from "./save.js";
 import { sfx } from "./sfx.js";
-import { PASS_THEMES, curTheme, state, grant, weekStart, dayKey, untilText, passKey, passEnd, rewardArt, rewardName, XP_PER_TIER, goldXp } from "./pass.js";
+import { PASS_THEMES, curTheme, state, grant, weekStart, dayKey, untilText, passKey, passEnd, rewardArt, rewardName, XP_PER_TIER, goldXp, PASS_XP_K } from "./pass.js";
 import { BOSSES, BOSS_ORDER, bossDef, bossLive } from "./bosses.js";
 import { RACKET, RARITY } from "./rackets.js";
 import { SKILL, skillGlyph } from "./skills.js";
@@ -109,7 +109,7 @@ function sim(p) {
   if (!S.rush || S.rush.week !== w) S.rush = { week: w, best: 0, got: [] };
   if (!S.tower || S.tower.week !== w) S.tower = { week: w, run: null, best: 0, got: [] };
   if (!S.moon || S.moon.week !== w) S.moon = { week: w, best: 0, got: [] };
-  if (!S.sbr || S.sbr.week !== w) S.sbr = { week: w, best: [0, 0, 0], gp: 0, got: [] };   // best = best place per stage (0 = not raced), gp = in the Grand Prix
+  if (!S.sbr || S.sbr.week !== w) S.sbr = { week: w, best: Array(9).fill(0), gp: 0, got: [] }; while (S.sbr.best.length < 9) S.sbr.best.push(0);   // best = best place per stage (0 = not raced), gp = in the Grand Prix
   if (!S.dust || S.dust.week !== w) S.dust = { week: w, best: 0, got: [] };
   if (!S.simu || S.simu.week !== w) S.simu = { week: w, done: {}, got: {}, all: false };
   if (!S.camp || S.camp.week !== w) S.camp = { week: w, day: "", tasks: [], stamps: 1, wheel: 0, w: 0, taken: [], log: [] };
@@ -377,25 +377,24 @@ const moonCfg = (i) => ({ type: "casual", size: 1, level: MOON[i].level, points:
   sim: { mode: "moon", leg: i }, rewardLabel: `To the Moon: ${MOON[i].name}` });
 
 // JoJo pass events (built in the lab first, in the game since 2026-12-15).
-// STEEL BALL RUN: cross-country horse races (src/sbr/): three stages vs 7 riders, or all three as a Grand Prix scored on points.
-export const SBR = [
-  { name: "San Diego Beach", text: "Sand, shallows and a long straight" },
-  { name: "Arizona Desert", text: "Mesas to ride around, cacti to dodge" },
-  { name: "Rocky Mountains", text: "Steep slopes, pines and snow" },
-];
-// SBR_RW[i]: what it takes (i 0-2 = top 3 on that stage, 3 = Grand Prix top 3, 4 = Grand Prix win) and what it pays, once a season
-const SBR_RW = [{ yen: 800, tok: 30 }, { spins: 2, tok: 40 }, { scrolls: 2, tok: 50 }, { lucky: 2, tok: 60 }, { lucky: 3, scrolls: 2, tok: 150 }];
-const SBR_GOAL = [...SBR.map((s) => `Finish top 3: ${s.name}`), "Finish top 3 in the Grand Prix", "Win the Grand Prix"];
-// a finished offline race (sbr/play.js): records the place, pays new rewards + a little Yen per race; returns everything it gave
-export function sbrResult({ stage, gp, place }) {
-  const got = {}; if (!(place > 0)) return got;
+// STEEL BALL RUN: horse races over nine stages of America (src/sbr/): Grand Prix laps, Rally Stages, the nine-stage Full Race, Time Trials.
+export const SBR = [["San Diego Beach", "Sand, surf and the first 15 km"], ["Arizona Desert", "Mesas, cacti and twisters"], ["Rocky Mountains", "Switchbacks, cliffs and snow"], ["Great Plains", "Wheat, crests and flat-out straights"], ["Illinois Skyline", "Lakefront, farms and cobbled streets"], ["Michigan Lakeline", "Ice that cracks, forest trails"], ["Philadelphia Triangle", "Old town corners and covered bridges"], ["Both Sides Now", "Cliffs and breaking waves"], ["Manhattan Rhapsody", "Over the bridge to the last church"]].map(([name, text]) => ({ name, text }));
+// SBR_RW[i]: what it takes (SBR_GOAL) and what it pays, once a season. Order matters (saved in S.sbr.got): 0-2 stages 1-3, 3 / 4 = the Full Race
+// top 3 / win (they were the old three-stage Grand Prix), 5-10 stages 4-9. sbrIx = reward index of a stage.
+const SBR_RW = [{ yen: 800, tok: 30 }, { spins: 2, tok: 40 }, { scrolls: 2, tok: 50 }, { lucky: 2, tok: 60 }, { lucky: 3, scrolls: 2, tok: 150 }, { yen: 1000, tok: 40 }, { spins: 2, tok: 40 }, { scrolls: 1, tok: 50 }, { yen: 1200, tok: 50 }, { spins: 3, tok: 50 }, { lucky: 1, tok: 60 }];
+const sbrIx = (stage) => (stage < 3 ? stage : stage + 2), SBR_STAGE = (i) => (i < 3 ? i : i > 4 ? i - 2 : -1);
+const SBR_GOAL = SBR_RW.map((_, i) => (i === 3 ? "Finish top 3 in the Full Race" : i === 4 ? "Win the Full Race" : `Finish top 3: ${SBR[SBR_STAGE(i)].name}`));
+// a finished offline race (sbr/play.js). Pass XP: place + win + fastest lap + clean race, scaled by length and difficulty. Returns { xp, from, give }
+export function raceResult({ stage, full, place, of = 12, level = 1, format, laps = 3, fastest, clean, record }) {
+  const won = []; let xp = 0, from = 0;
   update((p) => {
-    const R = sim(p).sbr, give = (g) => { giveAll(p, g); for (const [k, v] of Object.entries(g)) got[k] = (got[k] || 0) + v; };
-    const goal = (i, ok) => { if (ok && !R.got.includes(i)) { R.got.push(i); give(SBR_RW[i]); } };
-    if (gp) { R.gp = R.gp ? Math.min(R.gp, place) : place; goal(3, place <= 3); goal(4, place === 1); }
-    else { R.best[stage] = R.best[stage] ? Math.min(R.best[stage], place) : place; give({ yen: 100 + 25 * Math.max(0, 8 - place) }); goal(stage, place <= 3); }
+    state(); from = p.pass.xp; const R = sim(p).sbr, give = (g) => { giveAll(p, g); won.push(g); }, goal = (i, ok) => { if (ok && !R.got.includes(i)) { R.got.push(i); give(SBR_RW[i]); } };
+    if (full) { R.gp = R.gp ? Math.min(R.gp, place) : place; goal(3, place <= 3); goal(4, place === 1); return; }
+    const len = format === "rally" ? 0.9 : Math.min(5, laps) / 3, lv = [0.8, 1, 1.25, 1.5][level] || 1;
+    if (format === "tt") xp = 25 * len + (record ? 20 : 0); else { R.best[stage] = R.best[stage] ? Math.min(R.best[stage], place) : place; give({ yen: Math.round((150 + 35 * Math.max(0, of - place)) * len * lv / 10) * 10 }); goal(sbrIx(stage), place <= 3); xp = (50 + 9 * Math.max(0, of - place) + (place === 1 ? 50 : 0)) * len * lv + (fastest ? 25 : 0) + (clean ? 20 : 0) + (record ? 20 : 0); }
+    addXp(p, Math.round(xp * PASS_XP_K));
   });
-  return got;
+  return { xp: Math.max(0, profile().pass.xp - from), from, give: won.flatMap((g) => splitRw(g).map((x) => itemTile(x))) };
 }
 // STARDUST CRUSADE: the road to Cairo, four fights in order, DIO last (k = the opponent's move / reach / shot).
 export const DUST = [
@@ -558,13 +557,13 @@ const navOn = (m) => !NAV[m].pass || NAV[m].theme === curTheme();
 export function passEvents() {
   const S = simState(), cur = curTheme();
   const prog = { tower: `Highest floor ${S.tower.best}/${TOWER.length}`, moon: `Legs cleared ${S.moon.best}/${MOON.length}`,
-    sbr: S.sbr.gp ? `Best Grand Prix place: ${S.sbr.gp}` : "Grand Prix not raced yet", dust: `Fights won ${S.dust.best}/${DUST.length}` };
+    sbr: `Stages with a top 3: ${S.sbr.best.filter((b) => b && b <= 3).length}/9`, dust: `Fights won ${S.dust.best}/${DUST.length}` };
   return ALL_ORDER.filter((m) => NAV[m].pass).map((id) => ({ id, theme: NAV[id].theme, name: NAV[id].name, color: NAV[id].color, now: NAV[id].theme === cur,
     art: ART[id], desc: PASS_DESC[id], prog: prog[id] || "" })).filter((e) => !e.now);
 }
 const PASS_DESC = { tower: "Climb 8 floors of Arasaka Tower to Adam Smasher. Pick chrome before every floor; it costs Humanity. One life.",
   moon: "Five legs from Night City to the moon. Lower gravity every leg, Nightmare bots all the way.",
-  sbr: "Horse races across America: three stages or the whole Grand Prix, against bots or friends.", dust: "Four fights on the road to Cairo. DIO waits at the end." };
+  sbr: "Horse racing across America: nine stages with drifts, items and shortcuts, against rivals or friends.", dust: "Four fights on the road to Cairo. DIO waits at the end." };
 const order = () => ALL_ORDER.filter(navOn);
 // filled cream glyphs (24×24), drawn for this game in the spirit of the owner's reference icons
 const G = {
@@ -682,6 +681,7 @@ function itemTile(r, got) {
   const name = k === "xp" ? `${v} pass XP` : k === "tok" ? `${v} event tokens` : k === "weapon" ? "The boss's signature weapon" : rewardName(r);
   return h("div", { class: "wu-it" + (got ? " got" : ""), style: `--rc:${RW_COL[k]}`, title: name }, art, n ? h("b", {}, n) : null, got ? gEl("check", 34, "wu-chk") : null);
 }
+const ord_ = (n) => n + (["th", "st", "nd", "rd"][n % 10 > 3 || Math.floor(n / 10) === 1 ? 0 : n % 10]);
 const tilesOf = (r, got) => h("div", { class: "wu-its" }, ...splitRw(r).map((x) => itemTile(x, got)));
 const PREVIEW = {
   tower: { lucky: 7, scrolls: 5, tok: 350 }, moon: { lucky: 6, scrolls: 4, tok: 330 },
@@ -800,8 +800,8 @@ export function openSim(host, play, onChange, start) {
       rows: [["Highest floor", `${S.tower.best}/${TOWER.length}`], ["Current run", run ? `${run.floor}F · Humanity ${Math.max(0, run.hum)}` : "Not started"]], btn: proceed(run ? "Continue" : "Proceed") }; }
     if (id === "moon") return { desc: "Lucy always wanted to go to the moon. Five legs from Night City to the lunar surface; every leg the shuttle gets lighter and floats longer. Win a leg to unlock the next.",
       rows: [["Legs cleared", `${S.moon.best}/${MOON.length}`], ["Gravity on the next leg", `${Math.round(MOON[Math.min(S.moon.best, MOON.length - 1)].g * 100)}%`]], btn: proceed() };
-    if (id === "sbr") return { desc: "The race across America. Ride three stages against seven riders: gallop, pass the checkpoints, jump logs and throw Steel Balls. The Grand Prix is all three in a row, and the most points wins.",
-      rows: [["Best Grand Prix place", S.sbr.gp ? `${S.sbr.gp} of 8` : "Not raced"], ["Rewards claimed", `${S.sbr.got.length}/${SBR_RW.length}`]], btn: proceed() };
+    if (id === "sbr") return { desc: "The race across America. Nine stages from San Diego to New York against eleven riders: drift for boosts, ride in their slipstream, take the shortcuts and open supply crates. The Full Race is all nine in a row, and the most points wins.",
+      rows: [["Best Full Race place", S.sbr.gp ? ord_(S.sbr.gp) : "Not raced"], ["Rewards claimed", `${S.sbr.got.length}/${SBR_RW.length}`]], btn: proceed() };
     if (id === "dust") return { desc: "The road from Japan to Egypt. Three of DIO's assassins stand in the way, then DIO himself waits in Cairo. Win a fight to unlock the next.",
       rows: [["Fights won", `${S.dust.best}/${DUST.length}`], ["Next opponent", DUST[Math.min(S.dust.best, DUST.length - 1)].name]], btn: proceed() };
     if (id === "rush") return { desc: `A ${RUSH_T / 60}-minute match against a bot. Every point, hit, smash, PERFECT and swerve scores; points you lose cost score. Reach score goals for rewards (once per pass season).`,
@@ -922,13 +922,13 @@ export function openSim(host, play, onChange, start) {
         h("div", { class: "wl-msg" }, S.moon.best >= MOON.length ? "You made it to the moon" : `Next stop: ${MOON[S.moon.best].name}`));
     }
     if (id === "sbr" || id === "dust") {   // the route: stops along the trail (races: your best place; crusade: the fights won)
-      const race = id === "sbr", pts = race ? [[18, 72], [46, 44], [78, 26]] : [[14, 24], [38, 44], [62, 52], [84, 74]];
-      const stops = race ? SBR.map((s, i) => ({ n: s.name, e: S.sbr.best[i] ? `Best: ${S.sbr.best[i]} of 8` : "Not raced", done: S.sbr.got.includes(i), cur: !S.sbr.got.includes(i) }))
+      const race = id === "sbr", pts = race ? [[8, 62], [19, 74], [30, 50], [42, 34], [54, 30], [64, 16], [76, 44], [85, 60], [92, 36]] : [[14, 24], [38, 44], [62, 52], [84, 74]];
+      const stops = race ? SBR.map((s, i) => ({ n: s.name, e: S.sbr.best[i] ? `Best: ${ord_(S.sbr.best[i])}` : "", done: S.sbr.got.includes(sbrIx(i)), cur: !S.sbr.got.includes(sbrIx(i)) }))
         : DUST.map((d, i) => ({ n: d.name, e: `First to ${d.pts}`, done: i < S.dust.best, cur: i === S.dust.best, boss: d.boss }));
       return box(id, h("div", { class: "mn-map rt-" + id, onclick: open() },
         (() => { const e = h("div", { class: "mn-arc" }); e.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts.map((q) => q.join(",")).join(" ")}" fill="none" stroke="#ffe2a0" stroke-opacity=".7" stroke-width=".9" stroke-dasharray="2 1.6"/></svg>`; return e; })(),
         ...stops.map((s, i) => h("div", { class: "mn-stop" + (s.done ? " done" : "") + (s.cur ? " cur" : ""), style: `left:${pts[i][0]}%;top:${pts[i][1]}%` }, s.boss ? bossPic(s.boss, 44) : h("b", {}, String(i + 1)), h("small", {}, s.n), h("em", {}, s.e)))),
-        h("div", { class: "wl-msg" }, race ? (S.sbr.gp === 1 ? "You won the Steel Ball Run" : "Pick a stage or ride the Grand Prix") : S.dust.best >= DUST.length ? "DIO is defeated" : `Next: ${DUST[S.dust.best].name}`));
+        h("div", { class: "wl-msg" }, race ? (S.sbr.gp === 1 ? "You won the Steel Ball Run" : "Pick a stage or ride the Full Race") : S.dust.best >= DUST.length ? "DIO is defeated" : `Next: ${DUST[S.dust.best].name}`));
     }
     if (id === "rush") {   // a stopwatch: reward marks around the dial, the needle at your season best
       const MAX = RUSH_RW[RUSH_RW.length - 1][0], ang = (v) => -135 + 270 * Math.min(1, v / MAX), best = S.rush.best;
@@ -997,7 +997,7 @@ export function openSim(host, play, onChange, start) {
     return {
       tower: [{ name: "Arasaka Tower", rows: Object.entries(TOWER_RW).map(([f, g]) => row(`Clear floor ${f} (${TOWER[f - 1].name})`, S.tower.best, +f, g, S.tower.got.includes(+f))) }],
       moon: [{ name: "Fly Me to the Moon", rows: MOON.map((L, i) => row(`Clear ${L.name}`, S.moon.best, i + 1, MOON_RW[i], S.moon.got.includes(i))) }],
-      sbr: [{ name: "Steel Ball Run", rows: SBR_RW.map((g, i) => { const b = i < 3 ? S.sbr.best[i] : S.sbr.gp; return { text: SBR_GOAL[i], prog: b ? `Best: ${b} of 8` : "Not raced", r: g, got: S.sbr.got.includes(i) }; }) }],
+      sbr: [{ name: "Steel Ball Run", rows: SBR_RW.map((g, i) => { const b = SBR_STAGE(i) >= 0 ? S.sbr.best[SBR_STAGE(i)] : S.sbr.gp; return { text: SBR_GOAL[i], prog: b ? `Best: ${ord_(b)}` : "Not raced", r: g, got: S.sbr.got.includes(i) }; }) }],
       dust: [{ name: "Stardust Crusade", rows: DUST.map((d, i) => row(`Beat ${d.name}`, S.dust.best, i + 1, DUST_RW[i], S.dust.got.includes(i))) }],
       rush: [{ name: "Wasteland Rush", rows: RUSH_RW.map(([need, g], i) => row(`Reach ${need.toLocaleString()} points in Wasteland Rush`, S.rush.best, need, g, S.rush.got.includes(i))) }],
       end: [{ name: "Endstate Matrix", rows: Object.entries(END_RW).map(([f, g]) => row(`Beat ${f} bosses in one Matrix run`, S.end.best, +f, g, S.end.got.includes(+f))) }],
@@ -1158,16 +1158,11 @@ export function openSim(host, play, onChange, start) {
       try { mod = await lazy("sbr"); } catch (e) { return say(await reloadIfNew(["sim", "sbr"]) ? "The game was updated. Reloading..." : "The race could not load. Check your connection."); }
       try { await fn(mod); } catch (e) { console.error("race", e); say("The race could not start. Try again."); }
     };
-    const R = S.sbr, code = h("input", { class: "sbr-code", placeholder: "CODE", maxlength: 4, "aria-label": "Room code", autocomplete: "off", spellcheck: "false" });
+    const code = h("input", { class: "sbr-code", placeholder: "CODE", maxlength: 4, "aria-label": "Room code", autocomplete: "off", spellcheck: "false" });
     const join = () => { const c = code.value.trim().toUpperCase(); if (c.length === 4) race((m) => m.raceRoom(c)); else code.focus(); };
     code.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") join(); });
-    const line = (title, sub, rw, act) => h("div", { class: "wu-trow" }, h("div", { class: "wu-tt" }, h("b", {}, title), h("span", {}, sub)), rw, h("div", { class: "wu-tact" }, act));
-    const place = (n) => (n ? `your best: ${n} of 8` : "not raced yet");
-    return { icon: "Leisure", title: "Steel Ball Run", sub: "8 riders, 3 stages", right: [rwBtn(rewardGroups(S).sbr)], body: h("div", { class: "wu-tlist" },
-      ...SBR.map((s, i) => line(`Stage ${i + 1}. ${s.name}`, `${s.text} · top 3 pays · ${place(R.best[i])}`, tilesOf(SBR_RW[i], R.got.includes(i)), h("button", { class: "wu-ypill", onclick: () => race((m) => m.raceOffline([i])) }, "Race"))),
-      line("Grand Prix", `All three stages, most points wins · ${place(R.gp)}`, h("div", { class: "sbr-two" }, h("small", {}, "Top 3"), tilesOf(SBR_RW[3], R.got.includes(3)), h("small", {}, "Win"), tilesOf(SBR_RW[4], R.got.includes(4))),
-        h("button", { class: "wu-ypill", onclick: () => race((m) => m.raceOffline([0, 1, 2])) }, "Race")),
-      line("Race friends", "Make a room and share the code, or type theirs. For fun: no rewards", null, h("div", { class: "sbr-join" }, darkPill("Create room", () => race((m) => m.raceRoom())), code, darkPill("Join", join)))) };
+    const body = h("div", {}, h("p", {}, "Saddling up…")); lazy("sbrMenu").then((m) => body.replaceChildren(m.raceMenu({ best: S.sbr.best, got: (i) => S.sbr.got.includes(sbrIx(i)), ord: ord_, start: (c) => race((q) => q.raceOffline(c)), room: () => race((q) => q.raceRoom()), code, join }))).catch(() => body.replaceChildren(h("p", {}, "The races could not load. Check your connection and open this page again.")));
+    return { icon: "Leisure", title: "Steel Ball Run", sub: "12 riders, 9 stages", right: [rwBtn(rewardGroups(S).sbr)], body };
   };
   const dustStage = (S) => {
     const next = Math.min(S.dust.best, DUST.length - 1);
@@ -1231,7 +1226,7 @@ export function openSim(host, play, onChange, start) {
     const T = {
       tower: [`${TOWER.length} floors, one run. Floors 3 and 5 are 2-on-1; floor ${TOWER.length} is Adam Smasher.`, "Before every floor, pick 1 of 3 chrome implants. They stack for the whole run and each one costs Humanity.", "At 0 Humanity you go cyberpsycho: +15% to everything and faster techniques, but the run ends after that floor.", "One life. A Trauma Team card gives one more. Floor rewards pay once per pass season."],
       moon: ["Five legs, in order. Win a leg to unlock the next; replay any time.", "Each leg lowers the shuttle's gravity (100% down to 45%): high shots hang in the air much longer.", "Every leg is a Nightmare bot with boosted speed, reach and shot power (×1.1 up to ×1.55).", "The last three legs are played on the moon. Every first clear pays once per pass season."],
-      sbr: ["Pass every checkpoint in order. The trail is the fastest ground; cutting across is shorter but slower.", "W rides, Shift gallops (it drains stamina), Space jumps, Q throws a Steel Ball at the rider ahead. Jump to dodge one.", "Places pay points: 25, 18, 15, 12, 10, 8, 6, 4. The Grand Prix is all three stages added up.", "Every offline race pays some Yen. The listed rewards pay once per pass season."],
+      sbr: ["Hold Space in a turn to drift. The sparks go blue, orange, then pink: let go for a bigger boost each time. Steering into the turn charges it faster.", "Press gas right as GO appears for a rocket start. Press Space in the air for a trick and a boost when you land.", "Ride behind somebody to charge a slingshot. Coins raise your top speed (up to 10); a hit drops some. Crates hold items: Shift or E uses yours.", "Water lanes refill stamina but slow you down. Cutting corners adds a time penalty; the marked shortcuts are fair.", "Pass XP goes by place, with extra for the fastest lap, a clean race and a new record. The listed rewards pay once per pass season, in any race but Time Trials."],
       dust: ["Four fights, in order. Win one to unlock the next; replay any time.", "Every opponent has boosted speed, reach and shot power (the × on their row).", "First wins pay once per pass season."],
       camp: [`Log in and finish the daily tasks to earn ${CAMP.cur}.`, `Each ${CAMP.one} spins the wheel once. A prize you win is greyed out and can't come up again.`, `Every wheel has one GRAND prize: land on it to win it plus everything left on that wheel, then the next wheel unlocks (${WHEELS.length} wheels). After the last one, an Encore wheel takes leftover ${CAMP.cur}.`, `Everything resets with the next Rally Pass season.`],
       rush: [`A ${RUSH_T / 60}-minute match; your score comes from what you do (see Scoring).`, "A harder opponent multiplies the whole score (×1 / ×1.5 / ×2).", "Score rewards are claimed automatically when your season best reaches them."],

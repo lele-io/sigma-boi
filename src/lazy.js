@@ -1,7 +1,7 @@
 // Code that loads on demand. A deploy deletes the old build's files, so a tab opened before it got a 404 here ("The race could not load", owner
 // 2026-12-15). Two answers: fetch these small files right after the title is up (a later deploy can't hurt them any more), and if one is gone
 // anyway, reload into the new version and reopen the page the player was on.
-const LAZY = { sbr: () => import("./sbr/play.js"), hzCine: () => import("./horizoncine.js"), hzMosaic: () => import("./horizonmosaic.js") };
+const LAZY = { sbr: () => import("./sbr/play.js"), sbrMenu: () => import("./sbr/menu.js"), hzCine: () => import("./horizoncine.js"), hzMosaic: () => import("./horizonmosaic.js") };
 const REOPEN = "rallyriot.reopen";
 export const lazy = (k) => LAZY[k]();
 export function preloadLazy() { for (const k in LAZY) LAZY[k]().catch(() => {}); }

@@ -1,5 +1,6 @@
 // Leaderboards page (code: players): every account's public stats card (relay GET /board; each device uploads its card with its account save,
 // account.js publicCard). Leaderboard tabs + search; click a row for that player's card.
+import { SBR } from "./modes.js";
 import { h } from "./ui.js";
 import { panel, racketIcon, rarityBadge } from "./screens.js";
 import { RELAY_URL } from "./net.js";
@@ -15,6 +16,8 @@ const tiOf = (e) => (e.ti !== undefined ? e.ti : (NAMED[String(e.n || "").trim()
 const plTitle = (e) => { const T = TITLES[tiOf(e)]; return T ? h("span", { class: "ptitle pl-ti" + titleCls(T), style: `--tc:${T.color}` }, T.name) : null; };
 
 const rate = (e) => (e.m ? e.w / e.m : 0);
+let raceMap = 0;
+const lapTime = (ms) => `${Math.floor(ms / 60000)}:${(ms % 60000 / 1000).toFixed(3).padStart(6, "0")}`;
 const BOARDS = [
   ["wins", "Wins", (e) => e.w || 0, (e) => String(e.w || 0)],
   ["rate", "Win rate", (e) => (e.m >= 5 ? rate(e) : -1), (e) => (e.m >= 5 ? Math.round(rate(e) * 100) + "%" : "—")],
@@ -24,6 +27,7 @@ const BOARDS = [
   ["pass", "Pass tier", (e) => e.pt || 0, (e) => String(e.pt || 0)],
   ["wall", "The Wall", (e) => e.wl || 0, (e) => String(e.wl || 0)],   // best rally vs The Wall (replaced Adam Smasher wins)
   ["night", "Nightmare", (e) => e.nw || 0, (e) => String(e.nw || 0)],
+  ["race", "Races", (e) => -(e["rl" + raceMap] || 1e9), (e) => (e["rl" + raceMap] ? lapTime(e["rl" + raceMap]) : "No lap yet")],   // best lap per Steel Ball Run map (Gallop class)
 ];
 const ago = (t) => { const s = (Date.now() - (t || 0)) / 1000; return s < 3600 ? "online recently" : s < 86400 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago"; };
 
@@ -38,6 +42,7 @@ export function openPlayers(host) {
     search.oninput = () => { q = search.value; const pos = search.selectionStart; draw(); const s2 = body.querySelector(".pl-search"); s2.focus(); s2.setSelectionRange(pos, pos); };
     search.addEventListener("keydown", (e) => e.stopPropagation());
     body.append(tabs, search);
+    if (board === "race") body.append(h("div", { class: "tabs" }, ...SBR.map((m, i) => h("button", { class: i === raceMap ? "on" : "", onclick: () => { raceMap = i; sfx.ui(); draw(); } }, m.name))), h("div", { class: "muted" }, "Best lap at the Gallop speed"));
     if (sel) body.append(card(sel));
     if (!list) { body.append(h("div", { class: "muted" }, err || "Loading players…")); return; }
     const B = BOARDS.find((b) => b[0] === board);

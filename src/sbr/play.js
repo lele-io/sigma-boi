@@ -1,105 +1,76 @@
-// Steel Ball Run on the Simulation page (JoJo pass event, modes.js `sbr`): starts the horse races (race.js) offline or in a room.
-// Offline = you + FIELD bots; placings go to sbrResult (modes.js), which pays the event rewards. Rooms (`sbr-<CODE>`, relay room like a
-// party) are for racing friends and pay nothing. Loaded on demand: the race code only downloads when somebody opens a race.
-import "./sbr.css";
+// Starts races (race.js) from the Steel Ball Run page (modes.js `sbrStage`): offline against rivals, the nine-stage Full Race, Time Trials, or a
+// room with friends (`sbr-<CODE>` on the relay, up to MAX riders, pays nothing). Loaded on demand with the rest of src/sbr/.
+import "./race.css";
+import * as THREE from "three";
 import { h } from "../ui.js";
 import { profile } from "../save.js";
 import { connect } from "../net.js";
 import { chatVisible } from "../chat.js";
 import { normalizeLook, randomLook } from "../looks.js";
-import { showRewards } from "../bossrewards.js";
-import { sbrResult, rewardPop } from "../modes.js";
-import { SbrRace, BOT_RIDERS } from "./race.js";
-import { STAGES } from "./terrain.js";
+import { raceResult } from "../modes.js";
+import { SbrRace, RIVALS } from "./race.js";
+import { STAGES, SPEED, FORMATS } from "./stages.js";
 import { loadSbrModels } from "./models.js";
+import { loadProps } from "./props.js";
+import { raceSet, saveRec } from "./store.js";
+import { ord } from "./hud.js";
+export { STAGES, SPEED, LEVELS, FORMATS } from "./stages.js";
 
-const G = () => window.__game;
-const FIELD = 7, LEVEL = 0.9, MAX = 8;
+const G = () => window.__game, FIELD = 11, MAX = 10, seed = () => (Math.random() * 1e9) | 0;
 const meLook = () => normalizeLook(profile().look || {});
-function botsFor(n) {
-  const names = [...BOT_RIDERS].sort(() => Math.random() - 0.5);
-  return Array.from({ length: Math.max(0, n) }, (_, i) => ({ id: "bot" + i, name: names[i % names.length], bot: true, level: Math.min(1, LEVEL + (Math.random() - 0.5) * 0.2), look: randomLook() }));
-}
-// the title screen leaves, the race takes the screen (what startMatch does before a match)
-function enter(race) { const g = G(); g.lobby = null; g.menu = null; g.topbar = null; g.passBtn = null; g.eventsBtn = null; g.matchCfg = null; chatVisible(false); g.setView(race()); }
-function home() { const g = G(); g.goTitle(); g.openMenu("sim", "sbr"); }
-const models = () => Promise.race([loadSbrModels(), new Promise((r) => setTimeout(r, 8000))]);
-const over = (...kids) => { const el = h("div", { class: "sbr-over" }, h("div", { class: "sbr-card" }, ...kids)); document.body.append(el); return el; };
-const pop = (rw, text) => { if (rw) showRewards(rewardPop(rw), text); };
-
+const rivals = (n) => [...RIVALS].sort(() => Math.random() - 0.5).slice(0, Math.max(0, n)).map((name, i) => ({ id: "bot" + i, name, bot: true, look: randomLook() }));
+// an empty view between races: the old one is gone before the next map is built (they share materials, and memory)
+class Blank { constructor() { this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(); this.scene.background = new THREE.Color("#1d1426"); } update() {} resize() {} dispose() {} }
+function loading(o) { const S = STAGES[o.stage], bar = h("i"), el = h("div", { class: "rx-load", style: `--a:${S.sky.low || "#c8553a"}` }, h("small", {}, o.title || S.no), h("b", {}, S.name), h("p", {}, S.text), h("div", { class: "bar" }, bar)); document.body.append(el); return { el, step: (n, k) => (bar.style.width = k * 100 + "%") }; }
 let busy = false;
-// stages: [0] one stage, [0, 1, 2] the Grand Prix
-export async function raceOffline(stages) {
-  if (busy) return; busy = true;
-  G().toast("Saddling up…");
-  await models(); busy = false;
-  const gp = stages.length > 1, me = { id: profile().id || "me", name: profile().name || "You", look: meLook() };
-  const players = [me, ...botsFor(FIELD)], totals = {}, won = [];
-  const run = (k) => enter(() => new SbrRace({ game: G(), stage: stages[k], seed: (Math.random() * 1e9) | 0, players, me: me.id,
-    title: (gp ? `Grand Prix ${k + 1}/${stages.length} · ` : "") + STAGES[stages[k]].name, nextLabel: gp && k + 1 < stages.length ? "Next stage" : "Finish", onQuit: home,
-    onEnd: (res) => {
-      for (const r of res) totals[r.id] = (totals[r.id] || 0) + r.pts;
-      const at = res.findIndex((r) => r.id === me.id), place = at >= 0 && res[at].t < 9999 ? at + 1 : 0;   // 0 = did not finish: pays nothing
-      if (place) won.push(sbrResult({ stage: stages[k], place }));
-      if (k + 1 < stages.length) return run(k + 1);
-      if (gp) { const t = table(players, totals); won.push(sbrResult({ gp: true, place: t.findIndex((r) => r.id === me.id) + 1 })); home(); standings(t, me.id, won); }
-      else { home(); pop(sum(won), `${STAGES[stages[k]].name}: ${ord(place)} place`); }
-    } }));
-  run(0);
+async function open(o) {
+  if (busy) return null; busy = true; const g = G(), L = loading(o);
+  try {
+    g.lobby = null; g.menu = null; g.topbar = null; g.passBtn = null; g.eventsBtn = null; g.matchCfg = null; chatVisible(false); document.activeElement?.blur?.(); g.input?.setWantLock?.(false); g.clearUI(); g.setView(new Blank());
+    await Promise.race([Promise.all([loadSbrModels(), loadProps()]), new Promise((r) => setTimeout(r, 9000))]); const R = await SbrRace.load({ game: g, ...o }, L.step); if (o.dead?.()) { R.dispose(); return null; } g.setView(R); R.mountHud(); return R;
+  } catch (e) { console.error("race", e); g.toast("The race could not start. Try again."); home(); return null; } finally { busy = false; L.el.remove(); }
 }
-const ord = (n) => n + (["th", "st", "nd", "rd"][n % 10 > 3 || Math.floor(n / 10) === 1 ? 0 : n % 10]);
-const sum = (list) => { const o = {}; for (const g of list) for (const [k, v] of Object.entries(g || {})) o[k] = (o[k] || 0) + v; return Object.keys(o).length ? o : null; };
-// most points first; equal points keep the entry order
-const table = (players, totals) => players.map((p) => ({ id: p.id, name: p.name, pts: totals[p.id] || 0 })).sort((a, b) => b.pts - a.pts);
-function standings(t, me, won = []) {
-  const el = over(h("h2", {}, `Grand Prix: ${ord(t.findIndex((r) => r.id === me) + 1)}`),
-    ...t.map((r, i) => h("div", { class: "sbr-row" + (r.id === me ? " me" : "") }, h("b", {}, String(i + 1)), h("span", {}, r.name), h("i", {}, r.pts + " pts"))),
-    h("div", { class: "row" }, h("button", { class: "btn start", onclick: () => { el.remove(); pop(sum(won), "Steel Ball Run Grand Prix"); } }, "Continue")));
-}
+function home() { const g = G(); g.goTitle(); g.openMenu("sim", "sbr"); }
+const over = (...kids) => { const el = h("div", { class: "sbr-over" }, h("div", { class: "sbr-card" }, ...kids)); document.body.append(el); return el; };
+const grid = (me, list, at) => { const l = [...list]; l.splice(at, 0, me); return l; };
+// records + event rewards + pass XP for one finished race
+const reward = (c) => (rows) => { const R = G().view, me = rows.find((r) => r.me), rec = saveRec(c.stage, c.cls, { lap: me.best && c.format !== "rally" ? me.best : 0, rally: c.format === "rally" ? me.t : 0, sec: R.me?.bs }); return { rec, ...raceResult({ stage: c.stage, place: me.place, of: rows.length, cls: c.cls, level: c.level, format: c.format, laps: c.format === "rally" ? 1 : c.laps, fastest: me.fastest && rows.length > 1, clean: !me.pen && !(R.me?.falls > 0), record: rec.lap || rec.rally }) }; };
 
-// Room: the host opens `sbr-<CODE>`, friends join with the code; empty places are bots, the host picks what to race and starts
+// { stage, format: gp | rally | full | tt, laps, cls, level }
+export function raceOffline(c) {
+  const me = { id: profile().id || "me", name: profile().name || "You", look: meLook() }; if (c.format === "full") return fullRace(c, me);
+  const run = () => open({ ...c, seed: seed(), players: c.format === "tt" ? [me] : grid(me, rivals(FIELD), 7), me: me.id, title: `${FORMATS.find((f) => f.id === c.format).name} · ${SPEED[c.cls].name}`, reward: reward(c), onNext: home, nextLabel: "Continue", onAgain: run, onQuit: home }); return run();
+}
+// all nine stages one after the other, points added up
+function fullRace(c, me) {
+  const field = grid(me, rivals(FIELD), 7), tot = {}; const run = (k) => { const s = { ...c, stage: k, format: "rally" }, last = k === STAGES.length - 1; return open({ ...s, seed: seed(), players: [...field].sort((a, b) => (tot[b.id] || 0) - (tot[a.id] || 0)).reverse(), me: me.id, title: `Full Race, stage ${k + 1} of ${STAGES.length}`, totals: { ...tot }, reward: reward(s), nextLabel: last ? "Final standings" : "Next stage", onQuit: home, onNext: (rows) => { for (const r of rows) tot[r.id] = (tot[r.id] || 0) + r.pts; if (!last) return run(k + 1); const t = table(field, tot), g = raceResult({ full: true, place: t.findIndex((r) => r.id === me.id) + 1 }); home(); standings(t, me.id, g.give); } }); }; return run(0);
+}
+const table = (players, tot) => players.map((p) => ({ id: p.id, name: p.name, pts: tot[p.id] || 0 })).sort((a, b) => b.pts - a.pts);
+function standings(t, me, give) { const el = over(h("h2", {}, `Steel Ball Run: ${ord(t.findIndex((r) => r.id === me) + 1)} place`), ...t.map((r, i) => h("div", { class: "rx-row" + (r.id === me ? " me" : ""), style: `--i:${i};--c:#fff0;grid-template-columns:28px 1fr auto` }, h("b", {}, String(i + 1)), h("span", {}, r.name), h("u", {}, r.pts + " pts"))), give?.length ? h("div", { class: "rx-give" }, ...give) : null, h("div", { class: "row" }, h("button", { class: "btn start", onclick: () => el.remove() }, "Continue"))); }
+
+// Room: the host opens `sbr-<CODE>` and picks the race; friends join with the code, rivals fill the grid
 export async function raceRoom(joinCode = null) {
-  if (busy) return; busy = true;
-  await models(); busy = false;
-  const host = !joinCode, code = joinCode || Array.from({ length: 4 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.random() * 31 | 0]).join("");
-  const me = (profile().id || "p") + "-" + Math.random().toString(36).slice(2, 6), conn = connect("sbr-" + code, me);
-  const members = new Map([[me, { name: profile().name, look: meLook() }]]);
-  let hostId = host ? me : null, racing = false, box = null, lost = false;
-  const leave = () => { conn.close(); box?.remove(); };
+  const host = !joinCode, code = joinCode || Array.from({ length: 4 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.random() * 31 | 0]).join(""), me = (profile().id || "p") + "-" + Math.random().toString(36).slice(2, 6), conn = connect("sbr-" + code, me), members = new Map([[me, { name: profile().name || "You", look: meLook() }]]), S = raceSet();
+  const pick = { stage: S.map || 0, format: S.format === "rally" || S.format === "full" ? S.format : "gp", laps: S.laps || 3, cls: S.cls ?? 1, level: S.level ?? 1 }; let hostId = host ? me : null, racing = false, box = null, lost = false, closed = false, early = null;
+  const leave = () => { closed = true; conn.close(); box?.remove(); }, seg = (k, list) => h("div", { class: "rs-seg" }, ...list.map(([v, n]) => h("button", { class: pick[k] === v ? "on" : "", onclick: () => { pick[k] = v; draw(); } }, n)));
   const draw = () => {
-    if (racing) return;
-    box?.remove();
-    box = over(h("h2", {}, "Race room ", h("b", {}, code)),
-      h("p", {}, lost ? "The host left." : host ? `Friends join with this code on the Steel Ball Run page. Up to ${MAX} riders, bots fill the rest.` : hostId ? "Waiting for the host to start." : "Looking for the host…"),
+    if (racing || closed) return; box?.remove(); box = over(h("h2", {}, "Race room ", h("b", {}, code)), h("p", {}, lost ? "The host left." : host ? `Friends join with this code on the Steel Ball Run page. Up to ${MAX} riders, rivals fill the rest.` : hostId ? "Waiting for the host to start." : "Looking for the host…"),
       h("div", { class: "sbr-mem" }, ...[...members].map(([id, m]) => h("div", {}, m.name + (id === hostId ? " · host" : "") + (id === me ? " (you)" : "")))),
-      h("div", { class: "row" }, host ? [h("button", { class: "btn start", onclick: () => go([0, 1, 2]) }, "Grand Prix"), ...STAGES.map((s, i) => h("button", { class: "btn", onclick: () => go([i]) }, `Stage ${i + 1}`))] : null,
-        h("button", { class: "btn", onclick: leave }, "Leave")));
+      host ? h("div", { class: "rs-opts" }, h("div", { class: "rs-opt" }, h("span", {}, "Race"), seg("format", [["gp", "Grand Prix"], ["rally", "Rally Stage"], ["full", "Full Race"]])), pick.format === "full" ? null : h("div", { class: "rs-opt" }, h("span", {}, "Map"), seg("stage", STAGES.map((s, i) => [i, s.name]))), h("div", { class: "rs-opt" }, h("span", {}, "Speed"), seg("cls", SPEED.map((s, i) => [i, s.name]))), pick.format === "gp" ? h("div", { class: "rs-opt" }, h("span", {}, "Laps"), seg("laps", [1, 2, 3, 5].map((n) => [n, String(n)]))) : null) : null,
+      h("div", { class: "row" }, host ? h("button", { class: "btn start", onclick: go }, "Start") : null, h("button", { class: "btn", onclick: leave }, "Leave")));
   };
   const hi = (to) => conn.send({ k: "hi", id: me, name: profile().name, look: meLook(), host }, to);
   conn.on((m) => {
-    if (m.k === "hello") hi();
-    else if (m.k === "join") hi(m.id);
+    if (m.k === "hello") hi(); else if (m.k === "join") hi(m.id);
     else if (m.k === "hi") { members.set(m.id, { name: String(m.name || "?").slice(0, 16), look: normalizeLook(m.look || {}) }); if (m.host) { hostId = m.id; lost = false; } draw(); }
-    else if (m.k === "leave") { members.delete(m.id); if (m.id === hostId) { hostId = null; lost = true; } draw(); }
-    else if (m.k === "go" && !host && m.players?.some((q) => q.id === me)) run(m);
+    else if (m.k === "leave") { members.delete(m.id); if (m.id === hostId) { hostId = null; lost = true; } draw(); early?.push(m); } else if (m.k === "go2" && !host && m.players?.some((q) => q.id === me)) run(m); else if (/^(rdy|clk|fin)$/.test(m.k)) early?.push(m);
   });
-  const go = (stages) => {
-    const riders = [...members].slice(0, MAX).map(([id, m]) => ({ id, name: m.name, look: m.look }));
-    const c = { k: "go", stages, at: 0, seed: (Math.random() * 1e9) | 0, players: [...riders, ...botsFor(MAX - riders.length)], totals: {} };
-    conn.send(c); run(c);
-  };
-  const run = (c) => {
-    racing = true; box?.remove();
-    const k = c.at, last = k + 1 >= c.stages.length, gp = c.stages.length > 1;
-    enter(() => new SbrRace({ game: G(), stage: c.stages[k], seed: c.seed + k, players: c.players, me, net: conn, host,
-      title: (gp ? `Grand Prix ${k + 1}/${c.stages.length} · ` : "") + `${STAGES[c.stages[k]].name} · Room ${code}`, nextLabel: !host ? "Back to the room" : last ? "Finish" : "Next stage",
-      onQuit: () => { conn.close(); home(); },
-      onEnd: (res) => {
-        const totals = { ...c.totals }; for (const r of res) totals[r.id] = (totals[r.id] || 0) + r.pts;
-        if (host && !last) { const n = { ...c, at: k + 1, totals }; conn.send(n); return run(n); }
-        racing = false; home(); draw();
-        if (gp && last) standings(table(c.players, totals), me);
-      } }));
+  const go = () => { const riders = [...members].slice(0, MAX).map(([id, m]) => ({ id, name: m.name, look: m.look })), c = { k: "go2", ...pick, full: pick.format === "full", at: 0, seed: seed(), players: [...rivals(MAX - riders.length), ...riders], totals: {} }; if (c.full) { c.stage = 0; c.format = "rally"; } conn.send(c); run(c); };
+  const back = (rows, c) => { racing = false; home(); draw(); if (c.full && rows) { const tot = { ...c.totals }; for (const r of rows) tot[r.id] = (tot[r.id] || 0) + r.pts; standings(table(c.players, tot), me); } };
+  const run = async (c) => {
+    racing = true; box?.remove(); const last = !c.full || c.at >= STAGES.length - 1; early = []; const ev = early; while (busy) await new Promise((r) => setTimeout(r, 60));
+    await open({ stage: c.stage, format: c.format, laps: c.laps, cls: c.cls, level: c.level, seed: c.seed, players: c.players, me, net: conn, host, hostId, early: ev, title: (c.full ? `Full Race, stage ${c.at + 1} of ${STAGES.length}` : FORMATS.find((f) => f.id === c.format).name) + ` · Room ${code}`, totals: c.full ? c.totals : null, nextLabel: !last && host ? "Next stage" : last && c.full ? "Final standings" : "Back to the room", dead: () => closed, onQuit: () => { closed = true; conn.close(); home(); },
+      onNext: !last && !host ? null : (rows) => { if (!last) { const tot = { ...c.totals }; for (const r of rows) tot[r.id] = (tot[r.id] || 0) + r.pts; const n = { ...c, at: c.at + 1, stage: c.at + 1, seed: seed(), totals: tot }; conn.send(n); return run(n); } back(rows, c); } }); if (early === ev) early = null;
   };
   conn.ready.then(draw).catch(() => { conn.close(); G().toast("Could not reach the server."); });
 }

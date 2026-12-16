@@ -801,3 +801,10 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
 - Steel Ball Run bots: only Gyro throws Steel Balls (owner, like the anime); players keep theirs. A Game view must call `input.endTick()` every update, or one key press repeats forever.
 - Race HUD (`src/sbr/speedfx.js`, 2026-12-15): dial with acceleration chevrons, speed streaks (2D canvas), hoof dust, gallop kick (camera `pull` / `fov`). Full-screen layers added straight to `#ui` need
   `#ui > .x { pointer-events: none }` (style.css `#ui > *` is auto), or they eat the click that locks the mouse. `Input.lock` retries for ~1.8 s because Chrome refuses right after Esc.
+- Steel Ball Run racing mode (2026-12-15, `src/sbr/`, replaced the old 3-stage race): `race.js` SbrRace (view: clock, laps / sectors, order, cameras, net, `ev` = every
+  event -> sound + juice + horse clip), `rider.js` physics (drift tiers, boost, draft, air tricks, respawn), `ai.js` rivals, `items.js` coins / crates / items (only Gyro throws
+  balls, owner's rule), `track.js` + `stages.js` 9 courses (data only: add one by adding an entry), `world.js` + `kit.js` landscape (built in steps), `mount.js` horse + rider
+  visuals (clips from `public/models/sbr_horse_anims.glb` retargeted onto whichever horse is loaded), `show.js` podium / results / replay / ghost, `store.js` settings + records
+  (`p.races["map:class"]`), `juice.js`, `audio.js` (own AudioContext, all synthesized), `hud.js`, `controls.js` (keys + touch), `menu.js` setup page (small chunk), `play.js` starts races and rooms.
+  Blender: `blender/sbr_anims.py`, `blender/sbr_props.py` -> `public/models/sbr_*.glb`, sources in `art-src/` (never the ripped horse meshes). Rewards / pass XP: `raceResult` in modes.js.
+  Online rooms: every client simulates its own rider, host runs the rivals, start waits for everyone's `rdy`. Commits for this mode carry no AI trailer (owner).

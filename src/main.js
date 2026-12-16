@@ -44,6 +44,7 @@ import { bossPlayer, bossDef, BOSS_IDS, bossLive } from "./bosses.js";
 import { openEvents, eventsClaimable, recordTrial, TRIAL, starText } from "./events.js";
 import { SKILL, skillGlyph } from "./skills.js";
 import { gfx, pixelRatio, potatoScene, POTATO_FPS } from "./gfx.js";
+import { raceSet, setRaceSet } from "./sbr/store.js";
 import { trailColor, titleOf, grantNamed, titleCls, titlePopup } from "./cosmetics.js";
 import { applyCfgMods, simResult, openSim, simClaimable, rewardTiles } from "./modes.js";
 import { challengeTab } from "./challenge.js";
@@ -168,7 +169,7 @@ class Game {
   // Settings → graphics: resolution + shadows (materials recompile when shadows switch)
   applyGfx() {
     const g = gfx(), R = this.renderer, sh = !g.low;
-    R.setPixelRatio(pixelRatio());
+    R.setPixelRatio(Math.min(pixelRatio(), this.view?.maxPR ?? 9));   // (races have their own graphics setting)
     if (R.shadowMap.enabled !== sh) { R.shadowMap.enabled = sh; this.view?.scene?.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); }
   }
   gpuLost() {
@@ -612,8 +613,8 @@ function gpuBlocked() {
 function applyBarLabels() { document.documentElement.classList.toggle("bar-labels", !!profile().settings.barLabels); }
 applyBarLabels();
 
-// game settings (saved in profile.settings), in tabs (owner): Graphics / Camera / Controls / Interface / Account
-const SET_TABS = [["graphics", "Graphics"], ["camera", "Camera"], ["controls", "Controls"], ["interface", "Interface"], ["account", "Account"]];
+// game settings (saved in profile.settings), in tabs (owner): Graphics / Camera / Controls / Interface / Racing / Account
+const SET_TABS = [["graphics", "Graphics"], ["camera", "Camera"], ["controls", "Controls"], ["interface", "Interface"], ["racing", "Racing"], ["account", "Account"]];
 let setTab = "graphics";
 function settings(input) {
   const box = h("div", { class: "col", style: "gap:8px" });
@@ -648,6 +649,14 @@ function settings(input) {
       h("div", { class: "seg" }, ...[["Illustrated", "art"], ["Classic", "line"]].map(([n, v]) => h("button", {
         class: (profile().settings.techIcons === "line" ? "line" : "art") === v ? "on" : "", onclick: () => { update((q) => (q.settings.techIcons = v)); sfx.ui(); draw(); } }, n))),
       h("div", { class: "muted", style: "font-size:13px" }, "Illustrated shows what each technique is (the fruit, the implant, the blade); Classic uses the simple line symbols.")],
+      racing: () => {
+        const R = raceSet(), set = (o) => { setRaceSet(o); sfx.ui(); draw(); };
+        const pick = (k, list) => h("div", { class: "seg" }, ...list.map(([n, v]) => h("button", { class: R[k] === v ? "on" : "", onclick: () => set({ [k]: v }) }, n)));
+        const vol = (k, n) => h("label", { class: "racevol" }, h("span", {}, n), h("input", { type: "range", min: 0, max: 100, value: Math.round(R[k] * 100), oninput: (e) => setRaceSet({ [k]: e.target.value / 100 }) }));
+        return [h("div", { class: "lbl" }, "Race graphics"), pick("gfx", [["Low", 0], ["Medium", 1], ["High", 2]]), h("div", { class: "muted", style: "font-size:13px" }, "Low has no shadows, less scenery and a shorter view. High draws further and sharper. Applies to the next race."),
+          h("div", { class: "lbl", style: "margin-top:10px" }, "Screen shake and flashes"), pick("calm", [["Full", false], ["Reduced", true]]),
+          h("div", { class: "lbl", style: "margin-top:10px" }, "Race volume"), vol("sfx", "Effects"), vol("music", "Music"), vol("crowd", "Crowd")];
+      },
       account: () => [accountBox(draw)],
     }[setTab]();
     box.append(tabs, ...page.filter(Boolean));
