@@ -256,7 +256,10 @@ export class Terrain {
       const crown = new THREE.BufferGeometry(); crown.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); crown.computeVertexNormals(); crown.translate(0, 8, 0);
       mk(crown, "#3f9a52", kinds.palm, (d, o) => { d.position.set(o.x, this.height(o.x, o.z), o.z); d.scale.setScalar(o.s); d.rotation.set(0.1, o.rot, 0.12); }); }
     if (kinds.rock) mk(new THREE.DodecahedronGeometry(1, 0), S.id === "desert" ? "#a0532f" : "#8b8478", kinds.rock, (d, o) => { d.position.set(o.x, this.height(o.x, o.z) + o.r * 0.3, o.z); d.scale.set(o.r, o.r * 1.1, o.r * 0.9); d.rotation.set(o.rot, o.rot * 2, 0); });
-    if (kinds.log) mk(new THREE.CylinderGeometry(0.45, 0.45, 1, 8).rotateZ(Math.PI / 2), "#7a5232", kinds.log, (d, o) => { d.position.set(o.x, this.height(o.x, o.z) + 0.45, o.z); d.scale.set(o.len, 1, 1); d.rotation.set(0, o.ang + Math.PI / 2, 0); });
+    if (kinds.log) mk(new THREE.CylinderGeometry(0.45, 0.45, 1, 8).rotateZ(Math.PI / 2), "#7a5232", kinds.log, (d, o) => { d.position.set(o.x, this.height(o.x, o.z) + 0.45, o.z); d.scale.set(o.len, 1, 1);
+      // across the trail, where riders trip on it (the trunk runs along local X; + PI/2 laid it ALONG the trail, owner 2026-12-15), tilted with the ground
+      const c = Math.cos(o.ang) * o.len / 2, s = Math.sin(o.ang) * o.len / 2, a = this.height(o.x + c, o.z - s), b = this.height(o.x - c, o.z + s);
+      d.position.y = Math.max(this.height(o.x, o.z), (a + b) / 2) + 0.4; d.rotation.set(0, o.ang, Math.atan2(a - b, o.len), "YZX"); });
     // checkpoints: two posts, a banner and a glowing ring on the ground
     this.cpObjs = this.cps.map((cp, i) => {
       const g = new THREE.Group(), y = this.height(cp.x, cp.z), goal = i === this.cps.length - 1;

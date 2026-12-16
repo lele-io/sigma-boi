@@ -1,10 +1,26 @@
 /* SBR race HUD */
-.sbr-hud { position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: 'RR Body'; }
+#ui > .sbr-hud { pointer-events: none; }   /* beats style.css `#ui > *`: the HUD ate every click, so "Click to lock the mouse" did nothing */
+.sbr-hud { position: absolute; inset: 0; color: #fff; font-family: 'RR Body'; }
 .sbr-top { position: absolute; left: 16px; top: 14px; display: flex; gap: 12px; align-items: center; background: rgba(20, 14, 10, .6); border-radius: 12px; padding: 8px 14px; }
 .sbr-pos { font: 900 34px 'RR Display'; color: #ffd23d; } .sbr-stage { font: 800 15px 'RR Display'; } .sbr-cp { font: 700 13px 'RR Body'; color: #ffe9c8; font-variant-numeric: tabular-nums; }
 .sbr-map { position: absolute; right: 16px; top: 14px; border-radius: 12px; border: 2px solid #ffffff44; }
 .sbr-bot { position: absolute; left: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
-.sbr-speed { font: 900 30px 'RR Display'; text-shadow: 0 2px 0 #0008; }
+/* speedometer + speed streaks (speedfx.js) */
+.sbr-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sbr-dial { position: relative; width: 220px; filter: drop-shadow(0 4px 10px #0007); }
+.sbr-dial svg { display: block; width: 100%; } .sbr-dial svg path { fill: none; }
+.sbr-dial .face { fill: #140d07b8; } .sbr-dial .bed { stroke: #140d07cc; stroke-width: 15; } .sbr-dial .fill { stroke-width: 11; } .sbr-dial .zone { stroke-width: 4; }
+.sbr-dial .ticks path { stroke: #fff; stroke-width: 1.6; } .sbr-dial .ticks .big { stroke-width: 3; }
+.sbr-dial text { fill: #fff; text-anchor: middle; font: 700 12px 'RR Body'; paint-order: stroke; stroke: #140d07; stroke-width: 3px; }
+.sbr-dial .num { font: 700 38px 'RR Display'; stroke-width: 6px; font-variant-numeric: tabular-nums; }
+.sbr-dial .needle path, .sbr-dial .needle circle { fill: #ff4a3d; stroke: #140d07; stroke-width: 1.5; }
+.sbr-chev { position: absolute; left: 100%; bottom: 20px; display: flex; flex-direction: column-reverse; gap: 5px; }
+.sbr-chev i { width: 34px; height: 15px; background: #140d07a8; clip-path: polygon(50% 0, 100% 62%, 100% 100%, 50% 42%, 0 100%, 0 62%); }
+.sbr-chev i.on { background: #7dff6a; } .sbr-chev i.on:nth-child(n+3) { background: #ffd23d; } .sbr-chev i.on:nth-child(5) { background: #ff6a2a; }
+.sbr-dial.down .sbr-chev { scale: 1 -1; } .sbr-dial.down .sbr-chev i.on { background: #ff4a3d; }
+.sbr-gait { text-align: center; margin-top: -8px; font: 700 17px 'RR Display'; text-shadow: 0 2px 0 #0009, 0 0 6px #0008; }
+.sbr-dial.up .sbr-gait { color: #ffe27a; } .sbr-dial.down .sbr-gait { color: #ff8a7a; }
+@media (max-height: 620px) { .sbr-dial { width: 160px; } }
 .sbr-stam { position: relative; width: 260px; height: 24px; border-radius: 9px; background: rgba(20, 14, 10, .65); overflow: hidden; border: 1px solid #ffffff33; }
 .sbr-stam i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #3dbb6a, #9dff7a); } .sbr-stam.spent i { background: #d9304a; }
 .sbr-stam span { position: relative; display: block; text-align: center; font: 800 13px/24px 'RR Body'; }

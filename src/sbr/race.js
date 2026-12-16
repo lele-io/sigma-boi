@@ -13,6 +13,7 @@ import { typing } from "../input.js";
 import { Terrain, STAGES } from "./terrain.js";
 import { makeHorse, animateHorse, makeRider, poseRider, coatFor } from "./horse.js";
 import { h } from "../ui.js";
+import { SpeedFx } from "./speedfx.js";
 import { getModel } from "../assets.js";
 import { horseModel, riderModel, animateRealHorse } from "./models.js";
 
@@ -71,10 +72,11 @@ export class SbrRace {
 
   buildHud() {
     const ui = this.game.ui; this.game.clearUI?.();
-    this.hud = h("div", { class: "sbr-hud" },
+    this.fx = new SpeedFx(this);
+    this.hud = h("div", { class: "sbr-hud" }, this.fx.cv,
       h("div", { class: "sbr-top" }, h("b", { class: "sbr-pos" }, "-"), h("div", {}, h("div", { class: "sbr-stage" }, this.o.title || this.T.S.name), h("div", { class: "sbr-cp" }, ""))),
       h("canvas", { class: "sbr-map", width: 190, height: 190 }),
-      h("div", { class: "sbr-bot" }, h("div", { class: "sbr-speed" }, "0"), h("div", { class: "sbr-stam" }, h("i"), h("span", {}, "Stamina")),
+      h("div", { class: "sbr-bot" }, this.fx.dial, h("div", { class: "sbr-stam" }, h("i"), h("span", {}, "Stamina")),
         h("div", { class: "sbr-keys" }, "W ride · let go to glide · mouse / A D steer · hold SHIFT gallop · SPACE jump · P pause · M twice menu")),
       h("div", { class: "sbr-balls" }, h("div", { class: "sbr-bk" }, "Q"), h("div", { class: "sbr-bl" }, h("b", {}, "STEEL BALLS"), h("div", { class: "sbr-bi" }), h("small", {}, ""))),
       h("div", { class: "sbr-count" }, ""), h("div", { class: "sbr-res", hidden: true }));
@@ -145,7 +147,7 @@ export class SbrRace {
     this.collideRiders();
     this.tickBalls(dt);
     if (this.o.net && go) { this.sendT -= dt; if (this.sendT <= 0) { this.sendT = 1 / 15; this.sendStates(); } }
-    this.updateHud(); this.updateCam(dt);
+    this.fx.update(dt); this.updateHud(); this.updateCam(dt);
     for (const [i, o] of (this.T.cpObjs || []).entries()) { o.ring.material.opacity = i === (this.me?.cp ?? -1) ? 0.55 + 0.35 * Math.sin(this.t * 6) : 0.3; }
   }
   readInput() {
@@ -370,7 +372,6 @@ export class SbrRace {
     const cp = this.T.cps[Math.min(me.cp, this.T.cps.length - 1)], dist = Math.round(Math.hypot(cp.x - me.x, cp.z - me.z));
     const ct = me.done ? "Finished" : `${me.cp === this.T.cps.length - 1 ? "GOAL" : "Checkpoint " + (me.cp + 1)} · ${dist} m · ${fmt(Math.max(0, this.t))}`;
     const C = H.querySelector(".sbr-cp"); if (C.textContent !== ct) C.textContent = ct;
-    H.querySelector(".sbr-speed").textContent = Math.round(me.sp * 3.6) + " km/h";
     // Steel Balls: big panel bottom right, one ball per charge (refilling ones show a ring filling up)
     const B = H.querySelector(".sbr-balls"), bi = B.querySelector(".sbr-bi"), backs = [...me.back].sort((a, b) => a - b);
     if (bi.children.length !== BALLS) { bi.innerHTML = ""; for (let i = 0; i < BALLS; i++) bi.append(h("i")); }
@@ -384,14 +385,14 @@ export class SbrRace {
   updateCam(dt) {
     const r = this.me || this.riders[0];
     if (this.camYaw == null || !this.me) this.camYaw = r.hd;
-    const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw), D = 7, cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
+    const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw), D = 7 + (this.pull = (this.pull || 0) + (this.fx.pull - (this.pull || 0)) * (1 - Math.exp(-dt * 5))), cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
     const want = new THREE.Vector3(r.x - fx * D * cp, r.y + 2.2 + D * sp, r.z - fz * D * cp);
     want.y = Math.max(want.y, this.T.height(want.x, want.z) + 1.5);
     const a = 1 - Math.exp(-dt * 5);
     if (!this.camInit) { this.camPos.copy(want); this.camInit = true; } else this.camPos.lerp(want, 1 - Math.exp(-dt * 14));
     this.camLook.lerp(new THREE.Vector3(r.x + fx * 6, r.y + 1.8, r.z + fz * 6), a * 1.4 > 1 ? 1 : a * 1.4);
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
-    this.camera.fov = 62 + Math.min(1, r.sp / GALLOP) * 10; this.camera.updateProjectionMatrix();
+    this.camera.fov = 62 + Math.min(1, r.sp / GALLOP) * 12 + (this.fovK = (this.fovK || 0) + (this.fx.fov - (this.fovK || 0)) * (1 - Math.exp(-dt * 6))); this.camera.updateProjectionMatrix();
     for (const q of this.riders) { const d = this.camera.position.distanceTo(q.horse.position); q.tag.visible = !q.mine && d > 7; q.tag.material.opacity = Math.min(1, (d - 7) / 6) * (q.gone ? 0.3 : 1); }
     this.T.sky?.position.set(this.camPos.x, 0, this.camPos.z);
     this.sun.position.set(r.x + 80, r.y + 140, r.z + 40); this.sun.target.position.set(r.x, r.y, r.z);
@@ -418,7 +419,7 @@ export class SbrRace {
 
   resize(w, h2) { this.camera.aspect = w / h2; this.camera.updateProjectionMatrix(); }
   dispose() {
-    removeEventListener("keydown", this.esc); this.off?.(); this.hud?.remove(); const I2 = this.game.input; if (I2.onLockChange === this.lockFn) { I2.onLockChange = this.prevLock || null; I2.setWantLock(false); }
+    removeEventListener("keydown", this.esc); this.off?.(); this.fx.dispose(); this.hud?.remove(); const I2 = this.game.input; if (I2.onLockChange === this.lockFn) { I2.onLockChange = this.prevLock || null; I2.setWantLock(false); }
     this.scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { if (m.map !== _glow) m.map?.dispose?.(); m.dispose?.(); } });
   }
 }

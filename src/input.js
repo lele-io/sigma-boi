@@ -70,7 +70,15 @@ export class Input {
   // a refused lock (e.g. too soon after leaving one) used to switch locking off for good; now only 3 refusals in a row do
   // (a browser that never allows it), and any successful lock resets the count
   get lockFailed() { return this.lockFails >= 3; }
-  lock() { if (this.locked) return; const fail = () => { this.lockFails = (this.lockFails || 0) + 1; }; try { const r = this.el.requestPointerLock?.(); r?.catch?.(fail); } catch (_) { fail(); } }
+  // Chrome refuses for about 1.3 s after Esc: ask again a few times (one click / Resume is enough), and only then count it as a refusal
+  lock(tries = 6) {
+    clearTimeout(this.lockRetry); if (this.locked) return;
+    const fail = () => {
+      if (tries > 0 && this.wantLock && !this.altHeld) { clearTimeout(this.lockRetry); this.lockRetry = setTimeout(() => { if (this.wantLock && !this.altHeld) this.lock(tries - 1); }, 300); }
+      else this.lockFails = (this.lockFails || 0) + 1;
+    };
+    try { const r = this.el.requestPointerLock?.(); r?.catch?.(fail); } catch (_) { fail(); }
+  }
   unlock() { if (this.locked) document.exitPointerLock(); }
   setWantLock(on) { this.wantLock = on; if (on && !this.altHeld) this.lock(); else if (!on) this.unlock(); }
   down(code) { return this.enabled && this.keys.has(code) && !typing(); }

@@ -799,3 +799,5 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   - `grant` (pass.js) pays event tokens itself: never add `r.tok` again next to it (Simulation rewards paid double for a few hours).
 - A new technique needs BOTH icons: `ART` (techart.js, illustrated) and `G` (skills.js, line glyph: Classic setting + liberation emblem); the nine JoJo ones were added 2026-12-15.
 - Steel Ball Run bots: only Gyro throws Steel Balls (owner, like the anime); players keep theirs. A Game view must call `input.endTick()` every update, or one key press repeats forever.
+- Race HUD (`src/sbr/speedfx.js`, 2026-12-15): dial with acceleration chevrons, speed streaks (2D canvas), hoof dust, gallop kick (camera `pull` / `fov`). Full-screen layers added straight to `#ui` need
+  `#ui > .x { pointer-events: none }` (style.css `#ui > *` is auto), or they eat the click that locks the mouse. `Input.lock` retries for ~1.8 s because Chrome refuses right after Esc.
