@@ -3,7 +3,7 @@
 import { profile, update } from "../save.js";
 import { gfx } from "../gfx.js";
 
-export const RACE_DEF = { gfx: 1, calm: false, sfx: 0.8, music: 0.6, crowd: 0.6, cam: 0, format: "gp", cls: 1, level: 1, laps: 3, map: 0 };
+export const RACE_DEF = { gfx: 1, calm: false, sfx: 0.8, music: 0.6, crowd: 0.6, cam: 0, format: "gp", cls: 1, level: 1, laps: 3, map: 0, bump: true };
 export const raceSet = () => ({ ...RACE_DEF, ...(gfx().low || gfx().perf ? { gfx: 0 } : {}), ...(profile().settings?.race || {}) });
 export const setRaceSet = (o) => update((p) => { (p.settings ||= {}).race = { ...(p.settings.race || {}), ...o }; });
 // p.races["<map>:<class>"] = { lap, rally, sec: [3] } in seconds

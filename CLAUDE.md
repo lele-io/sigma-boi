@@ -812,3 +812,11 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   explains every choice in one sentence and shows time RANGES (`timeOf` in stages.js, owner's ask). Route map on the Simulation page = `usmap.js` (manga style). The mouse locks on Start,
   Esc = pause, freed for menus / podium. Riders are merged into two meshes (`mergeAvatar` in horse.js: ~70 skinned pieces each with a skeleton took 11 of 14 ms a frame); outline pieces are
   told apart by `side === BackSide`. Replay TV cameras stand on the track edge (`Finale.spot`). Test without a browser window of the owner's: frozen copy of the worktree on its own port.
+  2026-12-16 batch 2: shortcuts never gate on the nearest track sample (`nearCut` = any cut whose `box` holds the point; Michigan's first cut passes another stretch
+  and killed you "out" there, then every respawn was `lost` = infinite death loop); a rider stays on a cut (`cutOn`, 9 m, k 0.04..0.96) across track it crosses; respawn
+  sets `prog` to the spot it drops you (`safe` on track, `safeP` on a cut unless you fell again within 4 s). Items carry `pw` (0 leader .. 1 last, `Items.power`, sent in
+  `use`): carrot / Spirit Gallop / storm / hit spin + coins scale with it (`Rider.hit(kind, from, pw)`). Hit words name the item (`GOT` / `GAVE` in race.js). Setting
+  `bump` (raceSet, setup page, room host, pause menu offline): off = no contacts except Spirit Gallop trampling; on = `contacts` also shoves the rammed rider along the
+  closing line. Grid = last race's finishing order (play.js `lastOrder` / room `order`, filled by `o.onRows` in race.dispose; bots matched by name). New York `skyline`
+  blocks on the course / a cut are left out (`MARKS.skyline({ keep })`), the rest within 60 m are solid. With no horse models uploaded `Mount` throws (no "Body"): local tests
+  need `|| horse` patched in temporarily.

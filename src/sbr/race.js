@@ -21,6 +21,9 @@ import { raceSet, setRaceSet, recOf } from "./store.js";
 
 export const RIVALS = ["Gyro Zeppeli", "Johnny Joestar", "Diego Brando", "Hot Pants", "Pocoloco", "Sandman", "Mountain Tim", "Dot Haggar", "Norisuke IV", "Fritz von Stroheim", "Baba Yaga", "Gaucho"];
 const INTRO = -7.4, GRID = -3.9, FORWARD = new Set(["hit", "fall", "drop", "trick", "land", "start", "boost", "block", "takeoff"]), CAMS = ["Chase", "Close", "First person"];
+// who hit you and with what (owner 2026-12-16: "Gyro got you" said nothing about how)
+const GOT = { trap: (n) => `${n} spiked you!`, ball: (n) => `${n} hit you with a Steel Ball!`, homing: (n) => `${n}'s Golden Spin got you!`, hunter: (n) => `${n}'s Lead Hunter flattened you!`, star: (n) => `${n} trampled you!` };
+const GAVE = { trap: (n) => `You spiked ${n}!`, ball: (n) => `Steel Ball hit ${n}!`, homing: (n) => `Golden Spin hit ${n}!`, hunter: (n) => `Lead Hunter flattened ${n}!`, star: (n) => `You trampled ${n}!` };
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), NONE = { steer: 0, gas: false, brake: false, drift: false, item: false };
 
 export class SbrRace {
@@ -63,7 +66,7 @@ export class SbrRace {
   goodies(s, a, b) { return this.items.goodies(s, a, b, this.thinking); }
   bad(s, b) { return this.items.bad(s, b); }
   humanGap(r) { let g = 1e9; for (const o of this.riders) if (!o.bot && !o.gone && !o.done) { const d = r.prog - o.prog; if (Math.abs(d) < Math.abs(g)) g = d; } return g === 1e9 ? 0 : g; }
-  strike(v, kind, from) { v.hit(kind, from || null); }
+  strike(v, kind, from, pw) { v.hit(kind, from || null, pw); }
   send(m) { this.o.net?.send(m); }
   get net() { return this.o.net; }
   // ---------------------------------------------------------------- what happens
@@ -92,7 +95,7 @@ export class SbrRace {
       case "tick": if (me) A.play("tick", d); break;
       case "got": if (me) { A.play("got"); J.word(ITEMS[d.it].name, "side", 900); } break;
       case "use": this.useFx(r, d, me, snd, see); break;
-      case "stormed": if (me) { A.play("storm"); J.word("Storm!", "pop sky", 1200); J.shake(0.3); } break;
+      case "stormed": if (me) { A.play("storm"); J.word("Storm!", "pop sky", 1200); if (d.from && d.from !== r) J.word(`${d.from.name}'s storm slowed you`, "side small", 1600); J.shake(0.3); } break;
       case "steel": snd("steel"); break;
       case "warn": if (me) { this.hud?.warn(d.it); A.play(d.it === "hunter" ? "hunter" : "warn"); } break;
       case "boom": A.play("hit", { v: Math.max(0.35, v) }); if (dist < 200) { J.impact(d.x, y + 1.2, d.z, "#ff5a6a"); J.dustRing(d.x, y, d.z, 26, 2.6, "#ffb9a8"); J.ring(d.x, y, d.z, 18, "#ff5a6a", 0.6); } J.shake(me ? 0.7 : v); break;
@@ -112,11 +115,11 @@ export class SbrRace {
   }
   hitFx(r, d, me, snd, see) {
     const J = this.J, by = d.from; r.m.play("stumble_spinout", { speed: r.spin0 > 1 ? 1 : 1.4, fade: 0.04 }); snd("hit"); if (see) { J.impact(r.x, r.y + 1.4, r.z); J.coinSpray(r.x, r.y + 1.6, r.z, d.n || 0, r.gy ?? r.y); J.dustRing(r.x, r.y, r.z, 12, 1.4, this.dustC(r)); }
-    if (me) { J.hitstop(0.07); J.flash("#fff", 0.5, 180); J.shake(0.75); J.word({ trap: "Caltrops!", crack: "Thin ice!", tumble: "Tumbleweed!", tornado: "Tornado!" }[d.kind] || "Ouch!", "pop red", 900); if (by && by !== r) J.word(`${by.name} got you`, "side small", 1300); if (this.C.touch) navigator.vibrate?.([60, 30, 60]); }
-    else if (by && by === this.me && !this.replay) { this.A.play("hitGood"); J.hitstop(0.04); J.word("HIT!", "pop gold", 800); J.word(r.name, "side", 1200); }
+    if (me) { J.hitstop(0.07); J.flash("#fff", 0.5, 180); J.shake(0.75); J.word({ trap: "Spiked!", crack: "Thin ice!", tumble: "Tumbleweed!", tornado: "Tornado!", ball: "Steel Ball!", homing: "Golden Spin!", hunter: "Lead Hunter!", star: "Trampled!" }[d.kind] || "Ouch!", "pop red", 900); if (by && by !== r) J.word((GOT[d.kind] || ((n) => `${n} got you!`))(by.name), "side small", 1600); if (this.C.touch) navigator.vibrate?.([60, 30, 60]); }
+    else if (by && by === this.me && !this.replay) { this.A.play("hitGood"); J.hitstop(0.04); J.word("HIT!", "pop gold", 800); J.word((GAVE[d.kind] || ((n) => `You hit ${n}!`))(r.name), "side", 1400); }
   }
   useFx(r, d, me, snd, see) {
-    const J = this.J; if (/ball|homing|hunter/.test(d.it)) { r.m.throwArm(); snd(d.it === "hunter" ? "hunter" : "throw"); if (me) { J.punch(6); J.shake(0.12); } if (see) J.ring(r.x, r.y + 1.5, r.z, 4, d.it === "homing" ? "#ffd23d" : "#cfe6ff", 0.25); }
+    const J = this.J; if (me && d.pw >= 0.5) J.word(d.pw >= 0.85 ? "Comeback power: MAX" : "Comeback power", "top gold", 1100); if (/ball|homing|hunter/.test(d.it)) { r.m.throwArm(); snd(d.it === "hunter" ? "hunter" : "throw"); if (me) { J.punch(6); J.shake(0.12); } if (see) J.ring(r.x, r.y + 1.5, r.z, 4, d.it === "homing" ? "#ffd23d" : "#cfe6ff", 0.25); }
     else if (d.it === "trap") snd("drop"); else if (d.it === "carrot") snd("carrot"); else if (d.it === "star") { A0(this, r, "star", me); if (see) J.burst(r.x, r.y + 1.4, r.z, 30, { c: "#7dffea", v: 10 }); if (me) { J.flash("#7dffea", 0.35, 400); J.punch(16, 1); J.word("SPIRIT GALLOP", "pop teal", 1100); } } else if (d.it === "storm") { snd("storm"); if (me) J.word("Storm sent", "side sky", 900); }
   }
   // ---------------------------------------------------------------- the clock
@@ -199,7 +202,7 @@ export class SbrRace {
   }
   setPaused(on) {
     if (this.over || this.t < GRID) return; this.menu = on; if (!this.C.touch) this.game.input.setWantLock(!on); this.paused = on && !this.o.net; const M = this.menuEl; M.hidden = !on; M.replaceChildren(); this.A.c?.[this.paused ? "suspend" : "resume"]?.(); if (!on) return;
-    M.append(h("div", { class: "rx-card" }, h("h2", {}, this.o.net ? "Menu" : "Paused"), this.o.net ? h("p", {}, "The race goes on.") : null, h("button", { class: "btn start", onclick: () => this.setPaused(false) }, "Resume"), this.o.onAgain && !this.o.net ? h("button", { class: "btn", onclick: () => this.o.onAgain() }, "Restart") : null, h("button", { class: "btn", onclick: () => this.quit() }, "Leave race")));
+    M.append(h("div", { class: "rx-card" }, h("h2", {}, this.o.net ? "Menu" : "Paused"), this.o.net ? h("p", {}, "The race goes on.") : null, h("button", { class: "btn start", onclick: () => this.setPaused(false) }, "Resume"), this.o.onAgain && !this.o.net ? h("button", { class: "btn", onclick: () => this.o.onAgain() }, "Restart") : null, this.o.format !== "tt" && !this.o.net ? h("button", { class: "btn", onclick: (e) => { this.o.bump = this.o.bump === false; setRaceSet({ bump: this.o.bump }); e.target.textContent = `Collisions: ${this.o.bump ? "on" : "off"}`; } }, `Collisions: ${this.o.bump === false ? "off" : "on"}`) : null, h("button", { class: "btn", onclick: () => this.quit() }, "Leave race")));
   }
   quit() { if (this.left) return; this.left = true; this.over = true; this.send({ k: "fin", id: this.o.me, t: 9999 }); this.o.onQuit(); }
   // ---------------------------------------------------------------- online
@@ -226,7 +229,7 @@ export class SbrRace {
   }
   resize(w, hh) { this.camera.aspect = w / hh; this.camera.updateProjectionMatrix(); }
   dispose() {
-    if (this.dead) return; this.dead = true; this.game.input.onLockChange = null; this.game.input.setWantLock(false); document.removeEventListener("visibilitychange", this.hb); this.off?.(); this.C?.dispose(); this.A?.dispose(); this.fin?.dispose(); for (const r of this.riders || []) r.m?.dispose(); this.J?.dispose(); this.items?.dispose(); this.hud?.dispose(); this.world.dispose(); clearBakes();
+    if (this.dead) return; this.dead = true; if (this.fin && !this.left) try { this.o.onRows?.(this.rows || this.table()); } catch (e) { /* the next grid just keeps its order */ } this.game.input.onLockChange = null; this.game.input.setWantLock(false); document.removeEventListener("visibilitychange", this.hb); this.off?.(); this.C?.dispose(); this.A?.dispose(); this.fin?.dispose(); for (const r of this.riders || []) r.m?.dispose(); this.J?.dispose(); this.items?.dispose(); this.hud?.dispose(); this.world.dispose(); clearBakes();
   }
 }
 const A0 = (R, r, n, me) => R.A.play(n, { v: me ? 1 : 0.4 });

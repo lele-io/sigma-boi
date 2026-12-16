@@ -62,19 +62,22 @@ export class Items {
     if (/carrot/.test(k)) return !r.boost && !r.drift && Math.abs(R.T.curv[R.T.at(r.N.s + 25).j]) < 0.008; return true;
   }
   ahead(r, far, cone) { let b = null, bd = far; for (const o of this.R.riders) { if (o === r || o.done || o.dead || o.gone) continue; const dx = o.x - r.x, dz = o.z - r.z, d = Math.hypot(dx, dz); if (d < bd && d > 3 && Math.abs(angle(Math.atan2(dx, dz) - r.hd)) < cone && o.prog > r.prog) { b = o; bd = d; } } return b; }
+  // 0 in the lead .. 1 in last place: items used further back are stronger (owner 2026-12-16), decided by the user and sent with `use`
+  power(r) { const R = this.R, n = R.riders.filter((o) => !o.gone).length; return n > 1 ? clamp((R.place(r) - 1) / (n - 1), 0, 1) : 0; }
   use(r) {
     const k = r.item; if (!k || r.roll > 0 || r.spin > 0 || r.dead > 0) return false; if (k === "carrot3" && --r.count > 0) { /* keeps the rest */ } else r.item = null;
-    const m = { k: "use", id: r.id, it: k === "carrot3" ? "carrot" : k, x: r.x, z: r.z, hd: r.hd, sp: r.sp, p: r.prog, d: r.N.d }; if (k === "homing") m.to = (this.ahead(r, 140, 1.3) || this.next(r))?.id; if (k === "hunter") m.to = this.R.riders.filter((o) => !o.done && o !== r).sort((a, b) => b.prog - a.prog)[0]?.id;
+    const m = { k: "use", id: r.id, it: k === "carrot3" ? "carrot" : k, x: r.x, z: r.z, hd: r.hd, sp: r.sp, p: r.prog, d: r.N.d, pw: Math.round(this.power(r) * 100) / 100 }; if (k === "homing") m.to = (this.ahead(r, 140, 1.3) || this.next(r))?.id; if (k === "hunter") m.to = this.R.riders.filter((o) => !o.done && o !== r).sort((a, b) => b.prog - a.prog)[0]?.id;
     this.R.net?.send(m); this.act(m); return true;
   }
   next(r) { return this.R.riders.filter((o) => o !== r && !o.done && !o.gone && o.prog > r.prog).sort((a, b) => a.prog - b.prog)[0]; }
   act(m) {
-    const R = this.R, T = R.T, r = R.by(m.id); if (!r) return; R.ev("use", r, m); const own = R.owns(r);
-    if (m.it === "carrot") { if (own) { r.addBoost(1.28, 1.45, "carrot"); r.st = Math.min(1, r.st + 0.2); } }
-    else if (m.it === "star") { r.star = 6.5; r.spin = 0; }
-    else if (m.it === "storm") { for (const o of R.riders) if (o !== r && o.prog > r.prog && !o.done && !(o.star > 0) && R.owns(o)) { o.slow = 3.1; R.ev("stormed", o, { from: r }); } }
-    else if (m.it === "trap") { const p = T.at(m.p - 4.5, clamp(m.d, -T.w[T.at(m.p).j] - 2, T.w[T.at(m.p).j] + 2)), g = prop("Caltrops") || join2([part(ico(0.6), "#a99ad0")]); g.position.set(m.x - Math.sin(m.hd) * 4.5, 0, m.z - Math.cos(m.hd) * 4.5); const N = T.nearest(g.position.x, g.position.z); g.position.y = T.height(g.position.x, g.position.z, N); g.scale.setScalar(1.5); R.scene.add(g); this.traps.push({ g, x: g.position.x, z: g.position.z, s: N.s, d: N.d, t: 0, by: r, id: `${m.id}:${Math.round(m.p)}` }); void p; }
-    else { const g = new THREE.Group(), b = prop("SteelBall") || join2([part(ico(0.55, 2), "#b9c6d4")]); b.scale.setScalar(m.it === "hunter" ? 3 : 1.35); g.add(b); g.position.set(m.x + Math.sin(m.hd) * 2.6, r.y + 1, m.z + Math.cos(m.hd) * 2.6); R.scene.add(g); this.flying.push({ g, b, it: m.it, by: r, to: R.by(m.to), x: g.position.x, z: g.position.z, hd: m.hd, v: Math.max(m.sp, 12) + (m.it === "ball" ? 26 : m.it === "homing" ? 22 : 44), t: 0, s: m.p, d: m.d, hop: 0 }); }
+    const R = this.R, T = R.T, r = R.by(m.id); if (!r) return; R.ev("use", r, m); const own = R.owns(r), pw = m.pw ?? 0.5;
+    // in the lead: carrot ×1.2 for 1.1 s, Spirit Gallop 5 s, storm 2.3 s, hits spin 0.8 s; in last place ×1.34 for 2 s, 8.5 s, 4.2 s, 1.4 s
+    if (m.it === "carrot") { if (own) { r.addBoost(1.2 + 0.14 * pw, 1.1 + 0.9 * pw, "carrot"); r.st = Math.min(1, r.st + 0.12 + 0.18 * pw); } }
+    else if (m.it === "star") { r.star = 5 + 3.5 * pw; r.starPw = pw; r.spin = 0; }
+    else if (m.it === "storm") { for (const o of R.riders) if (o !== r && o.prog > r.prog && !o.done && !(o.star > 0) && R.owns(o)) { o.slow = 2.3 + 1.9 * pw; R.ev("stormed", o, { from: r }); } }
+    else if (m.it === "trap") { const p = T.at(m.p - 4.5, clamp(m.d, -T.w[T.at(m.p).j] - 2, T.w[T.at(m.p).j] + 2)), g = prop("Caltrops") || join2([part(ico(0.6), "#a99ad0")]); g.position.set(m.x - Math.sin(m.hd) * 4.5, 0, m.z - Math.cos(m.hd) * 4.5); const N = T.nearest(g.position.x, g.position.z); g.position.y = T.height(g.position.x, g.position.z, N); g.scale.setScalar(1.5); R.scene.add(g); this.traps.push({ g, x: g.position.x, z: g.position.z, s: N.s, d: N.d, t: 0, by: r, pw, id: `${m.id}:${Math.round(m.p)}` }); void p; }
+    else { const g = new THREE.Group(), b = prop("SteelBall") || join2([part(ico(0.55, 2), "#b9c6d4")]); b.scale.setScalar(m.it === "hunter" ? 3 : 1.35); g.add(b); g.position.set(m.x + Math.sin(m.hd) * 2.6, r.y + 1, m.z + Math.cos(m.hd) * 2.6); R.scene.add(g); this.flying.push({ g, b, it: m.it, by: r, to: R.by(m.to), x: g.position.x, z: g.position.z, hd: m.hd, v: Math.max(m.sp, 12) + (m.it === "ball" ? 26 : m.it === "homing" ? 22 : 44), t: 0, s: m.p, d: m.d, hop: 0, pw }); }
   }
   update(dt, t) {
     const R = this.R, T = R.T, near = (r, o, d) => Math.abs(o.x - r.x) < d && Math.abs(o.z - r.z) < d && Math.hypot(o.x - r.x, o.z - r.z) < d;
@@ -89,7 +92,7 @@ export class Items {
     for (const L of [this.coins, this.boxes]) for (const c of L) if (c.t > 0) c.t -= dt;
     this.coins.forEach((c, i) => { const k = c.t > 0 ? (c.t < 0.3 ? 1 - c.t / 0.3 : 0) : 1; _m.compose(_v.set(c.x, c.y + Math.sin(t * 3 + i) * 0.08, c.z), _q.setFromEuler(_e.set(0, t * 3.2 + i * 0.3, 0)), _s.setScalar(k || 0.0001)); this.cm.setMatrixAt(i, _m); this.cl.setMatrixAt(i, _m); });
     this.boxes.forEach((b, i) => { const k = b.t > 0 ? (b.t < 0.35 ? (1 - b.t / 0.35) * 1.15 : 0) : 1; _m.compose(_v.set(b.x, b.y + Math.sin(t * 2.2 + b.r) * 0.16, b.z), _q.setFromEuler(_e.set(0.25 * Math.sin(t * 1.3 + i), t * 1.1 + i, 0.25)), _s.setScalar(k * 0.92 || 0.0001)); this.bm.setMatrixAt(i, _m); this.bl.setMatrixAt(i, _m); }); for (const m of [this.cm, this.cl, this.bm, this.bl]) m.instanceMatrix.needsUpdate = true;
-    for (let i = this.traps.length - 1; i >= 0; i--) { const q = this.traps[i]; q.t += dt; let gone = q.t > 70; for (const r of R.riders) if (!r.dead && !r.air && !(r === q.by && q.t < 1) && near(r, q, 1.7)) { gone = true; if (R.owns(r)) { R.strike(r, "trap", q.by); } R.J?.burst(q.x, r.y + 0.5, q.z, 10, { c: "#c9c2e8" }); break; } if (gone) { R.scene.remove(q.g); this.traps.splice(i, 1); } }
+    for (let i = this.traps.length - 1; i >= 0; i--) { const q = this.traps[i]; q.t += dt; let gone = q.t > 70; for (const r of R.riders) if (!r.dead && !r.air && !(r === q.by && q.t < 1) && near(r, q, 1.7)) { gone = true; if (R.owns(r)) { R.strike(r, "trap", q.by, q.pw); } R.J?.burst(q.x, r.y + 0.5, q.z, 10, { c: "#c9c2e8" }); break; } if (gone) { R.scene.remove(q.g); this.traps.splice(i, 1); } }
     for (let i = this.flying.length - 1; i >= 0; i--) if (this.fly(this.flying[i], dt)) { const f = this.flying[i]; R.scene.remove(f.g); this.flying.splice(i, 1); }
   }
   fly(f, dt) {
@@ -97,7 +100,7 @@ export class Items {
     if (f.it === "hunter") {   // high over the track, then straight down on the leader
       const q = f.to; if (!q || q.done || q.gone) return f.t > 1; const gap = q.prog - f.s, v = clamp(gap * 1.1, q.sp + 26, 105); if (gap > 5) { f.s += v * dt; const p = T.at(f.s, 0); const k = Math.min(1, f.t / 0.5); f.x += (p.x - f.x) * Math.min(1, dt * 9 * k + k * 0.3); f.z += (p.z - f.z) * Math.min(1, dt * 9 * k + k * 0.3); f.g.position.set(f.x, p.y + 1 + 6 * k, f.z); if (q.mine && gap < 150 && !f.warn) { f.warn = 1; R.ev("warn", q, { it: "hunter" }); } R.J?.glow.add({ x: f.x, y: f.g.position.y, z: f.z, spr: 2, s0: 3, s1: 0.4, life: 0.4, c: "#ff5a6a", hot: 1.6 }); return f.t > 14; }
       f.dive = (f.dive || 0) + dt; const k = f.dive / 0.55; f.x += (q.x - f.x) * Math.min(1, dt * 16); f.z += (q.z - f.z) * Math.min(1, dt * 16); f.g.position.set(f.x, q.y + 7 * (1 - k * k) + 1, f.z); if (k < 1) return false;
-      R.ev("boom", q, { x: f.x, z: f.z }); for (const r of R.riders) if (Math.hypot(r.x - f.x, r.z - f.z) < 6 && R.owns(r)) R.strike(r, "hunter", f.by); return true;
+      R.ev("boom", q, { x: f.x, z: f.z }); for (const r of R.riders) if (Math.hypot(r.x - f.x, r.z - f.z) < 6 && R.owns(r)) R.strike(r, "hunter", f.by, f.pw); return true;
     }
     if (f.it === "homing") {
       const q = f.to, dq = q && !q.done && !q.gone ? Math.hypot(q.x - f.x, q.z - f.z) : 1e9; let want; if (dq < 26) want = Math.atan2(q.x + Math.sin(q.hd) * q.sp * 0.12 - f.x, q.z + Math.cos(q.hd) * q.sp * 0.12 - f.z); else { const N = f.N = T.nearest(f.x, f.z, f.N?.j ?? -1), p = T.at(N.s + 16, T.line[N.j] * 0.6); want = Math.atan2(p.x - f.x, p.z - f.z); }
@@ -106,7 +109,7 @@ export class Items {
     f.x += Math.sin(f.hd) * f.v * dt; f.z += Math.cos(f.hd) * f.v * dt; const N = f.N = T.nearest(f.x, f.z, f.N?.j ?? -1), e = Math.abs(N.d) - T.w[N.j];
     if (f.it === "ball" && e > 1.2) { const a = Math.atan2(T.tx[N.j], T.tz[N.j]); f.hd = 2 * a - f.hd; const k = -(e - 1.1) * Math.sign(N.d); f.x += -T.tz[N.j] * k; f.z += T.tx[N.j] * k; f.hop = (f.hop || 0) + 1; R.ev("steel", f.by, f); if (f.hop > 5) return true; }
     const gy = T.height(f.x, f.z, N) + 0.72; f.y = f.y == null ? gy : Math.max(gy, f.y - 14 * dt); f.g.position.set(f.x, f.y, f.z); if (R.J && (f.em = (f.em || 0) + dt) > 0.03) { f.em = 0; R.J.glow.add({ x: f.x, y: f.y, z: f.z, spr: f.it === "homing" ? 1 : 2, s0: 1.5, s1: 0.2, life: 0.32, c: f.it === "homing" ? "#ffd23d" : "#bfe0ff", hot: 1.5 }); R.J.puff(f.x, f.y - 0.5, f.z, { s0: 0.3, s1: 0.8, life: 0.35 }); }
-    for (const r of R.riders) if (!r.dead && !r.gone && !(r === f.by && f.t < 0.6) && Math.hypot(r.x - f.x, r.z - f.z) < 1.75 && Math.abs(r.y + 1 - f.y) < 2.2) { if (R.owns(r)) R.strike(r, f.it, f.by); return true; }
+    for (const r of R.riders) if (!r.dead && !r.gone && !(r === f.by && f.t < 0.6) && Math.hypot(r.x - f.x, r.z - f.z) < 1.75 && Math.abs(r.y + 1 - f.y) < 2.2) { if (R.owns(r)) R.strike(r, f.it, f.by, f.pw); return true; }
     for (let i = 0; i < this.traps.length; i++) if (Math.hypot(this.traps[i].x - f.x, this.traps[i].z - f.z) < 1.6) { R.scene.remove(this.traps[i].g); this.traps.splice(i, 1); R.ev("steel", f.by, f); return true; }
     if (f.it === "homing" && R.near(f.x, f.z).some((o) => Math.hypot(o.x - f.x, o.z - f.z) < o.r + 0.4)) return true; return f.t > (f.it === "ball" ? 5 : 9);
   }

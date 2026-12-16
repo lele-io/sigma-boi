@@ -17,17 +17,18 @@ export class Rider {
   get speedK() { return this.sp / this.race.top; }
   addBoost(k, t, why) { if (this.boost && this.boost.k * 0.98 > k && this.boost.t > t) return; this.boost = { k: Math.max(k, this.boost?.k || 0), t: Math.max(t, this.boost?.t || 0), t0: t, why }; this.race.ev("boost", this, { k, t, why }); }
   // knocked into a spin: short, then a moment nobody can hit you
-  hit(kind, from) {
+  // pw 0..1 = how far back the thrower was when they used the item: items from the back of the field hit harder (owner 2026-12-16)
+  hit(kind, from, pw = 0.5) {
     if (this.inv > 0 || this.star > 0 || this.dead > 0 || this.done) { this.race.ev("block", this, { kind, from }); return false; }
-    const n = Math.min(this.coins, 3); this.coins -= n; this.spin = kind === "bump" ? 0.75 : 1.1; this.spin0 = this.spin; this.inv = this.spin + 1.7; this.sp *= 0.36; this.drift = null; this.boost = null; this.draft = this.sling = 0; this.race.ev("hit", this, { kind, from, n }); return true;
+    const bump = kind === "bump" || !from, n = Math.min(this.coins, bump ? 3 : 2 + Math.round(pw * 2)); this.coins -= n; this.spin = kind === "bump" ? 0.75 : bump ? 1.1 : 0.8 + 0.6 * pw; this.spin0 = this.spin; this.inv = this.spin + 1.7; this.sp *= bump ? 0.36 : 0.44 - 0.14 * pw; this.drift = null; this.boost = null; this.draft = this.sling = 0; this.race.ev("hit", this, { kind, from, n }); return true;
   }
-  respawn(why) { if (this.dead > 0) return; this.dead = RESPAWN; this.drift = this.boost = null; this.spin = 0; this.sp = 0; this.px = this.pz = 0; this.coins = Math.max(0, this.coins - 2); this.race.ev("fall", this, { why }); }
+  respawn(why) { if (this.dead > 0) return; this.dead = RESPAWN; this.cutOn = null; this.back = this.safeP && !(this.race.t - (this.dropAt ?? -99) < 4) ? this.safeP : null; this.drift = this.boost = null; this.spin = 0; this.sp = 0; this.px = this.pz = 0; this.coins = Math.max(0, this.coins - 2); this.race.ev("fall", this, { why }); }
   step(I, dt) {
     const R = this.race, T = R.T, top0 = R.top;
     for (const k of ["inv", "star", "slow"]) if (this[k] > 0 && (this[k] -= dt) <= 0) { this[k] = 0; if (k === "star") R.ev("starEnd", this); }
     if (this.dead > 0) {   // fallen: lifted back over the track, dropped from the sky
-      const b = this.dead; this.dead -= dt; if (b > 0.85 && this.dead <= 0.85) { const p = T.at(this.safe, 0); this.x = p.x; this.z = p.z; this.hd = Math.atan2(p.tx, p.tz); this.N = T.nearest(p.x, p.z); this.yaw = 0; }
-      const g = T.height(this.x, this.z, this.N); if (this.dead < 0.85) this.y = g + 9 * Math.max(0, this.dead / 0.85) ** 2; if (this.dead <= 0) { this.dead = 0; this.y = this.gy = g; this.air = 0; this.vy = this.vg = 0; this.sp = top0 * 0.35; this.inv = 1.6; this.gain = 0; this.lost = 0; R.ev("drop", this); } this.progress(dt, true); return;
+      const b = this.dead; this.dead -= dt; if (b > 0.85 && this.dead <= 0.85) { const B = this.back; if (B) { this.x = B.x; this.z = B.z; this.hd = B.hd; this.prog = B.prog; } else { const p = T.at(this.safe, 0); this.x = p.x; this.z = p.z; this.hd = Math.atan2(p.tx, p.tz); this.prog = this.safe; } this.N = T.nearest(this.x, this.z); this.surf = T.surface(this.x, this.z, this.N); this.yaw = 0; this.lost = 0; }
+      const g = T.height(this.x, this.z, this.N); if (this.dead < 0.85) this.y = g + 9 * Math.max(0, this.dead / 0.85) ** 2; if (this.dead <= 0) { this.dead = 0; this.y = this.gy = g; this.air = 0; this.vy = this.vg = 0; this.sp = top0 * 0.35; this.inv = 1.6; this.gain = 0; this.lost = 0; this.dropAt = R.t; R.ev("drop", this); } this.progress(dt, true); return;
     }
     I ||= NONE; const spin = this.spin > 0; if (spin && (this.spin -= dt) <= 0) this.spin = 0;
     const S = this.surf, boost = this.boost && !spin, star = this.star > 0;
@@ -63,7 +64,9 @@ export class Rider {
     for (const o of R.near(nx, nz)) { const dx = nx - o.x, dz = nz - o.z, d = Math.hypot(dx, dz) || 1, m = o.r + 0.85; if (d > m || this.y > o.y + o.h) continue; const ux = dx / d, uz = dz / d, into = -(fx * ux + fz * uz); nx = o.x + ux * m; nz = o.z + uz * m; if (into > 0.2 && this.sp > 3) { const hard = into > 0.55 && this.sp > top0 * 0.4; this.sp *= 1 - 0.62 * into * into; this.px += ux * 5 * into; this.pz += uz * 5 * into; this.hd += angle(Math.atan2(fx + ux * into, fz + uz * into) - this.hd) * 0.5; if (hard && !this.bonk) { this.bonk = 0.5; this.drift = null; R.ev("bonk", this, { x: nx, z: nz }); } } }
     if (this.bonk > 0) this.bonk -= dt;
     this.dist += Math.hypot(nx - this.x, nz - this.z); this.x = nx; this.z = nz;
-    const N = this.N = T.nearest(nx, nz, this.N.j); this.surf = T.surface(nx, nz, N); const gy = T.height(nx, nz, N), vg = clamp((gy - this.gy) / dt, -24, 24);
+    const N = this.N = T.nearest(nx, nz, this.N.j); this.surf = T.surface(nx, nz, N);
+    // once on a shortcut it keeps counting (wider, and across a stretch of track it passes) until you reach its far end or leave it
+    if (this.surf.cut) this.cutOn = this.surf.cut.c; else if (this.cutOn) { const q = T.cutAt(this.cutOn, nx, nz); if (q.dist < 9 && q.k > 0.04 && q.k < 0.96) this.surf = { name: "dirt", k: 0.86, grip: 0.95, snd: "dirt", off: 1, cut: q }; else this.cutOn = null; } const gy = T.height(nx, nz, N), vg = clamp((gy - this.gy) / dt, -24, 24);
     // ---- up and down: the ground falling away faster than gravity pulls = take-off
     if (this.air) {
       this.air += dt; this.vy -= G * dt; this.y += this.vy * dt;
@@ -77,7 +80,7 @@ export class Rider {
     // ---- water, holes, the edge of the world
     const sea = T.S.sea, e = Math.abs(N.d) - T.w[N.j];
     if (sea != null && !T.S.ice && this.y < sea - 0.75 && !(T.bridge[N.j] && e < 0)) return this.respawn("water");
-    if (e > 52 && !this.surf.cut) return this.respawn("out"); if (this.air && this.y < T.at(N.s).y - 13) return this.respawn("cliff");
+    if (e > 52 && !this.surf.cut && !T.nearCut(nx, nz, 0, 196)) return this.respawn("out"); if (this.air && !this.surf.cut && this.y < T.at(N.s).y - 13) return this.respawn("cliff");
     this.wet = sea != null && !T.S.ice && this.y < sea + 0.2 && !T.bridge[N.j];
     for (const h of R.hazards) { const d = Math.hypot(h.x - nx, h.z - nz); if (d > h.r || this.air > 0.12 && h.kind !== "tornado") continue; if (h.kind === "tornado") { if (d < h.r * 0.55 && !this.star && !(this.inv > 0)) { this.hit("tornado"); this.vy = 11; this.air = 0.01; this.small = true; } else { const q = 7 * (1 - d / h.r); this.px += (h.x - nx) / d * q * dt * 5; this.pz += (h.z - nz) / d * q * dt * 5; } } else if (!(this.hzT > R.t)) { this.hzT = R.t + 2; this.hit(h.kind); } }
     const P = R.world?.pit; this.pit = !!P && !this.air && N.s > P.s0 && N.s < P.s1 && Math.sign(N.d) === P.side && T.w[N.j] - Math.abs(N.d) < 3.2 && this.st < 0.97 && !star;
@@ -89,19 +92,29 @@ export class Rider {
     const face = Math.cos(angle(this.hd - Math.atan2(T.tx[this.N.j], T.tz[this.N.j]))); this.wrong = !c && face < -0.35 && this.sp > 3 ? this.wrong + dt : 0;
     // track limits: ground won by cutting a corner across the infield (shortcuts are fair) costs time
     if (e > 3 && !c) { this.off += dt; this.gain += this.prog - was - this.sp * dt * 1.06; } else if (e < 0.5) { if (this.off > 0.3 && this.gain > 9 && !this.bot) { const p = clamp(Math.round(this.gain / 14) * 0.5, 0.5, 3); this.pen += p; this.race.ev("limits", this, { p }); } this.off = 0; this.gain = 0; } if (c) this.gain = 0;
-    if (e < 1 && !this.air) this.safe = this.prog - 4;
+    // where a fall puts you back: the track, or the shortcut you are on (a fall on a shortcut used to drop you before it with the progress of the
+    // far end, so every respawn was "lost" again: the infinite death loop)
+    if (!this.air && !this.wet) { if (e < 1 && !c) { this.safe = this.prog - 4; this.safeP = null; } else if (c && c.dist < 2.5 && c.i > 1) { const P = c.c.P[c.i - 1]; this.safeP = { x: P.x, z: P.z, hd: Math.atan2(P.tx, P.tz), prog: this.prog - 3 }; } }
   }
 }
 const NONE = { steer: 0, gas: false, brake: false, drift: false };
 
-// two horses side by side push each other apart, the faster one a little less; nobody gets stuck
+// two horses side by side push each other apart, the faster one a little less; nobody gets stuck. Riding INTO somebody shoves them the way you
+// were going (owner 2026-12-16: with collisions on you can push rivals and players). Collisions off (race setting `bump`): riders pass through
+// each other, only a Spirit Gallop still tramples.
 export function contacts(race, list) {
+  const on = race.o?.bump !== false;
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i], b = list[j]; if (a.dead || b.dead || a.gone || b.gone || Math.abs(a.y - b.y) > 2.4) continue;
     const dx = b.x - a.x, dz = b.z - a.z, fx = Math.sin(a.hd), fz = Math.cos(a.hd), al = dx * fx + dz * fz, la = dx * -fz + dz * fx; if (Math.abs(al) > 2.5 || Math.abs(la) > 1.35) continue;
-    if (a.star > 0 !== b.star > 0) { const v = a.star > 0 ? b : a, o = a.star > 0 ? a : b; if (race.owns(v)) race.strike(v, "star", o); continue; }
+    if (a.star > 0 !== b.star > 0) { const v = a.star > 0 ? b : a, o = a.star > 0 ? a : b; if (race.owns(v)) race.strike(v, "star", o, o.starPw); continue; }
+    if (!on) continue;
     const side = Math.sign(la || Math.random() - 0.5), push = (1.35 - Math.abs(la)), sx = -fz * side, sz = fx * side, rel = Math.abs(a.sp - b.sp);
     for (const [r, k] of [[a, -1], [b, 1]]) { if (!race.owns(r)) continue; r.x += sx * k * push * 0.5; r.z += sz * k * push * 0.5; r.px += sx * k * (2.6 + rel * 0.16); r.pz += sz * k * (2.6 + rel * 0.16); }
+    // the shove: how fast they close on each other along the line between them; most of it goes to the one being rammed
+    const d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, va = (Math.sin(a.hd) * a.sp + a.px) * nx + (Math.cos(a.hd) * a.sp + a.pz) * nz, vb = (Math.sin(b.hd) * b.sp + b.px) * nx + (Math.cos(b.hd) * b.sp + b.pz) * nz, close = va - vb;
+    if (close > 0.6 && !(a.shoveT > race.t && b.shoveT > race.t)) { const J = Math.min(16, 2.2 + close * 1.25); a.shoveT = b.shoveT = race.t + 0.12;
+      if (race.owns(b)) { b.px += nx * J * 0.8; b.pz += nz * J * 0.8; b.drift = null; } if (race.owns(a)) { a.px -= nx * J * 0.3; a.pz -= nz * J * 0.3; } }
     if (Math.abs(al) > 1.6) { const back = al > 0 ? a : b, front = al > 0 ? b : a; if (back.sp > front.sp && race.owns(back)) { back.sp -= (back.sp - front.sp) * 0.3; } }
     if (!(a.bumpT > race.t)) { a.bumpT = b.bumpT = race.t + 0.45; race.ev("bump", a, { b }); }
   }

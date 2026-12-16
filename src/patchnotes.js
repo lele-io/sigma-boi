@@ -127,6 +127,14 @@ const UPD = [
         "Stardust Crusade: beat Hol Horse, N'Doul and Vanilla Ice, then DIO in Cairo"] },
       "Rally Pass": ["Switch between passes with one click at the top of the Pass page", "More Yen on every tier, and event tokens on some tiers. Tiers you already claimed pay the difference by themselves"],
       "Quality of life": ["DMs show up on every device you log in to", "Esc presses Skip all while you summon"] } },
+  { d: "Dec 16", t: "Steel Ball Run fixes", c: "#ffd23d", when: jojoLive, s: { "New": ["Collisions on / off setting", "Shove other riders", "Comeback items", "Grid from your last finish"], "Fixed": ["Shortcut death loop", "Riding through New York buildings", "Clearer hit messages"] },
+    x: { "Racing": ["Collisions setting on the race setup page, in race rooms (the host picks) and in the pause menu. Off = riders pass through each other",
+        "With collisions on, riding into another rider shoves them the way you were going",
+        "Items are stronger the further back you are: longer carrot boosts and Spirit Gallops, longer storms, and hits that spin the rider longer and knock off more coins",
+        "Your finishing place in the last race is your spot on the next starting grid (winner on pole), also between Full Race stages and in race rooms"],
+      "Fixes": ["A shortcut in Michigan stopped counting halfway and dropped you back before it, over and over. Shortcuts keep counting until their far end, and a fall on one puts you back on it",
+        "The grey New York buildings no longer stand on the course, and the ones beside it are solid",
+        "Hit messages say what happened: \"Gyro spiked you!\", \"Hot Pants hit you with a Steel Ball!\", \"You trampled Sandman!\""] } },
 ].map((u, i) => ({ ...u, n: i + 1 })).reverse();   // shown newest first
 const KEY = "rallyriot.seenUpd", VIEWED = "rallyriot.viewedUpd";
 // the newest patch's id = number + how many lines it has (owner: lines added to today's patch later must light the red dot again)

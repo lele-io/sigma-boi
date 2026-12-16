@@ -60,7 +60,8 @@ export class Track {
     const A = this.at(c.a * this.L), B = this.at(c.b * this.L), p = [[A.x, A.z], ...c.mid, [B.x, B.z]], P = [];
     const cv = new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(q[0], 0, q[1])), false, "centripetal"), len = cv.getLength(), m = Math.round(len / 3);
     for (let i = 0; i <= m; i++) { const v = cv.getPointAt(i / m), t = cv.getTangentAt(i / m), k = i / m; P.push({ x: v.x, z: v.z, tx: t.x, tz: t.z, y: A.y + (B.y - A.y) * k + Math.sin(k * Math.PI * 3) * 0.8 }); }
-    return { ...c, s0: c.a * this.L, s1: c.b * this.L, P, len, w: 4 };
+    const xs = P.map((q) => q.x), zs = P.map((q) => q.z), box = [Math.min(...xs) - 12, Math.max(...xs) + 12, Math.min(...zs) - 12, Math.max(...zs) + 12];
+    return { ...c, s0: c.a * this.L, s1: c.b * this.L, P, len, w: 4, box };
   }
   // elastic-band racing line: every point slides towards the middle of its neighbours, kept inside the track; then each corner's curvature on it
   racingLine() {
@@ -91,14 +92,13 @@ export class Track {
     const dx = x - this.x[bj], dz = z - this.z[bj], al = clamp(dx * this.tx[bj] + dz * this.tz[bj], -this.ds, this.ds);
     return { j: bj, s: ((bj * this.ds + al) + this.L) % this.L, d: dx * -this.tz[bj] + dz * this.tx[bj], dist: Math.sqrt(best) };
   }
-  nearCut(x, z, s) {
-    for (const c of this.cuts) {
-      if (s < c.s0 - 25 || s > c.s1 + 25) continue;
-      let best = 1e9, bi = 0; c.P.forEach((p, i) => { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) { best = d; bi = i; } });
-      if (best < 64) return { c, i: bi, k: bi / (c.P.length - 1), dist: Math.sqrt(best) };
-    }
+  // the shortcut under (x, z), if any. No check against the nearest track sample: a shortcut that passes close to another stretch of the course
+  // (Michigan) used to stop counting there and kill the rider for being "out", again after every respawn (owner 2026-12-16: infinite death loop)
+  nearCut(x, z, s, r2 = 64) {
+    for (const c of this.cuts) { const B = c.box; if (x < B[0] || x > B[1] || z < B[2] || z > B[3]) continue; const q = this.cutAt(c, x, z); if (q.dist * q.dist < r2) return q; }
     return null;
   }
+  cutAt(c, x, z) { let best = 1e9, bi = 0; c.P.forEach((p, i) => { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) { best = d; bi = i; } }); return { c, i: bi, k: bi / (c.P.length - 1), dist: Math.sqrt(best) }; }
   // ---- the land: heights on a 3 m grid. Near the track it follows the track (slightly sunk under it: the track is its own mesh), further out
   // noise + the stage's own shape; `mods` raise walls / cut cliffs beside the track
   buildLand() {
