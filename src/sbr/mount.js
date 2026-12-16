@@ -33,7 +33,7 @@ export class Mount {
     const who = /gyro/i.test(pl.name) ? "gyro" : /johnny/i.test(pl.name) ? "johnny" : null, id = who === "gyro" ? "valkyrie" : who === "johnny" ? "slowdancer" : i % 2 ? "valkyrie" : "slowdancer";
     const real = horseModel(id), horse = real || makeHorse(coatFor(i)); this.g = new THREE.Group(); this.b = new THREE.Group(); this.g.add(this.b); this.b.add(horse); this.horse = horse; scene.add(this.g); this.scene = scene;
     this.body = horse.getObjectByName("Body"); horse.updateMatrixWorld(true); this.restInv = new THREE.Matrix4().copy(horse.matrixWorld).invert().multiply(this.body.matrixWorld).invert();
-    const special = pl.bot && who && riderModel(who), rider = this.rider = special || makeRider(pl.look || {}, pl.color || "#e0b04a"); this.special = !!special;
+    const special = pl.bot && who && riderModel(who), rider = this.rider = special || makeRider(pl.look || {}, pl.color || "#e0b04a"); this.special = !!special; const M = rider.userData.merged; this.merged = M?.length === 2 ? M : null;
     if (special) rider.position.set(0, 1.72, 0.1); else { rider.position.set(0, real ? 1.08 : 1.45, real ? 0.05 : -0.05); rider.scale.setScalar(0.95); }
     this.seat = new THREE.Group(); this.seat.matrixAutoUpdate = false; this.seat.add(rider); horse.add(this.seat); this.ry = rider.position.y;
     if (tag) { this.tag = tag; tag.position.y = 3.7; this.g.add(tag); }
@@ -44,7 +44,7 @@ export class Mount {
   play(n, { speed = 1, fade = 0.07, hold = false, out = 0.14 } = {}) { const a = this.act[n]; if (!a) return; if (this.one && this.one.a !== a) { this.old = this.one; this.old.end = true; } a.reset(); a.timeScale = speed; a.setEffectiveWeight(this.one?.a === a ? 1 : 0.001); a.play(); this.one = { n, a, k: this.one?.a === a ? 1 : 0, fade, out, hold, left: a.getClip().duration / speed }; }
   stop(n) { if (this.one && (!n || this.one.n === n)) { this.one.hold = false; this.one.left = 0; } }
   squash(v) { this.sqv += v; }
-  update(dt, r, cam) {
+  update(dt, r, cam, zoom = 1) {
     this.t += dt; const g = this.g, sp = Math.abs(r.sp), v = sp / 34; g.position.set(r.x, r.y, r.z); g.rotation.y = r.hd;
     // springs: squash & stretch, lean into the turn, pitch with the ground
     this.sqv += (-this.sq * 260 - this.sqv * 17) * dt; this.sq = clamp(this.sq + this.sqv * dt, -0.34, 0.3); const s = this.sq; this.b.scale.set(1 - s * 0.55, 1 + s, 1 - s * 0.4);
@@ -54,7 +54,7 @@ export class Mount {
     const O = this.one; if (O) { O.left -= dt; const on = O.hold || O.left > O.out; O.k = clamp(O.k + (on ? dt / O.fade : -dt / O.out), 0, 1); O.a.setEffectiveWeight(Math.max(0.001, O.k)); if (!on && O.k <= 0) { O.a.stop(); this.one = null; } } if (this.old) { const o = this.old; o.k -= dt / 0.08; if (o.k <= 0) { o.a.stop(); this.old = null; } else o.a.setEffectiveWeight(o.k); }
     const rest = 1 - (O?.k || 0); for (const k of GAITS) { const a = this.act[k]; if (!a) continue; this.w[k] = (this.w[k] || 0) + ((want[k] || 0) - (this.w[k] || 0)) * Math.min(1, dt * 9); const w = this.w[k] * rest; a.enabled = w > 0.004; if (a.enabled) { a.setEffectiveWeight(w); a.time = (this.phase % 1) * a.getClip().duration; } }
     const st = clamp((r.steer || 0) * Math.min(1, v * 2) + (r.drift ? r.drift.dir * 0.7 : 0), -1, 1); for (const [n, k] of [["lean_left", -st], ["lean_right", st]]) { const a = this.act[n]; if (!a) continue; a.enabled = k > 0.02; if (a.enabled) a.setEffectiveWeight(k * rest); }
-    const far = cam ? Math.hypot(cam.x - r.x, cam.z - r.z) : 0; if (this.tag) { const q = clamp((far - 7) / 5, 0, 1) * clamp((75 - far) / 15, 0, 1), z = clamp(far / 17, 0.55, 2); this.tag.material.opacity = q; this.tag.visible = q > 0.02; this.tag.scale.set(3.6 * z, 0.73 * z, 1); } if (far < 150 || (this.skip = !this.skip)) this.mix.update(dt);
+    const far = cam ? Math.hypot(cam.x - r.x, cam.z - r.z) : 0; if (this.tag) { const q = clamp((far - 7) / 5, 0, 1) * clamp((75 - far) / 15, 0, 1), z = clamp(far / 17, 0.55, 2) * zoom; this.tag.material.opacity = q; this.tag.visible = q > 0.02; this.tag.scale.set(3.6 * z, 0.73 * z, 1); } if (far < 150 || (this.skip = !this.skip)) this.mix.update(dt); if (this.merged) { this.merged[1].visible = far < 60; this.merged[0].castShadow = far < 70; }
     // the rider follows the horse's back
     this.horse.updateWorldMatrix(false, false); this.body.updateWorldMatrix(true, false); _m.copy(this.horse.matrixWorld).invert().multiply(this.body.matrixWorld).multiply(this.restInv); this.seat.matrix.copy(_m); this.poseRider(dt, r, v);
     const bl = r.inv > 0 && !r.spin && !r.star && !r.dead; g.visible = !(r.dead > 0.85 && r.deadHide) && !(bl && Math.floor(this.t * 14) % 2);
@@ -70,7 +70,7 @@ export class Mount {
     if (this.thr > 0) this.thr -= dt; R.apply?.();
   }
   throwArm() { this.thr = 0.35; }
-  dispose() { this.mix.stopAllAction(); this.mix.uncacheRoot(this.horse); this.scene.remove(this.g); }
+  dispose() { this.mix.stopAllAction(); this.mix.uncacheRoot(this.horse); this.scene.remove(this.g); this.g.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (/^merged_/.test(o.name)) { o.geometry.dispose(); if (o.name === "merged_toon") o.material.dispose(); } }); this.tag?.material.map?.dispose(); this.tag?.material.dispose(); }
 }
 export function nameTag(name, me) {
   const c = document.createElement("canvas"); c.width = 256; c.height = 52; const g = c.getContext("2d"); g.font = "700 27px 'RR Body', sans-serif"; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = 8; g.strokeStyle = "#1d1426"; g.strokeText(name, 128, 36); g.fillStyle = me ? "#ffd23d" : "#fff"; g.fillText(name, 128, 36);

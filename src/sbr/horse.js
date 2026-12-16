@@ -1,6 +1,7 @@
 // SBR: a horse built in code (low-poly, toon) with a gallop / canter / walk leg cycle, and the rider (the game's avatar,
 // seated: legs astride, hands forward on the reins). Placeholder until the owner picks a horse model (see the lab notes).
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { makeAvatar, toonRamp } from "../assets.js";
 import { Rig } from "../anim.js";
 
@@ -55,8 +56,20 @@ export function animateHorse(g, dt, speed, air) {
 // the rider: game avatar, seated (thighs forward and apart, shins down, arms forward on the reins, leaning in at speed)
 export function makeRider(look, color) {
   const av = makeAvatar(look, color); const rig = new Rig(av);
-  av.userData.rig = rig; av.userData.racket?.removeFromParent?.();
+  av.userData.rig = rig; av.userData.racket?.removeFromParent?.(); mergeAvatar(av);
   return av;
+}
+// The avatar is ~70 skinned pieces, each with its own skeleton: with twelve riders that was most of the frame. Here they become two meshes (toon
+// with the colours per vertex, and the ink outline) on one skeleton. Pieces that can't be merged stay as they are.
+function mergeAvatar(av) {
+  const bins = { toon: [], ink: [] }; let sk = null, bind = null, toon = null, ink = null;
+  av.traverse((o) => { if (!o.isSkinnedMesh || Array.isArray(o.material) || o.material.map || o.material.transparent) return; sk ||= o.skeleton; bind ||= o.bindMatrix; if (o.skeleton.bones.length !== sk.bones.length || o.skeleton.bones.some((b, i) => b !== sk.bones[i]) || o.skeleton.boneInverses.some((m, i) => m.elements.some((v, k) => Math.abs(v - sk.boneInverses[i].elements[k]) > 1e-4))) return; if (o.material.side === THREE.BackSide) { ink ||= o.material; bins.ink.push(o); } else { toon ||= o.material; bins.toon.push(o); } });
+  for (const [k, L] of Object.entries(bins)) {
+    if (L.length < 2) continue; const G = L.map((o) => { const s = o.geometry, n = s.attributes.position.count, g = new THREE.BufferGeometry(); for (const a of ["position", "normal", "skinIndex", "skinWeight"]) { const q = s.attributes[a], A = a === "skinIndex" ? new Uint16Array(n * 4) : new Float32Array(n * q.itemSize); for (let i = 0; i < n; i++) for (let c = 0; c < q.itemSize; c++) A[i * q.itemSize + c] = q.getComponent(i, c); g.setAttribute(a, new THREE.BufferAttribute(A, q.itemSize)); }
+      if (k === "toon") { const c = o.material.color, A = new Float32Array(n * 3); for (let i = 0; i < n; i++) { A[i * 3] = c.r; A[i * 3 + 1] = c.g; A[i * 3 + 2] = c.b; } g.setAttribute("color", new THREE.BufferAttribute(A, 3)); } g.setIndex(s.index ? Array.from(s.index.array) : Array.from({ length: n }, (_, i) => i)); return g; });
+    const geo = mergeGeometries(G), mat = k === "toon" ? toon.clone() : ink; for (const g of G) g.dispose(); if (!geo) continue; if (k === "toon") { mat.color.set("#ffffff"); mat.vertexColors = true; mat.side = THREE.DoubleSide; }
+    const m = new THREE.SkinnedMesh(geo, mat); m.name = "merged_" + k; m.frustumCulled = false; m.castShadow = k === "toon"; m.receiveShadow = L[0].receiveShadow; L[0].parent.add(m); m.position.copy(L[0].position); m.quaternion.copy(L[0].quaternion); m.scale.copy(L[0].scale); m.bind(sk, bind); for (const o of L) { o.removeFromParent(); if (o.skeleton !== sk) o.skeleton.dispose(); } (av.userData.merged ||= []).push(m);
+  }
 }
 export function poseRider(av, speed, t) {
   const r = av.userData.rig; if (!r) return;

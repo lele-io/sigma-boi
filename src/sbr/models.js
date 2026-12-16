@@ -27,6 +27,7 @@ export const hasModel = (k) => !!got[k];
 export function horseModel(k) {
   if (!got[k]) return null;
   const g = new THREE.Group(), m = cloneSkinned(got[k]); g.add(m);
+  let sk = null; m.traverse((o) => { if (!o.isSkinnedMesh) return; if (sk && o.skeleton.bones.every((b, i) => b === sk.bones[i])) { o.skeleton.dispose(); o.skeleton = sk; } else sk ||= o.skeleton; });   // one skeleton for all its pieces
   const B = {}; m.traverse((o) => { if (o.isBone) B[o.name] = { b: o, rest: o.quaternion.clone() }; });
   g.userData = { real: true, B, phase: Math.random() * 6.3 };
   return g;

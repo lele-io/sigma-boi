@@ -6,6 +6,8 @@ import { kind, kitMats, disposeKit, MARKS, mesh, part, box, cyl, cone, join, sig
 import { prop } from "./props.js";
 
 const C = (c) => new THREE.Color(c), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+// the Blender mesa, scaled to a height
+const mesa = (h) => { const g = prop("Mesa"); if (!g) return null; const b = new THREE.Box3().setFromObject(g), w = new THREE.Group(); g.scale.setScalar(h / (b.max.y - b.min.y)); w.add(g); w.position.y = 0; return w; };
 const canvas = (w, h = w) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
 
 // ---- ground paint: grey tiles (the colour comes from the stage), drawn with pen strokes
@@ -220,7 +222,7 @@ export class World {
       if (k === "brooklyn") { this.brooklyn(a, b); continue; } if (k === "beam") { this.beam(a, b); continue; }
       if (k === "arch") { const p = T.at(a * T.L), g = MARKS.arch({ n, w: p.w }); set(g, p.x, p.y - 1, p.z, Math.atan2(p.tx, p.tz)); continue; }
       if (k === "balloon") { const g = set(MARKS.balloon({ n }), a, T.land(a, b) * 0.4 + c, b, n); const y = g.position.y; this.ticks.push(() => { g.position.y = y + Math.sin(this.t * 0.35 + n) * 3; g.rotation.y = this.t * 0.05 + n; }); continue; }
-      const make = () => (k === "church" ? prop("Church") || MARKS.barn() : k === "windmill" ? prop("Windmill") || MARKS.tower() : MARKS[k]({ n, h: typeof c === "number" ? c : 50 }));
+      const make = () => (k === "church" ? prop("Church") || MARKS.barn() : k === "windmill" ? prop("Windmill") || MARKS.tower() : k === "butte" ? mesa(c || 60) || MARKS.butte({ n, h: c || 60 }) : MARKS[k]({ n, h: typeof c === "number" ? c : 50 }));
       let x, z, y, ry; if (a === "goal" || (typeof a === "number" && Math.abs(a) < 1.01 && Math.abs(b) === 1)) { const u = a === "goal" ? T.goal + 0.022 : a, w = T.at(u * T.L).w, p = T.at(u * T.L, b * (w + c)); x = p.x; z = p.z; y = T.land(x, z); ry = Math.atan2(p.tz * b, -p.tx * b); if (k === "church") ry += 0.35 * b; this.solid(x, z, k === "gianttree" ? 9 : 7, y, 30); } else { x = a; z = b; y = T.land(x, z); ry = c || 0; if (/ship|steamer/.test(k)) y = S.sea ?? y; if (/butte|spire/.test(k)) ry = n; if (k === "liberty") y = (S.sea ?? 0); if (/barn|cityhall|tower|windmill|hotel/.test(k)) this.solid(x, z, k === "cityhall" ? 24 : 7, y, 30); }
       const g = set(make(), x, y - (/ship|steamer|liberty/.test(k) ? 0.4 : 0.3), z, ry);
       if (k === "windmill") { const r = g.getObjectByName("WindmillRotor"); if (r) this.ticks.push((dt) => { r.rotation.z += dt * 1.6; }); }

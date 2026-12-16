@@ -808,3 +808,7 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   (`p.races["map:class"]`), `juice.js`, `audio.js` (own AudioContext, all synthesized), `hud.js`, `controls.js` (keys + touch), `menu.js` setup page (small chunk), `play.js` starts races and rooms.
   Blender: `blender/sbr_anims.py`, `blender/sbr_props.py` -> `public/models/sbr_*.glb`, sources in `art-src/` (never the ripped horse meshes). Rewards / pass XP: `raceResult` in modes.js.
   Online rooms: every client simulates its own rider, host runs the rivals, start waits for everyone's `rdy`. Commits for this mode carry no AI trailer (owner).
+  2026-12-16: race types are Grand Prix / Full Race / Time Trial (owner removed Rally Stage; format "rally" still runs the Full Race legs inside the code). The setup page (`menu.js`)
+  explains every choice in one sentence and shows time RANGES (`timeOf` in stages.js, owner's ask). Route map on the Simulation page = `usmap.js` (manga style). The mouse locks on Start,
+  Esc = pause, freed for menus / podium. Riders are merged into two meshes (`mergeAvatar` in horse.js: ~70 skinned pieces each with a skeleton took 11 of 14 ms a frame); outline pieces are
+  told apart by `side === BackSide`. Replay TV cameras stand on the track edge (`Finale.spot`). Test without a browser window of the owner's: frozen copy of the worktree on its own port.
