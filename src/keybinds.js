@@ -10,7 +10,7 @@ export const ACTIONS = [
 ];
 export const DEFAULT_BINDS = { forward: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", swing: "Mouse0", jump: "Space", dash: "ShiftLeft", skill: "KeyQ", awaken: "KeyG", throne: "KeyH", sling: "KeyE", dilate: "KeyF", kiss: "KeyE", bloom: "KeyF", standRush: "KeyZ", standDuo: "KeyX", cursor: "AltLeft", restart: "KeyR", menu: "KeyM", pause: "KeyP", chat: "Slash", ghostUp: "Space", ghostDown: "ShiftLeft", ghostFast: "KeyF" };
 // JoJo pass Stands (jojo/index.js adds them to ACTIONS when the JoJo season starts)
-export const STAND_ACTIONS = [["standRush", "Stand Rush (JoJo pass)"], ["standDuo", "Stand Duo (JoJo pass)"]];
+export const STAND_ACTIONS = [["standRush", "Stand: Barrage"], ["standDuo", "Stand: call your partner"]];
 // Ctrl can't be bound: Ctrl + W (held while moving) closes the tab and pages can't stop it. Saved Ctrl binds fall back to the default.
 const NO_BIND = new Set(["ControlLeft", "ControlRight", "MetaLeft", "MetaRight"]);
 

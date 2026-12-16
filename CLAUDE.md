@@ -778,3 +778,12 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
 - In-match chat log has a close button (`.chg-x`, toggles `#chatHud.closed`, remembered in account kv `rallyriot.chatClosed`; typing still opens the input) + a DMs button (`show("dms")`, exits pointer lock). JoJo's "To Be Continued" lost-point screen was removed (owner 2026-12-15).
 - After a domain clash the game holds still `CLASH_AFTER` 2 s (`match.postClash`, sim scale 0, not in replays) while `renderPostClash` points out the shuttle (yellow beam from the floor + pulsing rings, "FIND THE SHUTTLE!").
 - The Wall + the net (owner 2026-12-15): in a Wall match (`match.wallGame`) a shot that clips the net never ends the rally: stepShuttle rolls it over the tape (net cord, ~2 m past the net); the Wall dives for yours (wallSave), its own just clears the tape at full pace (no net-cord drop: owner 2026-12-15 "the wall can't do nets").
+- 2026-12-15 batch (Stands, pass, DMs):
+  - Stands: numbers `ST` / `ZONE_CD` + player texts `standMoves(id, SKILL)` live in `src/jojo/data.js`. `tech` Stands (world, ger, kcrimson, whitesnake) TAKE the technique slot: always read the
+    equipped technique through `mySkill(p)` and equip through `equipSkill(p, id)`, never `p.skill` directly (p.skill = the remembered normal one). A mode that forces a technique (cfg.skill) sends such a Stand home.
+    Partner (code: duo) goes to every landing spot; measured vs an Expert bot with the user frozen: 55-75% of shots returned before, 85-100% after. Stands poll is off the title.
+  - King Crimson stops the skip at 1.2 m height and moves the holder to the landing. Foe debuffs of requiem / whitesnake are in a `skillGoes` wrapper (runs on every client).
+  - Pass: `.pp-switch` chips (one per `passList()` entry) replaced the Battle passes overlay; a locked past pass opens as a preview. `tierReward` / `goldReward` = old tables + `extraFree` / `extraGold` (Yen + `tok`); `p.pass.more1` paid the difference once.
+  - DMs: the relay keeps `dmh:<chat id>` (last 300, sent + received) and sends it as `hi.dh`; chat.js merges by `mid` and re-merges on `onReplace` (save.js). Test: `node tools/dm-test.mjs [ws url]`.
+  - Esc in `reveal()` = Skip all, else Skip animation, else Continue / Done. Summon page root class is `.smpage` (`.sm` used to restyle every small token icon).
+  - Browser tests: FIRST call = context init script that blocks `requestPointerLock` and mutes WebAudio (an `evaluate` stub dies on reload and traps the owner's mouse).

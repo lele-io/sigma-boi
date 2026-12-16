@@ -15,7 +15,7 @@ import { SKILL, skillGlyph } from "./skills.js";
 import { RACKET } from "./rackets.js";
 import { TRAILS, TITLES, giveCos } from "./cosmetics.js";
 import { racketIcon } from "./screens.js";
-import { JOJO_START, JOJO_FREE, JOJO_GOLD, STANDS, jojoForced } from "./jojo/data.js";
+import { JOJO_START, JOJO_FREE, JOJO_GOLD, STANDS, jojoForced, kitText } from "./jojo/data.js";
 
 // Rally Pass seasons last 2 weeks (owner's poll result) and have 50 tiers; past tier 50 every XP_PER_TIER more XP is a repeatable
 // bonus reward (bonusReward). Tiers can also be bought with weekly event tokens (tierPrice: gets dearer the higher you are).
@@ -121,7 +121,13 @@ const jojoSeason = () => passNo(JOJO_START);
 // which pass a season key ("S1486") belongs to
 export const themeOf = (season) => { const n = +String(season || "").slice(1); return n >= jojoSeason() || (season === passKey() && jojoForced()) ? "jojo" : "cyber"; };
 export const curTheme = () => themeOf(passKey());
-export function tierReward(t, th = curTheme()) {
+// (owner 2026-12-15: more Yen, and some event tokens) every plain tier pays Yen on top; tokens sit on tiers 2, 7, 12 ... (free) and
+// 4, 9, 14 ... (Gold): 250 + 400 a pass, well under the 1,000 a Redo costs. `tierReward0` / `goldReward0` = the rewards before that.
+const plus = (r, yen, tok) => ({ ...r, ...(yen ? { yen: (r.yen || 0) + yen } : {}), ...(tok ? { tok } : {}) });
+const extraFree = (t) => [150 + t * 10, t % 5 === 2 ? 25 : 0], extraGold = (t) => [300 + t * 20, t % 5 === 4 ? 40 : 0];
+export const tierReward = (t, th = curTheme()) => plus(tierReward0(t, th), ...extraFree(t));
+export const goldReward = (t, th = curTheme()) => plus(goldReward0(t, th), ...extraGold(t));
+function tierReward0(t, th) {
   const r = PASS_THEMES[th].free[t]; if (r) return r;
   if (t % 10 === 0) return { lucky: 1, spins: 2 };
   if (t % 5 === 0) return { lucky: 1 };
@@ -130,7 +136,7 @@ export function tierReward(t, th = curTheme()) {
   return { yen: 150 + t * 10 };
 }
 // Gold track (unlocked once per season with Yen, never real money): a bigger reward on every tier
-export function goldReward(t, th = curTheme()) {
+function goldReward0(t, th) {
   const r = PASS_THEMES[th].gold[t]; if (r) return r;
   if (t % 10 === 0) return { lucky: 2, scrolls: 1 };
   if (t % 7 === 0) return { scrolls: 2 };
@@ -145,14 +151,15 @@ export function bonusReward(k) {
   if (k % 5 === 0) return { lucky: 1 };
   if (k % 3 === 0) return { scrolls: 1 };
   if (k % 2 === 0) return { spins: 1 };
-  return { yen: 400 };
+  return { yen: 1000, tok: 10 };
 }
 const plural = (n, a) => `${n} ${a}${n > 1 ? "s" : ""}`;
-export const rewardText = (r) => [r.stand && STANDS[r.stand]?.name + " (Stand)", r.racket && RACKET[r.racket]?.name, r.trail && TRAILS[r.trail]?.name + " trail", r.title && `"${TITLES[r.title]?.name}" title`, r.skill && SKILL[r.skill]?.name, r.yen && `¥${r.yen}`, r.spins && plural(r.spins, "spin"), r.dspins && plural(r.dspins, "daily spin"),
+export const rewardText = (r) => [r.stand && STANDS[r.stand]?.name + " (Stand)", r.racket && RACKET[r.racket]?.name, r.trail && TRAILS[r.trail]?.name + " trail", r.title && `"${TITLES[r.title]?.name}" title`, r.skill && SKILL[r.skill]?.name, r.yen && `¥${r.yen}`, r.tok && `${r.tok} tokens`, r.spins && plural(r.spins, "spin"), r.dspins && plural(r.dspins, "daily spin"),
   r.lucky && `${r.lucky} lucky`, r.scrolls && plural(r.scrolls, "scroll")].filter(Boolean).join(" + ");
 export function grant(p, r) {
   p.yen += r.yen || 0; p.spins += r.spins || 0; p.lucky += r.lucky || 0;
   p.dspins = (p.dspins || 0) + (r.dspins || 0); p.scrolls = (p.scrolls || 0) + (r.scrolls || 0);
+  if (r.tok && p.event) p.event.tok = (p.event.tok || 0) + r.tok;   // event tokens (Token Exchange)
   if (r.racket) { p.inv[r.racket] = (p.inv[r.racket] || 0) + 1; }   // a second copy is a fuse duplicate (Loadout → Fuse)
   if (r.trail && !giveCos(p, "trail", r.trail)) p.yen += 1000;
   if (r.title && !giveCos(p, "title", r.title)) p.yen += 500;
@@ -194,11 +201,11 @@ function refresh(p) {
         if (p.pass.gold && !(p.pass.claimedGold || []).includes(t)) grant(p, goldReward(t, th));
       }
       for (let k = (p.pass.bonus || 0) + 1; k <= bonusOfXp(p.pass.xp); k++) grant(p, bonusReward(k));
-      // where you left that pass: unlocking it later from the archive (Battle passes → All) carries on from here
+      // where you left that pass: unlocking it later carries on from here
       if (th !== themeOf(season)) { p.arcSave = p.arcSave || {}; const o = p.arcSave[th]; p.arcSave[th] = { xp: Math.max(o?.xp || 0, Math.min(p.pass.xp, TIERS * XP_PER_TIER)), gold: !!p.pass.gold || !!o?.gold }; }
     }
     // (rest1 / v2 / v3 are one-time repairs of the Edgerunners pass: a fresh pass never needs them)
-    p.pass = { season, xp: 0, claimed: [], gold: false, claimedGold: [], bonus: 0, rest1: 1, v2: 1, v3: 1 };
+    p.pass = { season, xp: 0, claimed: [], gold: false, claimedGold: [], bonus: 0, rest1: 1, v2: 1, v3: 1, more1: 1 };
   }
   if (!p.pass.claimedGold) p.pass.claimedGold = [];
   // one-time repair: the update that moved the pass from monthly to two-week seasons started saves over (owner lost tier 30).
@@ -232,6 +239,12 @@ function refresh(p) {
     }
   }
   if (p.pass.bonus == null) p.pass.bonus = 0;
+  // one-time: tiers claimed before the Yen + token raise (2026-12-15) pay the difference; nobody's tier or claims change
+  if (!p.pass.more1) {
+    p.pass.more1 = 1;
+    for (const t of p.pass.claimed) grant(p, plus({}, ...extraFree(t)));
+    for (const t of p.pass.claimedGold) grant(p, plus({}, ...extraGold(t)));
+  }
   // one-time repair (owner bought the Gold track, then lost it in the season reset / wipe): the owner's devices (they hold the dev
   // key) get the current season's Gold track back once
   if (!p.goldFix1 && devJwk()) { p.goldFix1 = 1; p.pass.gold = true; }
@@ -367,7 +380,7 @@ export function redoPass() {
   return ok;
 }
 // ---------------------------------------------------------------- past passes (owner, after Tower Defense X's battle pass archive)
-// Battle passes → All lists every season's pass. An ended one can be unlocked for ARC_PRICE event tokens and played again: match XP
+// The switcher on the Pass page lists every season's pass. An ended one can be unlocked for ARC_PRICE event tokens and played again: match XP
 // goes to the current pass AND the unlocked old pass you picked (p.arcOn), up to its tier 50 (no bonus rewards). If you played that
 // season, you carry on from where you were (p.arcSave, written at the rollover). p.arc[theme] = { xp, claimed, claimedGold, gold }.
 export const ARC_PRICE = 1200;
@@ -438,7 +451,7 @@ const DESC = {
   trail: (r) => (TRAILS[r.trail]?.text || "") + " Pick it in Loadout → Trails.",
   title: (r) => `A name title shown under your name. Pick it in Loadout → Titles.`,
   skill: (r) => SKILL[r.skill]?.text + " Pass exclusive.",
-  stand: (r) => `${STANDS[r.stand]?.user}'s Stand. ${STANDS[r.stand]?.lore} Equip it in Loadout → Stands: you keep your technique too.`,
+  stand: (r) => { const S = STANDS[r.stand]; return `${S?.user}'s Stand: ${kitText(S)}. ${S?.tech ? "It replaces your technique with its own." : "You keep your technique."} Equip it in Loadout → Stands.`; },
   lucky: () => "A Lucky Spin summons a racket that is always Rare or better.",
   scrolls: () => "Technique Scrolls summon anime-style skills in the Summon Altar's Techniques section.",
   dspins: () => "A Daily Spin summons a racket that is always Uncommon or better.",
@@ -458,6 +471,7 @@ export function rewardName(r) {
   if (r.dspins) parts.push(`Daily Spin ×${r.dspins}`);
   if (r.spins) parts.push(`Spin ×${r.spins}`);
   if (r.yen) parts.push(`¥${r.yen.toLocaleString()}`);
+  if (r.tok) parts.push(`${r.tok} event tokens`);
   return parts.join(" + ");
 }
 // a Stand's card art: its colour, a menacing ゴ and the Stand's initials (until the Stands get portraits)
@@ -476,21 +490,26 @@ export function rewardArt(r, cls, size) {
   const e = h("span", { class: cls }); e.append(item(KIND_ITEM[k], size)); return e;
 }
 // what a technique / racket / trail / title card says under its art (it used to say "Skill" for all of them)
+// big reward names: the exclusive alone ("Star Platinum"), what the tier pays on top goes in a small line
+const headName = (r) => (rewardNum(r) ? rewardName(r) : cardName(r));
+const plusText = (r) => (rewardNum(r) ? "" : [r.yen && `¥${r.yen.toLocaleString()}`, r.tok && `${r.tok} event tokens`].filter(Boolean).map((x) => "+ " + x).join("  "));
 const cardName = (r) => (r.stand ? STANDS[r.stand]?.name : r.skill ? SKILL[r.skill]?.name : r.racket ? RACKET[r.racket]?.name : r.trail ? (TRAILS[r.trail]?.name || "") + " trail" : r.title ? "Title" : "") || "Reward";
 const rewardNum = (r) => (r.stand || r.skill || r.racket || r.trail || r.title ? "" : r.yen && !r.spins && !r.lucky && !r.scrolls && !r.dspins ? r.yen.toLocaleString() : "×" + (r.lucky || r.scrolls || r.dspins || r.spins));
 
 export function openPass(host, onChange) {
-  let tab = 0, sel = null, view = null, arcList = false, arcTab = "active";   // sel = { t, gold }: the reward shown in the showcase; view = an unlocked old pass
+  let tab = 0, sel = null, view = null;   // sel = { t, gold }: the reward shown in the showcase; view = the past pass on screen (null = this season's)
   const page = h("div", { class: "ppage" });
   const close = () => { page.remove(); removeEventListener("keydown", esc); };
-  const esc = (e) => { if (e.code !== "Escape") return; if (arcList) { arcList = false; draw(); } else if (view) { view = null; sel = null; draw(); } else api.close(); };
+  const esc = (e) => { if (e.code !== "Escape") return; api.close(); };
   addEventListener("keydown", esc);
   const api = { close, wrap: page, body: page };
 
   const draw = () => {
     const p = state(), now = new Date();
-    if (view && (!p.arc?.[view] || view === curTheme())) view = null;
-    const th = view || curTheme(), T = PASS_THEMES[th], P = view ? p.arc[view] : p.pass;
+    if (view === curTheme()) view = null;
+    const locked = !!view && !p.arc?.[view];   // a past pass you haven't unlocked: you can look through it, starting from the tier you reached
+    const preview = () => { const sv = p.arcSave?.[view], got = Array.from({ length: sv ? tierOfXp(sv.xp) : 0 }, (_, i) => i + 1); return { xp: sv?.xp || 0, claimed: got, claimedGold: sv?.gold ? got : [], gold: !!sv?.gold }; };
+    const th = view || curTheme(), T = PASS_THEMES[th], P = !view ? p.pass : locked ? preview() : p.arc[view];
     const tierReward_ = (t) => tierReward(t, th), goldReward_ = (t) => goldReward(t, th);
     page.className = "ppage " + T.cls + (view ? " arcview" : "");
     const xp = P.xp, tier = tierOfXp(xp), maxed = tier >= TIERS && !view, gold = !!P.gold;
@@ -510,21 +529,19 @@ export function openPass(host, onChange) {
 
     // ---- header
     const head = h("div", { class: "pp-head" },
-      h("div", { class: "pp-title" }, h("div", { class: "pp-name", "data-t": "RALLY PASS" }, "RALLY PASS"), h("div", { class: "pp-season" }, h("b", {}, "// " + T.name.toUpperCase()), view ? (arcPlaying(p) === P ? " · past pass · your match XP goes here too" : " · past pass") : ` · season ends in ${untilText(end - now)}`)),
+      h("div", { class: "pp-title" }, h("div", { class: "pp-name", "data-t": "RALLY PASS" }, "RALLY PASS"), h("div", { class: "pp-season" }, h("b", {}, "// " + T.name.toUpperCase()), view ? " · past pass" : ` · season ends in ${untilText(end - now)}`)),
       h("div", { class: "pp-tabs" }, ...(view ? ["Rewards"] : ["Rewards", "Missions"]).map((n, k) => {
         const dot = k === 1 ? open.daily.length + open.weekly.length : open.free.length + open.gold.length;
         return h("button", { class: k === tab ? "on" : "", onclick: () => { tab = k; sfx.ui(); draw(); } }, n, dot ? h("span", { class: "pp-dot" }, String(dot)) : null);
       })),
       h("div", { class: "pp-lvl" },
-        h("button", { class: "btn pp-arcbtn", title: "Every season's pass: the active one and the ones that ended (unlock an old one with event tokens)",
-          onclick: () => { sfx.ui(); if (view) { view = null; sel = null; } else arcList = true; draw(); } }, view ? "← Current pass" : "Battle passes"),
         h("button", { class: "btn hot pp-claimall", disabled: !open.count, onclick: () => { claim({ ...open, ev: [], fin: false }); } }, open.count ? `Claim all (${open.count})` : "Nothing to claim"),
         view ? null : h("button", { class: "btn pp-buytier", disabled: tok < tierPrice(xp), title: "Buy one tier with the weekly event's tokens (Events page)",
           onclick: () => { if (buyTier()) { sfx.summon(2); redraw(); } } }, h("div", {}, maxed ? "Buy bonus" : "Buy tier", " · ", h("span", { class: "tok sm" }), ` ${tierPrice(xp)}`), h("small", {}, `${tok} tokens`)),
         maxed && !view ? h("button", { class: "btn pp-buytier", disabled: tok < REDO_TOK, title: "Start the pass over at tier 0 and earn every reward again (unclaimed rewards are paid first, Gold stays unlocked)",
           onclick: () => { if (confirm(`Redo the Rally Pass for ${REDO_TOK} tokens? You go back to tier 0 and can earn every reward again.`) && redoPass()) { sfx.summon(3); redraw(); } } },
           h("div", {}, "Redo pass · ", h("span", { class: "tok sm" }), ` ${REDO_TOK}`), h("small", {}, (state().pass.redo ? `done ${state().pass.redo}× · ` : "") + `${tok} tokens`)) : null,
-        view && tier >= TIERS ? h("button", { class: "btn pp-buytier", disabled: tok < REDO_TOK, title: "Start this past pass over at tier 0 and earn every reward again (unclaimed rewards are paid first, Gold stays unlocked)",
+        view && !locked && tier >= TIERS ? h("button", { class: "btn pp-buytier", disabled: tok < REDO_TOK, title: "Start this past pass over at tier 0 and earn every reward again (unclaimed rewards are paid first, Gold stays unlocked)",
           onclick: () => { if (confirm(`Redo the ${T.name} pass for ${REDO_TOK} tokens? You go back to tier 0 and can earn every reward again.`) && redoArc(view)) { sfx.summon(3); redraw(); } } },
           h("div", {}, "Redo pass · ", h("span", { class: "tok sm" }), ` ${REDO_TOK}`), h("small", {}, (P.redo ? `done ${P.redo}× · ` : "") + `${tok} tokens`)) : null,
         h("div", { class: "pp-badge" }, h("b", {}, String(tier))),
@@ -540,7 +557,7 @@ export function openPass(host, onChange) {
       const show = h("div", { class: "pp-show " + mainKind(sr) },
         h("div", { class: "pp-art" }, h("div", { class: "pp-halo" }), rewardArt(sr, "pp-artico", 170)),
         h("div", { class: "pp-tag" + (sel.gold ? " gold" : "") }, sel.gold ? "Gold track" : "Free track", h("span", {}, `Tier ${sel.t}`), sr.skill || sr.stand ? h("span", { class: "pp-excl" }, "Exclusive") : null),
-        h("div", { class: "pp-iname" }, rewardName(sr)),
+        h("div", { class: "pp-iname" }, headName(sr)), plusText(sr) ? h("div", { class: "pp-iplus" }, plusText(sr)) : null,
         h("div", { class: "pp-idesc" }, DESC[mainKind(sr)](sr)),
         st === "ready" ? h("button", { class: "btn hot", onclick: () => claim(sel.gold ? { gold: [sel.t] } : { free: [sel.t] }) }, "Claim")
           : h("div", { class: "pp-state" }, st === "got" ? "Claimed" : st === "lockd" ? "Unlock the Gold track to claim" : `Reach tier ${sel.t}`));
@@ -553,6 +570,7 @@ export function openPass(host, onChange) {
           class: `pp-card ${stt} ${mainKind(r) === "title" ? "titlerw" : mainKind(r)}` + (isGold ? " g" : "") + (on ? " sel" : ""), title: rewardName(r),
           onclick: () => { sfx.ui(); sel = { t, gold: isGold }; if (stt === "ready") claim(isGold ? { gold: [t] } : { free: [t] }); else draw(); },
         }, rewardArt(r, "pp-cico", 44), rewardNum(r) ? h("div", { class: "pp-cnum" }, rewardNum(r)) : h("div", { class: "pp-cname" }, cardName(r)),
+          r.tok || (r.yen && mainKind(r) !== "yen") ? h("div", { class: "pp-cplus" }, mainKind(r) !== "yen" ? `+¥${r.yen.toLocaleString()}` : "", r.tok ? h("span", {}, h("span", { class: "tok sm" }), ` ${r.tok}`) : null) : null,
           stt === "got" ? h("div", { class: "pp-ok" }, "✓") : stt === "lockd" ? h("div", { class: "pp-lock" }, iconEl("lock")) : null);
       };
       const cols = h("div", { class: "pp-cols" });
@@ -569,7 +587,7 @@ export function openPass(host, onChange) {
       const mr = tierReward_(TIERS), bonusReady = view ? 0 : Math.max(0, bonus - p.pass.bonus), nb = bonusReward(p.pass.bonus + 1);
       const pin = h("div", { class: "pp-pins" },
         h("button", { class: "pp-pin racket", onclick: () => { sfx.ui(); sel = { t: TIERS, gold: false }; draw(); } },
-          h("div", { class: "pp-pink" }, `Tier ${TIERS} · exclusive`), rewardArt(mr, "pp-pico", 72), h("div", { class: "pp-pinn" }, rewardName(mr).replace(" (Stand)", ""))),
+          h("div", { class: "pp-pink" }, `Tier ${TIERS} · exclusive`), rewardArt(mr, "pp-pico", 72), h("div", { class: "pp-pinn" }, headName(mr))),
         view ? null : h("button", { class: "pp-pin bonus" + (bonusReady ? " ready" : ""), title: "Past tier " + TIERS + ": a bonus reward every " + XP_PER_TIER + " XP, forever",
           onclick: () => { sfx.ui(); if (bonusReady) claim({ bonus: bonusReady }); } },
           h("div", { class: "pp-pink" }, bonusReady ? `${bonusReady} bonus ready!` : `Bonus ${p.pass.bonus + 1} · repeats`), rewardArt(nb, "pp-pico", 46),
@@ -580,13 +598,13 @@ export function openPass(host, onChange) {
           h("div", { class: "pp-goldbox" + (gold ? " on" : "") },
             h("div", {}, h("div", { class: "pp-gname" }, gold ? "Gold track unlocked" : "Gold track"),
               h("div", { class: "pp-gsub" }, gold ? (view ? "Every tier of this pass pays a second, bigger reward." : `Every tier pays a second, bigger reward this season · +${Math.round((GOLD_XP_K - 1) * 100)}% pass XP.`) : `A second, bigger reward on every tier and +${Math.round((GOLD_XP_K - 1) * 100)}% pass XP for the season. Paid for with Yen.`)),
-            gold ? null : h("button", { class: "btn gold", disabled: p.yen < GOLD_PRICE, onclick: buyGold }, h("div", {}, "Unlock · ", yenAmt(GOLD_PRICE, 16)), h("small", {}, `you have ¥${p.yen.toLocaleString()}`))),
+            gold || locked ? null : h("button", { class: "btn gold", disabled: p.yen < GOLD_PRICE, onclick: buyGold }, h("div", {}, "Unlock · ", yenAmt(GOLD_PRICE, 16)), h("small", {}, `you have ¥${p.yen.toLocaleString()}`))),
           h("div", { class: "pp-trackrow" },
             h("div", { class: "pp-rows" }, h("div", { class: "pp-rl tn" }), h("div", { class: "pp-rl" }, "Free"), h("div", { class: "pp-rl g" }, "Gold")),
             track, pin),
           h("div", { class: "pp-foot" },
-            view ? h("span", { class: "muted" }, arcPlaying(p) === P ? `A past pass: every match's XP also goes here, up to tier ${TIERS}. Missions and bought tiers only count for the current pass.`
-              : "A past pass. Pick it in Battle passes → All to send your match XP here too.") : h("span", { class: "muted" }, `Play matches, finish missions and the weekly event (Events page) for XP, or buy tiers with event tokens. A new pass starts every ${SEASON_WEEKS} weeks; unclaimed rewards are paid out then. Past tier ${TIERS}, every ${XP_PER_TIER} XP pays a bonus reward.`))));
+            view ? h("span", { class: "muted" }, locked ? "A past pass you haven't unlocked. Unlock it to earn its rewards; you carry on from the tier you reached that season."
+              : arcPlaying(p) === P ? `A past pass: every match's XP also goes here, up to tier ${TIERS}. Missions and bought tiers only count for this season's pass.` : "A past pass. Press Earn XP here to send your match XP to it too.") : h("span", { class: "muted" }, `Play matches, finish missions and the weekly event (Events page) for XP, or buy tiers with event tokens. A new pass starts every ${SEASON_WEEKS} weeks; unclaimed rewards are paid out then. Past tier ${TIERS}, every ${XP_PER_TIER} XP pays a bonus reward.`))));
     } else if (tab === 1) {
       // ---- missions
       const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -609,38 +627,26 @@ export function openPass(host, onChange) {
         list("Weekly missions", p.quests.weekly, "w", WEEKLY, nextWeek),
         h("div", { class: "muted pp-mnote" }, "Claim finished missions for XP and Yen (or use Claim all). Every match also gives XP: more for wins, harder bots, Party matches and bosses. The weekly event is on the Events page."));
     }
-    page.append(head, main);
-    if (arcList) page.append(arcPage(p));
+    page.append(head, switcher(p), main);
   };
-  // Battle passes (owner, after Tower Defense X): Active / All tabs, one card per season's pass; ended ones unlock for event tokens
-  const arcPage = (p) => {
-    const tok = (p.event && p.event.tok) || 0, list = passList().filter((x) => arcTab === "all" || x.active);
-    const when = (d) => d.toLocaleDateString("en", { month: "short", day: "numeric" });
-    const card = (x) => {
-      const A = p.arc?.[x.th], own = !!A, playing = own && p.arcOn === x.th, n = own && !x.active ? arcOpen(p, x.th).count : 0;
-      const tierNow = x.active ? tierOfXp(p.pass.xp) : own ? tierOfXp(A.xp) : p.arcSave?.[x.th] ? tierOfXp(p.arcSave[x.th].xp) : 0;
-      return h("div", { class: "pp-acard " + x.cls + (x.active ? " active" : "") },
-        h("div", { class: "pp-aart" }, h("span", { class: "pp-aname" }, x.name.toUpperCase()), h("span", { class: "pp-arally" }, "RALLY PASS"),
-          rewardArt(tierReward(TIERS, x.th), "pp-aico", 64)),
-        h("div", { class: "pp-ainfo" },
-          h("div", { class: "pp-arow" }, h("b", {}, x.name), h("span", { class: "pp-astat" + (x.active ? " on" : own ? " own" : "") }, x.active ? "Active" : own ? (playing ? "Unlocked · earning XP" : "Unlocked") : "Ended")),
-          h("div", { class: "muted pp-ablurb" }, x.blurb),
-          h("div", { class: "pp-adate" }, x.active ? `Ends ${when(x.end)} · in ${untilText(x.end - Date.now())}` : `Ended ${when(x.end)}`, tierNow ? ` · you reached tier ${tierNow}` : ""),
-          x.active ? h("button", { class: "btn hot", onclick: () => { sfx.ui(); view = null; sel = null; arcList = false; draw(); } }, "Open")
-            : own ? h("div", { class: "row", style: "gap:8px;justify-content:flex-start" },
-                h("button", { class: "btn hot", onclick: () => { sfx.ui(); view = x.th; sel = null; arcList = false; draw(); } }, n ? `Open · ${n} to claim` : "Open"),
-                playing ? null : h("button", { class: "btn", title: "Your match XP goes to the current pass and to this one", onclick: () => { playArc(x.th); sfx.ui(); redrawAll(); } }, "Earn XP here"))
-            : h("button", { class: "btn gold pp-aunlock", disabled: tok < ARC_PRICE, title: p.arcSave?.[x.th] ? "You carry on from the tier you reached that season" : "Starts at tier 0",
-                onclick: () => { if (confirm(`Unlock the ${x.name} pass for ${ARC_PRICE} event tokens?`) && unlockArc(x.th)) { sfx.summon(3); view = x.th; sel = null; arcList = false; redrawAll(); } } },
-                h("div", {}, "UNLOCK BATTLE PASS FOR ", h("span", { class: "tok sm" }), ` ${ARC_PRICE}`), h("small", {}, `you have ${tok} tokens`))));
+  // every season's pass one click away (owner 2026-12-15: switching was too many clicks); a past pass's own buttons sit at the right end
+  const go = (th) => { sfx.ui(); if (th !== (view || curTheme())) { view = th === curTheme() ? null : th; sel = null; tab = view ? 0 : tab; page.querySelector(".pp-track")?.remove(); } draw(); };
+  const switcher = (p) => {
+    const tok = (p.event && p.event.tok) || 0, when = (d) => d.toLocaleDateString("en", { month: "short", day: "numeric" });
+    const chip = (x) => {
+      const A = p.arc?.[x.th], own = x.active || !!A, on = x.th === (view || curTheme()), sv = p.arcSave?.[x.th];
+      const n = x.active ? openList(p).count : arcOpen(p, x.th).count, t = tierOfXp(x.active ? p.pass.xp : A?.xp ?? sv?.xp ?? 0);
+      return h("button", { class: "pp-sw " + x.cls + (on ? " on" : ""), "aria-pressed": String(on), title: x.active ? `Ends ${when(x.end)}` : `Ended ${when(x.end)}`, onclick: () => go(x.th) },
+        h("b", {}, x.name), h("small", {}, `${x.active ? "This season" : own ? "Past pass" : "Locked"} · tier ${t}${!x.active && p.arcOn === x.th && A ? " · earning XP" : ""}`),
+        n ? h("span", { class: "pp-dot" }, String(n)) : null);
     };
-    return h("div", { class: "pp-arc", onclick: (e) => { if (e.target.classList.contains("pp-arc")) { arcList = false; draw(); } } },
-      h("div", { class: "pp-abox" },
-        h("div", { class: "pp-ahead" }, h("b", {}, "BATTLE PASSES"),
-          h("div", { class: "pp-tabs" }, ...[["active", "Active"], ["all", "All"]].map(([k, n]) => h("button", { class: arcTab === k ? "on" : "", onclick: () => { arcTab = k; sfx.ui(); draw(); } }, n))),
-          h("button", { class: "x", onclick: () => { sfx.ui(); arcList = false; draw(); } }, "✕")),
-        h("div", { class: "pp-agrid" }, ...list.map(card)),
-        h("div", { class: "muted pp-anote" }, `Past passes unlock for ${ARC_PRICE} tokens from the weekly event (Events page). Match XP goes to the current pass and to the past pass you pick; if you played that season you carry on from your tier.`)));
+    const x = view && PASS_THEMES[view], own = view && p.arc?.[view];
+    const act = !view ? null : !own
+      ? h("button", { class: "btn gold pp-buytier", disabled: tok < ARC_PRICE, onclick: () => { if (confirm(`Unlock the ${x.name} pass for ${ARC_PRICE} event tokens?`) && unlockArc(view)) { sfx.summon(3); redrawAll(); } } },
+          h("div", {}, "Unlock · ", h("span", { class: "tok sm" }), ` ${ARC_PRICE}`), h("small", {}, `${tok} tokens`))
+      : p.arcOn === view ? h("span", { class: "pp-swon" }, "✓ Match XP goes here too")
+      : h("button", { class: "btn hot", onclick: () => { playArc(view); sfx.ui(); redrawAll(); } }, "Earn XP here");
+    return h("div", { class: "pp-switch" }, ...passList().map(chip), act);
   };
   const redrawAll = () => { onChange && onChange(); draw(); };
   draw();

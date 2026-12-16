@@ -27,7 +27,9 @@ const listeners = [];
 export function onSave(fn) { listeners.push(fn); }   // the account module uploads the profile after changes
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} for (const f of listeners) try { f(); } catch (e) {} }
 // an account login replaces the whole profile (this device keeps its own id)
-export function replaceProfile(obj) { const id = profile().id; data = { ...fresh(), ...obj, id }; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} return data; }
+const swaps = [];
+export function onReplace(fn) { swaps.push(fn); }   // runs after the profile was swapped for the account's newer save (chat keeps its DMs in memory)
+export function replaceProfile(obj, login = false) { const id = profile().id; data = { ...fresh(), ...obj, id }; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} for (const f of swaps) try { f(login); } catch (e) {} return data; }
 export function update(fn) { fn(profile()); save(); return data; }
 // Account-wide key/value store (owner 2026-12-12: "everything should follow the account, not the device"): kept in the synced
 // profile (`kv`), so votes, chat identity / DMs / mutes, seen news and clip dots move with the account. The first read of a key

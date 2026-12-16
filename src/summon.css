@@ -1,5 +1,5 @@
 /* Summon page (screens.openSummon): full screen, organized in two columns */
-.sm:not(.btn) { position: absolute; inset: 0; z-index: 20; pointer-events: auto; display: grid; grid-template-rows: auto 1fr; color: var(--text);
+.smpage { position: absolute; inset: 0; z-index: 20; pointer-events: auto; display: grid; grid-template-rows: auto 1fr; color: var(--text);
   background: radial-gradient(70% 60% at 30% 20%, rgba(255, 207, 92, .08), transparent 70%), linear-gradient(160deg, #1d1a17, #12100e); animation: fadein .25s var(--ease); }
 .sm-head { display: flex; align-items: center; gap: 28px; padding: 20px clamp(20px, 4vw, 56px); border-bottom: 1px solid var(--hair); }
 .sm-title { display: flex; align-items: center; gap: 12px; font: 30px 'RR Display'; }

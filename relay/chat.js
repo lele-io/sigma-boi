@@ -4,6 +4,7 @@
 //        {k:"devdel",p,sig} (developer deletes any: p = {act:"chatDel",mid,i,ts}), {k:"dm",to,x,mid}, {k:"st",d}
 //        {k:"pull",r:"horizon"|"cupidium"} (pulled one of the two rarest rackets: posted to everyone as a say with `pull`, the relay writes the text)
 //        Relay -> client: hi {me,on,h,dm}, on, off, st, say, del, dm, dmok, slow, bye (replaced by a newer tab)
+//        hi also carries dh = your last DMs, sent and received, [{p: peer id, pn: peer name, me, x, t, mid, on}] (history on every device)
 //   GET /names?n=<name> -> {taken, i}; POST /names {i, n} -> {ok} | {ok:false, taken:true}  (one device per username)
 import { DurableObject } from "cloudflare:workers";
 
@@ -12,6 +13,7 @@ const enc = new TextEncoder();
 const titleId = (v) => (typeof v === "string" && /^[a-z0-9_]{1,24}$/.test(v) ? v : "");
 // strip control characters, cap length, and mask the worst words
 const chatClean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
+const DM_KEEP = 300;   // DMs kept per player for their history
 const PULLS = { horizon: "Event Horizon", cupidium: "Cupidium" };
 const BAD_RE = /\b(f+u+c+k+\w*|motherf\w*|sh+i+t+(s|ty|ter|head)?|bullshit|b+i+t+c+h+\w*|c+u+n+t+s?|dick(s|head)?|pussy|pussies|ass(hole|holes|hat)|bastards?|sluts?|whores?|fag(s|got|gots)?|nigg\w*|retard(s|ed)?|cocks?|twats?|wank\w*|porn\w*|rape|kys)\b/gi;
 const chatMask = (s) => s.replace(BAD_RE, (w) => w[0] + "*".repeat(w.length - 1));
@@ -98,10 +100,13 @@ export class Chat extends DurableObject {
     await this.chatLoad();
     let dm = (await this.ctx.storage.get("dm:" + i)) || [];
     if (dm.length) { await this.ctx.storage.delete("dm:" + i); dm = dm.filter((m) => Date.now() - m.t < 864e5); }
-    this.chatSend(server, { k: "hi", me: i, on: this.chatOnline(), h: this.ch.slice(-50), dm });
+    this.chatSend(server, { k: "hi", me: i, on: this.chatOnline(), h: this.ch.slice(-50), dm, dh: (await this.ctx.storage.get("dmh:" + i)) || [] });
     this.chatAll({ k: "on", i, n, d }, server);
     return new Response(null, { status: 101, webSocket: client });
   }
+  async dmKeep(i, d) { const l = (await this.ctx.storage.get("dmh:" + i)) || []; l.push(d); await this.ctx.storage.put("dmh:" + i, l.slice(-DM_KEEP)); }
+  // an offline receiver's name: from the last message between the two ("" = the client keeps the name it has)
+  async dmName(i, to) { const l = (await this.ctx.storage.get("dmh:" + i)) || []; for (let k = l.length - 1; k >= 0; k--) if (l[k].p === to && l[k].pn) return l[k].pn; return ""; }
   chatGone(ws) {
     const a = this.att(ws); if (!a || !a.chat || !a.i) return;
     if (!this.ctx.getWebSockets(a.i).some((s) => s !== ws && this.att(s)?.i === a.i)) this.chatAll({ k: "off", i: a.i }, ws);
@@ -161,6 +166,10 @@ export class Chat extends DurableObject {
     const socks = this.ctx.getWebSockets(to).filter((s) => this.att(s)?.i === to);
     if (socks.length) for (const s of socks) this.chatSend(s, { k: "dm", ...out });
     else { const key = "dm:" + to, box = ((await this.ctx.storage.get(key)) || []).filter((d) => now - d.t < 864e5); box.push(out); await this.ctx.storage.put(key, box.slice(-30)); }
+    // both sides keep it (the newest DM_KEEP each), so any device of either player shows the whole conversation
+    const pn = this.att(socks[0])?.n || (await this.dmName(a.i, to));
+    const rec = { x, t: now, mid: out.mid, on: socks.length > 0 };
+    await this.dmKeep(a.i, { p: to, pn, me: 1, ...rec }); await this.dmKeep(to, { p: a.i, pn: a.n, me: 0, ...rec });
     this.chatSend(ws, { k: "dmok", to, on: socks.length > 0, ...out });
   }
 }

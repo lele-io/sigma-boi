@@ -1,13 +1,13 @@
 // Online play with friends: parties (share a 5-letter code; public ones are listed under Active parties, anyone can
 // spectate as a ghost). The room doubles as the game room:
 // the host sends {k:"start", roster} and everyone builds the same Match.
-import { STANDS, jojoLive } from "./jojo/data.js";
+import { STANDS, jojoLive, mySkill, standTech, equipSkill } from "./jojo/data.js";
 import { trailColor } from "./cosmetics.js";
 // the transformation look this player picked for their technique (Loadout → Techniques, profile.formVar)
 // equipped Stand (JoJo pass): sent like the technique so everyone sees and plays against it
 const myStand = () => { const q = profile(); return jojoLive() && q.stand && q.stands?.[q.stand] && STANDS[q.stand] ? q.stand : ""; };
 const okStand = (v) => (typeof v === "string" && STANDS[v] ? v : "");
-const myFv = () => { const q = profile(); return ((q.formVar || {})[q.skill || ""] | 0); };
+const myFv = () => { const q = profile(); return ((q.formVar || {})[mySkill(q)] | 0); };
 import { BOSS_IDS, bossDef, bossLive } from "./bosses.js";
 import { h } from "./ui.js";
 import { connect, Session, RELAY_URL } from "./net.js";
@@ -123,7 +123,7 @@ async function room(game, box, code, isHost, { pub = true, spectate = false } = 
   const party = makeParty(game, conn, code, me, isHost, pub);
   const myLook = normalizeLook(p.look);
   // party loadout (owner 2026-12-13): racket + technique can be changed in the lobby; everyone presses Ready, the host can start once all are
-  const mine = () => { const q = profile(); return { name: q.name, racket: q.equipped, rank: (q.ranks || {})[q.equipped] || 0, skill: q.skill || "", look: myLook, trail: trailColor() || "", fv: myFv(), stand: myStand(), ready }; };
+  const mine = () => { const q = profile(); return { name: q.name, racket: q.equipped, rank: (q.ranks || {})[q.equipped] || 0, skill: mySkill(q), look: myLook, trail: trailColor() || "", fv: myFv(), stand: myStand(), ready }; };
   let ready = false, connected = false;
   const members = new Map(), specs = new Map();
   if (spectate) specs.set(me, { name: p.name }); else members.set(me, mine());
@@ -158,13 +158,13 @@ async function room(game, box, code, isHost, { pub = true, spectate = false } = 
         .forEach((id) => { const r = RACKET[id], rk = (q.ranks || {})[id] || 0;
           pgrid.append(card(id === q.equipped, RARITY[r.rarity]?.prism ? "prism" : "", RARITY[r.rarity]?.color, racketIcon(r), r.name, () => pick((x) => (x.equipped = id)), rk ? h("div", { class: "rank" }, "R" + (1 + rk)) : null)); });
     } else if (tab === "skills") {
-      pgrid.append(card(!q.skill, "skcard", "#8a8a92", h("span", { class: "plnone" }, "—"), "No technique", () => pick((x) => (x.skill = ""))));
+      pgrid.append(card(!mySkill(q), "skcard", "#8a8a92", h("span", { class: "plnone" }, "—"), "No technique", () => pick((x) => { if (standTech(x)) x.stand = ""; x.skill = ""; })));
       Object.keys(q.skills || {}).filter((id) => q.skills[id] > 0 && SKILL[id]).sort((a, b) => tier(SKILL[b].rarity) - tier(SKILL[a].rarity) || SKILL[a].name.localeCompare(SKILL[b].name))
-        .forEach((id) => pgrid.append(card(id === q.skill, "skcard", techRarityColor(id), skillGlyph(id, 52), SKILL[id].name, () => pick((x) => (x.skill = id)))));
+        .forEach((id) => pgrid.append(card(id === q.skill && !standTech(q), "skcard", techRarityColor(id), skillGlyph(id, 52), SKILL[id].name, () => pick((x) => equipSkill(x, id)))));
     } else {
       pgrid.append(card(!q.stand, "stcard", "#8a8a92", h("span", { class: "plnone" }, "—"), "No Stand", () => pick((x) => (x.stand = ""))));
       Object.keys(q.stands || {}).filter((id) => q.stands[id] && STANDS[id])
-        .forEach((id) => pgrid.append(card(id === q.stand, "stcard", STANDS[id].color, standArt(id, "", 52), STANDS[id].name, () => pick((x) => (x.stand = id)))));
+        .forEach((id) => pgrid.append(card(id === q.stand, "stcard", STANDS[id].color, standArt(id, "", 52), STANDS[id].name, () => pick((x) => (x.stand = id)), STANDS[id].tech ? h("div", { class: "sttag" }, "Replaces technique") : null)));
     }
   }
   const readyBtn = h("button", { class: "btn hot", onclick: () => { ready = !ready; sfx.ui(); refreshMe(); } }, "Ready");
@@ -181,7 +181,7 @@ async function room(game, box, code, isHost, { pub = true, spectate = false } = 
   const draw = () => {
     list.innerHTML = "";
     [...members].forEach(([id, m], i) => list.append(h("div", { class: "member" }, h("span", { class: "dot t" + (mode === "boss" ? 0 : i % 2) }), m.name, id === hostId ? h("span", { class: "chip" }, "HOST") : null, id === me ? h("span", { class: "muted" }, "(you)") : null,
-      h("span", { class: "plgear muted" }, `${RACKET[m.racket]?.name || "Racket"}${m.rank ? " R" + (1 + m.rank) : ""} · ${SKILL[m.skill]?.name || "No technique"}${m.stand && STANDS[m.stand] ? " · " + STANDS[m.stand].name : ""}`),
+      h("span", { class: "plgear muted" }, `${RACKET[m.racket]?.name || "Racket"}${m.rank ? " R" + (1 + m.rank) : ""} · ${STANDS[m.stand]?.tech ? "Stand" : SKILL[m.skill]?.name || "No technique"}${m.stand && STANDS[m.stand] ? " · " + STANDS[m.stand].name : ""}`),
       h("span", { class: "plready" + (m.ready ? " on" : "") }, m.ready ? "READY" : "NOT READY"))));
     const allReady = [...members.values()].every((m) => m.ready);
     if (start.dataset.conn) start.disabled = !allReady;
@@ -266,7 +266,7 @@ export function startOnline(game, { conn, me, hostId, size, roster, points, spec
   const isHost = me === hostId;
   if (party) { party.cfg = { k: "start", host: hostId, size, roster, points }; setTimeout(() => party.bump(), 0); }
   const players = roster.map((p) => ({
-    id: p.id, name: p.name, team: p.team, racket: p.racket, rank: Math.max(0, Math.min(4, p.rank | 0)), skill: p.id === me ? profile().skill || "" : p.boss ? bossDef(p.boss).skill || "" : "", look: normalizeLook(p.look),
+    id: p.id, name: p.name, team: p.team, racket: p.racket, rank: Math.max(0, Math.min(4, p.rank | 0)), skill: p.id === me ? mySkill(profile()) : p.boss ? bossDef(p.boss).skill || "" : "", look: normalizeLook(p.look),
     kind: p.id === me ? "local" : p.bot && isHost ? "bot" : "remote", level: p.level ?? 0.45, boss: p.boss || undefined, trail: /^#[0-9a-f]{6}$/i.test(p.trail || "") ? p.trail : "", fv: Math.max(0, Math.min(4, p.fv | 0)),
     stand: p.id === me ? myStand() : okStand(p.stand),
   }));

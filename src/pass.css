@@ -226,32 +226,20 @@
 .pp-artico.stdart { font-size: 54px !important; }
 
 /* ---------- Battle passes (past-pass archive, Tower Defense X style) ---------- */
-.pp-arcbtn { padding: 6px 14px; font-size: 14px; white-space: nowrap; }
-.pp-arc { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(6, 3, 10, .72); backdrop-filter: blur(4px); }
-.pp-abox { width: min(980px, 94vw); max-height: 88vh; overflow: auto; padding: 18px 20px; border-radius: 18px; background: linear-gradient(160deg, #1d1428, #0e0a14); border: 1px solid #ffffff22;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
-.pp-ahead { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
-.pp-ahead > b { font: 26px 'RR Display'; letter-spacing: .06em; color: #fff; }
-.pp-ahead .x { margin-left: auto; }
-.pp-agrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
-.pp-acard { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 1px solid #ffffff22; background: #15101d; }
-.pp-acard.active { border-color: #7dffb0aa; }
-.pp-aart { position: relative; height: 128px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
-.pp-acard.cyber .pp-aart { background: radial-gradient(80% 90% at 20% 30%, rgba(255, 45, 110, .35), transparent 60%), repeating-linear-gradient(0deg, rgba(0, 240, 255, .08) 0 1px, transparent 1px 4px), #0a0814; }
-.pp-acard.jojo .pp-aart { background: radial-gradient(80% 90% at 20% 30%, rgba(199, 125, 255, .45), transparent 60%), repeating-linear-gradient(135deg, rgba(255, 210, 61, .07) 0 2px, transparent 2px 12px), #1a0a26; }
-.pp-aname { font: 26px/1 'RR Display'; font-style: italic; max-width: 60%; }
-.pp-acard.cyber .pp-aname { color: #fcee0a; text-shadow: 2px 0 #ff2d6e, -2px 0 #00f0ff; }
-.pp-acard.jojo .pp-aname { color: #ffd23d; text-shadow: 2px 2px 0 #5a1f86; }
-.pp-arally { position: absolute; left: 18px; bottom: 10px; font: 800 12px 'RR Body'; letter-spacing: .2em; color: #ffffffaa; }
-.pp-ainfo { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; }
-.pp-arow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pp-arow b { font: 18px 'RR Display'; color: #fff; }
-.pp-astat { font: 800 12px 'RR Body'; padding: 2px 8px; border-radius: 999px; background: #ffffff1a; color: #d9d2e6; }
-.pp-astat.on { background: #7dffb033; color: #7dffb0; }
-.pp-astat.own { background: #ffd23d33; color: #ffd23d; }
-.pp-ablurb { font-size: 13px; }
-.pp-adate { font: 700 13px 'RR Body'; color: #cfc6dd; }
-.pp-ainfo .btn { align-self: flex-start; padding: 6px 14px; font-size: 14px; }
-.pp-aunlock { display: grid; gap: 1px; }
-.pp-aunlock small { font: 700 12px 'RR Body'; opacity: .75; }
-.pp-anote { margin-top: 12px; font-size: 13px; }
+/* pass switcher: every season's pass one click away */
+.pp-switch { display: flex; align-items: center; gap: 8px; padding: 10px 0 0; flex-wrap: wrap; }
+.pp-sw { position: relative; display: flex; align-items: baseline; gap: 10px; padding: 8px 16px; border-radius: 10px; border: 1px solid #ffffff22; background: #ffffff0a; color: var(--text2); cursor: pointer; }
+.pp-sw b { font: 17px 'RR Display'; color: var(--text); }
+.pp-sw small { font: 600 13px 'RR Body'; }
+.pp-sw:hover { background: #ffffff16; }
+.pp-sw.on { border-color: var(--sw); background: color-mix(in srgb, var(--sw) 16%, transparent); }
+.pp-sw.on b { color: var(--sw); }
+.pp-sw.cyber { --sw: #fcee0a; } .pp-sw.jojo { --sw: #ffd23d; }
+.pp-switch > .btn { margin-left: auto; }
+.pp-swon { margin-left: auto; font: 700 14px 'RR Body'; color: #7dffb0; }
+/* the Yen / tokens a tier pays on top of its main reward */
+.pp-cplus { display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 12px/1 'RR Body'; color: var(--text2); white-space: nowrap; }
+.pp-iplus { margin-top: 4px; font: 700 16px 'RR Body'; color: var(--text2); }
+.pp-card:has(.pp-cname):has(.pp-cplus) { gap: 3px; }
+.pp-card:has(.pp-cname):has(.pp-cplus) .pp-cico { zoom: .85; }
+.pp-cplus .tok.sm { width: 12px; height: 12px; vertical-align: -2px; }

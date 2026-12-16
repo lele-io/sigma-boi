@@ -6,7 +6,7 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import "./style.css";
 import { loadAssets } from "./assets.js";
-import { pollCards } from "./poll.js";
+import { mySkill } from "./jojo/data.js";
 import { showNews } from "./news.js";
 import { openUpdateLog, updVersion, updUnseen } from "./patchnotes.js";
 import { Input } from "./input.js";
@@ -255,7 +255,6 @@ class Game {
           h("div", { class: "tbrow" },
             (this.simBtn = big("sim", "holo", "SIMULATION", "sim")),
             big("friends", "friends", "PARTY", "friends")))),
-      pollCards(),   // community polls (poll.js POLLS: "Next pass theme?")
       h("div", { class: "bottombar" },
         (this.passBtn = small("pass", "w_pass", "Pass", "pass")),
         (this.eventsBtn = small("events", "w_events", "Events", "events")),
@@ -388,7 +387,7 @@ class Game {
     // in-game chat (press / to type); typing releases the game's held keys so your player stops
     chatInGame(true, { onTyping: (on) => { if (on) { this.input.keys.clear(); this.input.mouse.down = false; } } });
     // (Simulation modes may pick the racket / technique for this match: cfg.racket / cfg.skill; "" = no technique)
-    const myRk = cfg.racket || p.equipped, mySk = cfg.skill != null ? cfg.skill : p.skill || "";
+    const myRk = cfg.racket || p.equipped, mySk = cfg.skill != null ? cfg.skill : mySkill(p);   // (a technique Stand brings its own)
     const players = cfg.players || [{ id: "me", name: p.name, team: 0, racket: myRk, rank: (p.ranks || {})[myRk] || 0, skill: mySk, kind: "local", look: this.look(), trail: trailColor(), fv: (p.formVar || {})[mySk] | 0 },
       ...this.botPlayers(cfg.size, cfg.level, cfg.solo ? 0 : cfg.size - 1, !!cfg.wall)];
     if (cfg.boss && !cfg.players && !cfg.bosses) { const k = players.findIndex((q) => q.team === 1); players[k] = this.bossPlayer(players[k].id, cfg.boss); if (cfg.bossLevel != null) players[k].level = cfg.bossLevel; }   // bossLevel: a tougher brain (Court Trials)

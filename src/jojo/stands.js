@@ -1,5 +1,6 @@
-// Stands (JoJo pass, switched on by jojo/index.js at JOJO_START; built in the lab first): you keep your technique AND fight with your
-// equipped Stand (Loadout → Stands, profile.stand, owned ones in profile.stands). Kits / numbers: STANDS in jojo/data.js.
+// Stands (JoJo pass, switched on by jojo/index.js at JOJO_START; built in the lab first): you fight with your equipped Stand
+// (Loadout → Stands, profile.stand, owned ones in profile.stands) next to your technique, or instead of it (`tech` Stands).
+// Kits / numbers / player-facing texts: STANDS, ST, standMoves in jojo/data.js.
 // Keys: binds standRush (Z) / standDuo (X). Host / offline decides saves (like the awakening savers); hits carry `st` so every client
 // draws them. Online: the roster carries each player's Stand (online.js `stand`); Rush / Duo starts go out as {k:"stand", id, a},
 // the host runs every Stand's Guard / zone / Duo saves and sends Duo stamina + its end, so the Stand is out on every screen.
@@ -14,12 +15,12 @@ import { Player } from "../player.js";
 import { COURT } from "../shuttle.js";
 import { attachStand, needModel, hasBossModel } from "../bossmodel.js";
 import { binds, keyName } from "../keybinds.js";
-import { STANDS, kitText } from "./data.js";
+import { SKILL } from "../skills.js";
+import { STANDS, kitText, ST, ZONE_CD, ZONE_NAME } from "./data.js";
 
 export { STANDS, kitText };
 
-const GUARD_CD = 10, GUARD_R = 3.2, RUSH_CD = 16, RUSH_T = 3, DUO_CD = 20, DUO_T = 10, DUO_SPEED = 5.5, DUO_R = 1.5, ZONE_CD = { barrier: 8, web: 12, flame: 10 };
-const ZONE_NAME = { barrier: "Emerald barrier", web: "String web", flame: "Flame Detector" };
+const { GUARD_CD, GUARD_R, RUSH_CD, RUSH_T, DUO_CD, DUO_T, DUO_SPEED, DUO_R, DUO_POWER, TECH_CD } = ST;
 
 // lab: the stand bots get in the next match (on window: the lab can load this module twice, only the first one installs the patches)
 export const setBotStand = (id) => { window.__botStand = id; };
@@ -92,6 +93,8 @@ function assign(m) {
     const o = m.opts.players?.find((q) => q.id === p.id);
     p.jstand = p === m.local ? mine : p.kind === "bot" && window.__botStand ? window.__botStand : m.net && o?.stand ? o.stand : null;
     if (p.jstand && !STANDS[p.jstand]) p.jstand = null;
+    // a Stand with its own technique can't come along when the mode picked your technique (Endstate Matrix, the "sealed" modifier)
+    if (p === m.local && STANDS[p.jstand]?.tech && p.skill !== STANDS[p.jstand].tech) { m.ui?.pop(`${STANDS[p.jstand].name} stays home: this mode sets your technique`, STANDS[p.jstand].color, true); p.jstand = null; }
     if (p.jstand) p.refreshD();
   }
   if (m.local?.jstand) standHud(m);
@@ -101,7 +104,9 @@ function assign(m) {
 function standReturn(m, p, at, power, tag) {
   const s = st(m, p); s.lunge = 0.35;
   const L = (window.__standLog ||= {}); L[p.jstand + ':' + tag] = (L[p.jstand + ':' + tag] || 0) + 1;
-  m.stFx = true; m.ab?.fire(p, "stand", at, power, { st: tag }); m.stFx = false;
+  // a partner hits from where IT stands: with the user's spot, anyone playing the net got the near-net rule on every partner return (slow lobs)
+  const ux = p.pos.x, uz = p.pos.z; if (tag === "duo" && s.duo) { p.pos.x = s.duo.x; p.pos.z = s.duo.z; }
+  m.stFx = true; try { m.ab?.fire(p, "stand", at, power, { st: tag }); } finally { m.stFx = false; p.pos.x = ux; p.pos.z = uz; }
   if (tag === "duo" && s.duo) m.net?.send({ k: "stand", id: p.id, a: "sta", v: Math.round(s.duo.sta * 100) / 100 });
   standFx(m, p, at, tag);
 }
@@ -119,6 +124,9 @@ export function installStands() {
   // close-range Stands: a little more power and reach while it stands behind you
   const refreshD = P.refreshD;
   P.refreshD = function () { refreshD.call(this); if (this.jstand && STANDS[this.jstand]?.range === "close") { this.d.reach *= 1.05; this.d.shot *= 1.06; } };
+  // a Stand that takes the technique slot recharges its own technique faster
+  const useSkill = M.useSkill;
+  M.useSkill = function (p) { const id = p.skill, was = p.skillCd; useSkill.call(this, p); if (p.skillCd > was && p.jstand && STANDS[p.jstand].tech === id) p.skillCd = SKILL[id].cd * TECH_CD * (p.mul?.cd ?? 1); };
   // the keys (lab: fixed Z / X), the stand AI for bots, duo movement, looks
   const update = M.update;
   M.update = function (dt) {
@@ -212,10 +220,11 @@ export function installStands() {
       if (S.zone === "flame" && this.time >= s.zoneAt && down && sh.p[1] < 0.7 && mySide > 0.5 && mySide < COURT.halfL && Math.abs(sh.p[2]) < COURT.halfW) {
         s.zoneAt = this.time + ZONE_CD.flame; standReturn(this, p, at, 0.45, "zone"); return;
       }
-      // Duo: the Stand returns what comes near it
-      if (s.duo && this.time >= s.duo.at && sh.p[1] < 2.3 && Math.hypot(sh.p[0] - s.duo.x, sh.p[2] - s.duo.z) < DUO_R) {
+      // Duo: the Stand returns what comes near it. Your shot is yours as long as you can still get it: next to you it waits until the
+      // last moment (low and falling), then takes it
+      if (s.duo && this.time >= s.duo.at && mySide > 0.3 && sh.p[1] < 2.6 && Math.hypot(sh.p[0] - s.duo.x, sh.p[2] - s.duo.z) < DUO_R) {
         const mine = Math.hypot(sh.p[0] - p.pos.x, sh.p[2] - p.pos.z);
-        if (mine > 1.2 || S.duoAuto) { s.duo.at = this.time + 0.8; s.duo.sta -= 1.5; standReturn(this, p, at, S.duoAb === "rapier" ? 0.7 : 0.55, "duo"); return; }
+        if (mine > 2 || S.duoAuto || (down && sh.p[1] < 0.7)) { s.duo.at = this.time + 0.35; s.duo.sta -= 1; standReturn(this, p, at, S.duoAb === "rapier" ? 0.9 : DUO_POWER, "duo"); return; }
       }
     }
   };
@@ -255,11 +264,11 @@ function tickDuo(m, p, s, dt) {
   let tx, tz;
   const incoming = sh.flying && sh.lastTeam !== p.team && m.landing;
   if (S.duoAuto) { const L = incoming ? m.landing : null; tx = L ? L[0] ?? L.x : p.side * COURT.halfL * 0.5; tz = L ? L[1] ?? L.z : 0; if (!L && sh.flying) { tx = sh.p[0]; tz = sh.p[2]; } }
-  else if (incoming) { const L = m.landing; tx = L[0] ?? L.x; tz = L[1] ?? L.z; if (Math.hypot(tx - p.pos.x, tz - p.pos.z) < 1.6) { tx = p.side * COURT.halfL * 0.5; tz = -Math.sign(p.pos.z || 1) * COURT.halfW * 0.45; } }
+  else if (incoming) { const L = m.landing; tx = L[0] ?? L.x; tz = L[1] ?? L.z; }   // always goes to the landing spot: it backs you up even on your own shots
   else { tx = p.side * COURT.halfL * 0.45; tz = -Math.sign(p.pos.z || 1) * COURT.halfW * 0.45; }
   tx = p.side > 0 ? THREE.MathUtils.clamp(tx, 0.6, COURT.halfL) : THREE.MathUtils.clamp(tx, -COURT.halfL, -0.6); tz = THREE.MathUtils.clamp(tz, -COURT.halfW, COURT.halfW);
   if (S.duoMax) { const ox = tx - p.pos.x, oz = tz - p.pos.z, od = Math.hypot(ox, oz); if (od > S.duoMax) { tx = p.pos.x + ox / od * S.duoMax; tz = p.pos.z + oz / od * S.duoMax; } }   // short-range Stands stay near their user
-  const dx = tx - D.x, dz = tz - D.z, d = Math.hypot(dx, dz), sp = (S.duoAuto ? 7 : S.duoSpeed || DUO_SPEED) * dt;
+  const dx = tx - D.x, dz = tz - D.z, d = Math.hypot(dx, dz), sp = (S.duoSpeed || DUO_SPEED) * dt;
   if (d > 0.05) { D.x += dx / d * Math.min(d, sp); D.z += dz / d * Math.min(d, sp); }
 }
 function fists(m, p, color) {   // barrage: a burst of fist blobs in front of the racket
@@ -277,10 +286,9 @@ function fists(m, p, color) {   // barrage: a burst of fist blobs in front of th
 function standHud(m) {
   document.querySelector(".st-hud")?.remove();
   const p = m.local, S = STANDS[p.jstand];
-  const el = h("div", { class: "st-hud", style: `--c:${S.color}` }, h("b", {}, S.name), h("small", {}, kitText(S)),
-    has(p, "rush") ? h("div", { class: "st-k rush" }, h("kbd", {}, keyName(binds().standRush)), h("span", {}, "Rush"), h("i")) : null,
-    has(p, "duo") ? h("div", { class: "st-k duo" }, h("kbd", {}, keyName(binds().standDuo)), h("span", {}, S.duoAuto ? "Sheer Heart Attack" : "Duo"), h("i")) : null,
-    has(p, "guard") ? h("div", { class: "st-k guard" }, h("kbd", {}, "auto"), h("span", {}, "Guard"), h("i")) : null,
+  const el = h("div", { class: "st-hud", style: `--c:${S.color}` }, h("b", {}, S.name), has(p, "rush") ? h("div", { class: "st-k rush" }, h("kbd", {}, keyName(binds().standRush)), h("span", {}, "Barrage"), h("i")) : null,
+    has(p, "duo") ? h("div", { class: "st-k duo" }, h("kbd", {}, keyName(binds().standDuo)), h("span", {}, "Partner"), h("i")) : null,
+    has(p, "guard") ? h("div", { class: "st-k guard" }, h("kbd", {}, "auto"), h("span", {}, "Smash guard"), h("i")) : null,
     S.zone ? h("div", { class: "st-k zone" }, h("kbd", {}, "auto"), h("span", {}, ZONE_NAME[S.zone]), h("i")) : null);
   document.body.append(el); m.stHud = el;
 }
@@ -288,9 +296,9 @@ function hudTick(m) {
   const el = m.stHud; if (!el) return;
   const p = m.local, s = st(m, p), S = STANDS[p.jstand];
   const set = (cls, f, txt) => { const k = el.querySelector(".st-k." + cls); if (!k) return; k.querySelector("i").style.setProperty("--f", Math.max(0, Math.min(1, f)).toFixed(3)); k.classList.toggle("ready", f >= 1); if (txt != null) k.querySelector("span").textContent = txt; };
-  set("rush", s.rushT > 0 ? 1 : 1 - s.rushCd / RUSH_CD, s.rushT > 0 ? "RUSH!" : "Rush");
-  if (s.duo) set("duo", s.duo.sta / s.duo.max, "Out · stamina"); else set("duo", 1 - s.duoCd / DUO_CD, S.duoAuto ? "Sheer Heart Attack" : "Duo");
-  const gl = Math.max(0, s.guardAt - m.time); set("guard", 1 - gl / (S.guardCd || GUARD_CD), gl > 0 ? `Guard · ${Math.ceil(gl)}s` : "Guard");
+  set("rush", s.rushT > 0 ? 1 : 1 - s.rushCd / RUSH_CD, s.rushT > 0 ? `Barrage · ${Math.ceil(s.rushT)}s left` : s.rushCd > 0 ? `Barrage · ${Math.ceil(s.rushCd)}s` : "Barrage");
+  if (s.duo) set("duo", s.duo.sta / s.duo.max, `Partner · ${Math.max(0, Math.ceil(s.duo.sta))}s left`); else set("duo", 1 - s.duoCd / DUO_CD, s.duoCd > 0 ? `Partner · ${Math.ceil(s.duoCd)}s` : "Partner");
+  const gl = Math.max(0, s.guardAt - m.time); set("guard", 1 - gl / (S.guardCd || GUARD_CD), gl > 0 ? `Smash guard · ${Math.ceil(gl)}s` : "Smash guard");
   if (S.zone) { const zl = Math.max(0, s.zoneAt - m.time); set("zone", 1 - zl / ZONE_CD[S.zone], zl > 0 ? `${ZONE_NAME[S.zone]} · ${Math.ceil(zl)}s` : ZONE_NAME[S.zone]); }
 }
 

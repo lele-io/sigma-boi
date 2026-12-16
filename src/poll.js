@@ -94,6 +94,7 @@ function ideasCard(P) {
 }
 
 // title screen (owner 2026-12-11): the community polls (POLLS) are off the public screen and only on dev.html
+// (owner 2026-12-15: the Stands poll is over and off the title screen; dev.html still shows its answers)
 // (owner 2026-12-13) Stands poll: should Stands sit next to techniques or replace them? Plain two-option poll, results after voting.
 export const STAND_POLL = { id: "stands-slot", q: "Stands (for JJBA)", cls: "stands", opts: [
   ["addition", "Stands should be an addition to techniques (you can equip both simultaneously)"],
@@ -101,7 +102,6 @@ export const STAND_POLL = { id: "stands-slot", q: "Stands (for JJBA)", cls: "sta
   ["compromise", "Compromise? (Type here)"],   // (owner 2026-12-13) this option IS the text box (inlineIdea)
 // (owner 2026-12-13) "Compromise?": picking it opens a text box; typed compromises show to everyone (voted or not), rated up / down (ideas system)
 ], ideasOn: "compromise", ideasAll: true, inlineIdea: true, ideasQ: "Compromises" };
-export const pollCards = () => h("div", { class: "polls" }, pollCard(STAND_POLL));
 
 // the racket ranking vote: over and off the title screen (owner, 2026-12-15: Cupidium is out). Its answers are still read on dev.html (Social → Poll).
 export const RANK_POLL = {

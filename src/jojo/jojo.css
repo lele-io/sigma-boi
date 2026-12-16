@@ -21,3 +21,17 @@
 .st-k kbd { min-width: 26px; padding: 2px 6px; text-align: center; border-radius: 6px; background: #ffffff22; font: 700 12px "RR Body"; }
 .st-k.ready kbd { background: var(--c); color: #140d07; }
 .st-k i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--c) calc(var(--f, 0) * 100%), #ffffff1f 0); }
+
+/* Loadout → Stands: one row per move (key, what it does, cooldown) */
+.stmoves { display: grid; gap: 14px; margin: 14px 0; }
+.stmove { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start; }
+.stmove kbd, .stauto { text-align: center; border-radius: 7px; font: 700 14px/1 "RR Body"; padding: 8px 4px; }
+.stmove kbd { background: #ffd23d; color: #140d07; }
+.stauto { font-size: 12px; background: #ffffff1a; color: #d9d2e6; }
+.stmh { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.stmh b { font: 18px "RR Display"; }
+.stmh small { font: 600 13px "RR Body"; opacity: .75; }
+.stmove p { margin: 2px 0 0; font-size: 14px; line-height: 1.4; max-width: 52ch; }
+.stnote { font-size: 13px; opacity: .85; margin-top: 8px; }
+.stnote.warn { color: #ffb38a; opacity: 1; }
+.sttag { font: 700 12px/1.15 "RR Body"; color: #ffb38a; text-align: center; }

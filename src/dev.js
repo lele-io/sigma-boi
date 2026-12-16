@@ -660,8 +660,8 @@ const CATS = [
   ["game", "Game", "Game switches", () => [flagsCard()]],
   ["social", "Social", "Poll answers and clips", () => socialPage()],
   ["updates", "Updates", "Turn recent updates (or parts of them) on / off", () => updatesCard()],
-  ["players", "Players", "Give rackets, usernames, devices and bans", () => (S.data ? [giveCard(), namesCard(), manualCard(), devicesCard(), ipCard()] : [h("div", { class: "card sub" }, "Loading players…")])],
-  ["spins", "Spins", "Give or remove spins, and everything you gave", () => spinsPage()],
+  ["players", "Players", "Usernames, devices and bans", () => (S.data ? [namesCard(), manualCard(), devicesCard(), ipCard()] : [h("div", { class: "card sub" }, "Loading players…")])],
+  ["spins", "Give", "Give spins and rackets, and everything you gave", () => { const [give, log] = spinsPage(); return [give, giveCard(), log]; }],
   ["passwords", "Passwords", "Set and view account passwords", () => [passwordsCard()]],
   ["access", "Access", "Which devices and sites may open the game", () => [sitesCard(), approvedCard()]],
   ["assets", "Assets", "Boss models and the blocked-page image", () => [modelCard(), imageCard()]],
@@ -669,7 +669,7 @@ const CATS = [
 ];
 // Social (owner): a row of buttons, each opens one page (remembered in rallyriot.devsocial)
 const SOCIAL = [
-  ["poll", "Poll", "Title-screen racket vote (who submitted, their answers) + the old community polls (dev only)", () => [rankVoteCard(), ...pollCards()]],
+  ["poll", "Poll", "Every poll so far, all closed: racket vote, Stands, community ideas", () => [rankVoteCard(), ...pollCards()]],
   ["clips", "Clips", "Every saved match replay", () => [clipsCard()]],
   ["names", "Usernames", "Who joined, newest first", () => (S.data ? [namesCard()] : [h("div", { class: "card sub" }, "Loading…")])],
 ];

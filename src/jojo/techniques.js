@@ -37,17 +37,25 @@ function patchMatch() {
     const id = p.skill, was = p.skillCd;
     useSkill.call(this, p);
     if (!(p.skillCd > was) || !JOJO_SKILLS.some((s) => s.id === id)) return;   // didn't fire
-    const foes = this.players.filter((q) => q.team !== p.team), mine = p.team === this.local?.team;
+    const mine = p.team === this.local?.team;
     const say = (t, c) => this.ui?.popGlowC?.(t, c);
     if (id === "ora") say("ORA ORA ORA!", "#7a5cff");
-    if (id === "requiem") { for (const q of foes) { q.buffs.requiem = 8; } say("GOLD EXPERIENCE REQUIEM", "#ffd23d"); }
+    if (id === "requiem") say("GOLD EXPERIENCE REQUIEM", "#ffd23d");
     if (id === "crazyd") { p.cdFix = true; say("DORA!", "#ff8ad8"); }
-    if (id === "whitesnake") { for (const q of foes) { q.buffs.confiscated = Math.max(q.buffs.confiscated || 0, 4); q.refreshD(); } say("DISC STOLEN", "#e6e6ff"); }
+    if (id === "whitesnake") say("DISC STOLEN", "#e6e6ff");
     if (id === "btd") { if (this.btdUsed?.has(p)) { p.buffs.btd = 0; if (mine) this.ui?.pop("Already used this match", "#ff5a8a", true); } else say("BITES THE DUST", "#ff5a8a"); }
     if (id === "stonefree") say("STONE FREE!", "#5ad1ff");
     if (id === "sticky") say("ARRIVEDERCI!", "#5aa8ff");
     if (id === "kcrimson") say("KING CRIMSON", "#d9304a");
     this.fx.ring(p.pos.clone().setY(1), SKILL[id].color, 4, 0.5, false);
+  };
+  // what a technique does to the other team runs on every client (skillGoes also runs on the "sk" message), so it works online too
+  const skillGoes = M.skillGoes;
+  M.skillGoes = function (p, S) {
+    skillGoes.call(this, p, S);
+    const foes = this.players.filter((q) => q.team !== p.team);
+    if (S.id === "requiem") for (const q of foes) q.buffs.requiem = 8;
+    if (S.id === "whitesnake") for (const q of foes) { q.buffs.confiscated = Math.max(q.buffs.confiscated || 0, 4); q.refreshD(); }
   };
   const computeShot = M.computeShot;
   M.computeShot = function (p, aim, serving, closeness) {
@@ -74,8 +82,18 @@ function patchMatch() {
     const kc = this.players.find((q) => q.team !== p.team && q.buffs.kcrimson > 0);
     if (kc && h.kind !== "serve") {
       kc.buffs.kcrimson = 0;
-      for (let t = 0; t < 0.6; t += 1 / 120) { step(this.shuttle, 1 / 120); }
-      this.prevShuttle.set(...this.shuttle.p);
+      const sh = this.shuttle;
+      for (let t = 0; t < 0.6; t += 1 / 120) {
+        if (sh.v[1] < 0 && sh.p[1] < 1.2 && sh.p[0] * kc.side > 0.5) break;   // never past the point where it can still be hit (a smash would end up under the floor)
+        step(sh, 1 / 120);
+      }
+      this.prevShuttle.set(...sh.p);
+      // the holder acted during the erased time: they are already where it comes down (up to 9 m; each client moves its own player)
+      const L = this.landing;
+      if (L && L.id !== -1 && L.x * kc.side > 0.5 && !this.replay && (kc === this.local || kc.kind === "bot")) {
+        const dx = L.x - kc.pos.x, dz = L.z - kc.pos.z, d = Math.hypot(dx, dz), k = Math.min(1, 9 / (d || 1)), y = kc.pos.y, sw = kc.swing;
+        if (d > 0.8) { kc.place(kc.pos.x + dx * k, kc.pos.z + dz * k); kc.pos.y = y; kc.swing = sw; }
+      }
       if (kc.team === this.local?.team) this.ui?.popGlowC?.("TIME ERASED", "#d9304a"); else this.ui?.banner("TIME SKIPPED", "#d9304a", 0.8);
       crimsonFlash();
     }

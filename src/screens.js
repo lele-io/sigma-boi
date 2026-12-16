@@ -11,7 +11,7 @@ import { formVariants } from "./bossmodel.js";
 import { SKILLS, SKILL, SKILL_RATES, SKILL_DUPE_YEN, summonSkill, skillGlyph, techRarityColor } from "./skills.js";
 import { item, yenAmt } from "./tickets.js";
 import { questEvent, standArt } from "./pass.js";
-import { STANDS, kitText, jojoLive } from "./jojo/data.js";
+import { STANDS, standMoves, standTech, equipSkill, jojoLive } from "./jojo/data.js";
 import { TRAILS, TITLES, cos, titleCls } from "./cosmetics.js";
 import { binds, keyName } from "./keybinds.js";
 import { sfx } from "./sfx.js";
@@ -33,6 +33,14 @@ export function panel(host, title, onClose, ...body) {
   host.append(wrap);
   const api = { close, wrap, body: wrap.querySelector(".pbody") };
   return api;
+}
+
+// what a Stand does: one row per move, the key on the left (AUTO = happens by itself)
+export function standMoveList(id) {
+  const b = binds();
+  return h("div", { class: "stmoves" }, ...standMoves(id, SKILL).map((m) => h("div", { class: "stmove" },
+    m.act ? h("kbd", {}, keyName(b[m.act])) : h("span", { class: "stauto" }, "AUTO"),
+    h("div", {}, h("div", { class: "stmh" }, h("b", {}, m.name), m.cd ? h("small", {}, m.act ? `${m.cd} s cooldown` : `once every ${m.cd} s`) : null), h("p", {}, m.text)))));
 }
 
 export const rarityBadge = (r) => h("span", { class: "rbadge" + (RARITY[r].prism ? " prism" : ""), style: `--rc:${RARITY[r].color}` }, RARITY[r].name);
@@ -186,11 +194,11 @@ export function openLoadout(host, lobby, onChange) {
   });
   const drawGrid = () => {
     grid.innerHTML = "";
-    if (section === "stands") {   // JoJo pass Stands (jojo/data.js): owned ones equip on top of your technique
+    if (section === "stands") {   // JoJo pass Stands (jojo/data.js): owned ones equip on top of your technique (a `tech` one replaces it)
       const own = profile().stands || {};
       for (const [id, S] of Object.entries(STANDS))
         grid.append(h("button", { class: "rcard stcard" + (own[id] ? "" : " locked") + (id === stSel ? " sel" : "") + (id === profile().stand ? " eq" : ""), style: `--rc:${S.color}`,
-          onclick: () => { stSel = id; if (tap2("st" + id) && own[id]) update((q) => (q.stand = id)); sfx.ui(); draw(); } }, standArt(id, "", 52), h("div", { class: "rn" }, S.name), own[id] ? null : h("div", { class: "cnt" }, "PASS")));
+          onclick: () => { stSel = id; if (tap2("st" + id) && own[id]) update((q) => (q.stand = id)); sfx.ui(); draw(); } }, standArt(id, "", 52), h("div", { class: "rn" }, S.name), S.tech ? h("div", { class: "sttag" }, "Replaces technique") : null, own[id] ? null : h("div", { class: "cnt" }, "PASS")));
       return;
     }
     if (section === "titles") {
@@ -219,8 +227,8 @@ export function openLoadout(host, lobby, onChange) {
         const n = own[sk.id] || 0;
         if (sk.boss && (!BOSSES[sk.boss] || !bossLive(sk.boss)) && !n) return null;   // legacy boss technique (its boss is gone or switched off)
         return h("button", {
-          class: "rcard skcard" + (n ? "" : " locked") + (sk.id === skSel ? " sel" : "") + (sk.id === profile().skill ? " eq" : ""), style: `--rc:${techRarityColor(sk.id)}`,
-          onclick: () => { if (!n) return; skSel = sk.id; if (tap2("sk" + sk.id)) update((q) => (q.skill = sk.id)); sfx.ui(); draw(); },
+          class: "rcard skcard" + (n ? "" : " locked") + (sk.id === skSel ? " sel" : "") + (sk.id === profile().skill && !standTech(profile()) ? " eq" : ""), style: `--rc:${techRarityColor(sk.id)}`,
+          onclick: () => { if (!n) return; skSel = sk.id; if (tap2("sk" + sk.id)) update((q) => equipSkill(q, sk.id)); sfx.ui(); draw(); },
         }, skillGlyph(sk.id, 52), h("div", { class: "rn" }, n ? sk.name : "???"), sk.pass ? h("div", { class: "cnt" }, "PASS") : sk.boss ? h("div", { class: "cnt" }, "BOSS") : null);
       });
       return;
@@ -236,12 +244,13 @@ export function openLoadout(host, lobby, onChange) {
   const drawSkill = () => {
     const sk = SKILL[skSel];
     if (!sk) { detail.append(h("div", { class: "muted" }, "No techniques yet. Summon them with Technique Scrolls in the Summon Altar (Techniques section). " + SKILL.overclock.name + " comes from the Rally Pass.")); return; }
-    const eq = profile().skill === sk.id;
+    const tst = standTech(profile()) && profile().stand, eq = profile().skill === sk.id && !tst;
     detail.append(
       h("div", { class: "dhead" }, h("div", { class: "row", style: "gap:12px;justify-content:flex-start" }, skillGlyph(sk.id, 44),
         h("div", {}, h("div", { class: "dname", style: `color:${techRarityColor(sk.id)}` }, sk.name), rarityBadge(sk.rarity), sk.pass ? h("span", { class: "chip", style: "margin-left:6px" }, "Pass exclusive") : null)),
         eq ? h("button", { class: "btn", onclick: () => { update((q) => (q.skill = "")); sfx.ui(); draw(); } }, "Unequip")
-          : h("button", { class: "btn hot", onclick: () => { update((q) => (q.skill = sk.id)); sfx.ui(); onChange && onChange(); draw(); } }, "Equip")),
+          : h("button", { class: "btn hot", onclick: () => { update((q) => equipSkill(q, sk.id)); sfx.ui(); onChange && onChange(); draw(); } }, "Equip")),
+      tst ? h("div", { class: "stnote" }, `${STANDS[tst].name} is using your technique slot. Equipping a technique puts it away.`) : "",   // ("" not null: append(null) prints "null")
       h("div", { class: "muted", style: "margin:8px 0" }, sk.text),
       h("div", { class: "row", style: "justify-content:flex-start;gap:8px" }, h("span", { class: "chip" }, `Cooldown ${sk.cd} s`), sk.dur ? h("span", { class: "chip" }, `Lasts ${sk.dur} s`) : null,
         h("span", { class: "chip" }, `Key: ${keyName(binds().skill)}`)),
@@ -289,13 +298,9 @@ export function openLoadout(host, lobby, onChange) {
           h("div", {}, h("div", { class: "dname", style: `color:${S.color}` }, S.name), h("span", { class: "chip" }, S.user + "'s Stand"))),
           eq ? h("button", { class: "btn", onclick: () => { update((q) => (q.stand = null)); sfx.ui(); draw(); } }, "Unequip")
             : h("button", { class: "btn hot", disabled: !own, onclick: () => { update((q) => (q.stand = stSel)); sfx.ui(); onChange && onChange(); draw(); } }, own ? "Equip" : "Locked")),
-        h("div", { class: "muted", style: "margin:8px 0" }, S.lore),
-        h("div", { class: "row", style: "justify-content:flex-start;gap:8px;flex-wrap:wrap" }, h("span", { class: "chip" }, kitText(S)),
-          S.kit.includes("rush") ? h("span", { class: "chip" }, `Rush: ${keyName(k.standRush)}`) : null,
-          S.kit.includes("duo") ? h("span", { class: "chip" }, `Duo: ${keyName(k.standDuo)}`) : null,
-          S.kit.includes("guard") ? h("span", { class: "chip" }, "Guard: automatic") : null),
-        h("div", { class: "muted", style: "font-size:13px;margin-top:10px" }, own ? "A Stand fights next to you on top of your technique, in matches vs bots (and when you host a party)."
-          : "Unlock it in the Rally Pass (JoJo season)."));
+        own ? "" : h("div", { class: "stnote" }, "Unlock it in the Bizarre Adventure Rally Pass."),
+        standMoveList(stSel),
+        h("div", { class: "stnote" + (S.tech ? " warn" : "") }, S.tech ? "Replaces your technique: you play with the Stand's own one instead." : "You keep your technique."));
       return;
     }
     if (section === "skills") return drawSkill();
@@ -350,7 +355,7 @@ const rcol = (rar) => RARITY[rar].color;
 export function openSummon(host, lobby, hud) {
   let section = "rackets";
   // a note that stays until its Dismiss button is pressed on this device (owner, 2026-12-15)
-  const wrap = h("div", { class: "sm" });
+  const wrap = h("div", { class: "smpage" });
   const esc = (e) => { if (e.code === "Escape" && wrap.isConnected && wrap.style.display !== "none") api.close(); };
   const close = () => { wrap.remove(); removeEventListener("keydown", esc); };
   addEventListener("keydown", esc);
@@ -465,7 +470,14 @@ function summaryGrid(results) {
 function reveal(host, lobby, results, done) {
   let i = 0;
   const box = h("div", { class: "reveal" }); host.append(box); host.classList.add("cine");
-  const finish = () => { box.remove(); host.classList.remove("cine"); done(); };
+  // Esc presses Skip all (owner, 2026-12-15); a single pull has no Skip all, so it skips the animation, and on the last card it
+  // presses Continue / Done. Capture phase: the title screen's own Esc must not see it. A big-pull cutscene has no button: it plays on.
+  const esc = (e) => {
+    if (e.code !== "Escape") return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return;
+    const b = ["skipall", "skipanim", "go"].map((c) => box.querySelector("button." + c)).find(Boolean); b?.click();
+  };
+  addEventListener("keydown", esc, true);
+  const finish = () => { removeEventListener("keydown", esc, true); box.remove(); host.classList.remove("cine"); done(); };
   // Singular / Cupidium pulls get their own convene (convene.js Event Horizon, cupidconvene.js One in a Cupidium) and it is never skipped (owner 2026-12-11: "if you press
   // 'skip all' then u still see the entire animation"): Skip all / the big-batch summary first play every one not shown yet
   const shownHz = new Set();
@@ -478,13 +490,13 @@ function reveal(host, lobby, results, done) {
     box.innerHTML = "";
     box.append(h("div", { class: "card", style: "max-width:680px;max-height:calc(100vh - 48px);overflow:auto" }, h("h2", {}, `Summon results · ${results.length}`),
       ...summaryGrid(results),
-      h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "btn hot", onclick: finish }, "Done"))));
+      h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "btn hot go", onclick: finish }, "Done"))));
   };
   // a big batch (Spin all): one cutscene for the best pull, then the summary
   if (results.length > 10) {
     const best = results.reduce((a, x) => (RARITY[x.r.rarity].tier > RARITY[a.r.rarity].tier ? x : a), results[0]);
     if (RARITY[best.r.rarity].singular) { summary(); return; }
-    box.append(h("div", { class: "row", style: "position:absolute;bottom:24px;left:0;right:0" }, h("button", { class: "btn hot", onclick: () => { sfx.ui(); lobby.skipSummon(); } }, "Skip animation")));
+    box.append(h("div", { class: "row", style: "position:absolute;bottom:24px;left:0;right:0" }, h("button", { class: "btn hot skipanim", onclick: () => { sfx.ui(); lobby.skipSummon(); } }, "Skip animation")));
     lobby.playSummon(best.r, () => { sfx.summon(RARITY[best.r.rarity].tier); lobby.endSummon(); summary(); });
     return;
   }
@@ -494,8 +506,8 @@ function reveal(host, lobby, results, done) {
     // a cutscene that could not load (false) falls back to the normal reveal card for this pull (shownHz already has it)
     if (RARITY[r.rarity].singular && !shownHz.has(x)) { convene(x).then((ok) => { if (ok === false) i--; next(); }); return; }
     box.innerHTML = "";
-    const skip = results.length > 1 ? h("button", { class: "btn", onclick: () => { lobby.endSummon(); summary(); } }, "Skip all") : null;
-    const skipAnim = h("button", { class: "btn hot", onclick: () => { sfx.ui(); lobby.skipSummon(); } }, "Skip animation");
+    const skip = results.length > 1 ? h("button", { class: "btn skipall", onclick: () => { lobby.endSummon(); summary(); } }, "Skip all") : null;
+    const skipAnim = h("button", { class: "btn hot skipanim", onclick: () => { sfx.ui(); lobby.skipSummon(); } }, "Skip animation");
     box.append(h("div", { class: "row", style: "position:absolute;bottom:24px;left:0;right:0" }, skipAnim, skip));
     lobby.playSummon(r, () => {
       sfx.summon(RARITY[r.rarity].tier);
@@ -505,8 +517,8 @@ function reveal(host, lobby, results, done) {
         h("div", { class: "dname" }, r.name), isNew ? h("div", { class: "new big" }, "New racket") : h("div", { class: "muted" }, `Duplicate · +${refund} Yen · can be fused`),
         statBars(r.id),
         h("div", { class: "row", style: "margin-top:12px" },
-          h("button", { class: "btn hot", onclick: next }, i < results.length ? `Next ${i}/${results.length}` : "Continue"),
-          skip && i < results.length ? h("button", { class: "btn", onclick: () => { lobby.endSummon(); summary(); } }, "Skip all") : null)));
+          h("button", { class: "btn hot go", onclick: next }, i < results.length ? `Next ${i}/${results.length}` : "Continue"),
+          skip && i < results.length ? h("button", { class: "btn skipall", onclick: () => { lobby.endSummon(); summary(); } }, "Skip all") : null)));
     });
   };
   next();
@@ -515,7 +527,9 @@ function reveal(host, lobby, results, done) {
 // skill reveal: scroll cards flip open one by one (no 3D cutscene)
 function revealSkills(host, results, done) {
   const box = h("div", { class: "reveal skreveal" }); host.append(box); host.classList.add("cine");
-  const finish = () => { box.remove(); host.classList.remove("cine"); done(); };
+  const esc = (e) => { if (e.code !== "Escape") return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) finish(); };   // Esc = Done
+  addEventListener("keydown", esc, true);
+  const finish = () => { removeEventListener("keydown", esc, true); box.remove(); host.classList.remove("cine"); done(); };
   const by = new Map();
   for (const x of results) { const g = by.get(x.sk.id) || { ...x, n: 0, refund: 0 }; g.n++; g.refund += x.refund; g.isNew ||= x.isNew; by.set(x.sk.id, g); }
   const list = [...by.values()].sort((a, b) => RARITY[b.sk.rarity].tier - RARITY[a.sk.rarity].tier);

@@ -8,6 +8,7 @@ import { deviceId } from "./gate.js";
 import { sfx } from "./sfx.js";
 import { RACKET, RARITY } from "./rackets.js";
 import { tsOn, tsWidget } from "./turnstile.js";
+import { mySkill } from "./jojo/data.js";
 
 
 const KEY = "rallyriot.acct";
@@ -36,7 +37,7 @@ export function publicCard(p = profile()) {
   const inv = p.inv || {}, st = p.stats || {};
   let tr = 0; for (const id in inv) if (inv[id] && RACKET[id]) tr = Math.max(tr, RARITY[RACKET[id].rarity].tier);
   return { w: st.wins || 0, m: st.matches || 0, sm: st.smashes || 0, br: st.best || 0, c: Object.keys(inv).filter((k) => inv[k] && RACKET[k]).length,
-    rk: p.equipped || "practice", rr: (p.ranks || {})[p.equipped] || 0, tr, pt: Math.floor(((p.pass && p.pass.xp) || 0) / 400), sk: p.skill || "",
+    rk: p.equipped || "practice", rr: (p.ranks || {})[p.equipped] || 0, tr, pt: Math.floor(((p.pass && p.pass.xp) || 0) / 400), sk: mySkill(p),
     bw: st.bossWins || 0, nw: st.nightmareWins || 0, pf: st.perfects || 0, sw: st.swerves || 0, wl: st.wallBest || 0, ti: (p.cos && p.cos.title) || "" };
 }
 const pubHdr = () => encodeURIComponent(JSON.stringify(publicCard()));
@@ -163,7 +164,7 @@ export function accountGate(done, why) {
           const r = await fetch(RELAY_URL + "/acct/load", { headers: hdr(name, k, { "x-acct-i": profile().id }) });
           if (!r.ok) throw await err(r);
           const sv = +r.headers.get("x-acct-at") || 0;
-          replaceProfile({ ...(await unpack(r)), name, named: true });
+          replaceProfile({ ...(await unpack(r)), name, named: true }, true);
           store.set(KEY, { u: name, k, at: Date.now(), sv });
           msg.textContent = "Logged in! Loading…"; setTimeout(() => location.reload(), 500);
         }

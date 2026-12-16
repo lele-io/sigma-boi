@@ -5,7 +5,7 @@
 // player has done something in the last 15 minutes; hidden for 2 minutes = disconnect. Status updates at most once a minute.
 // Usernames are unique: the relay's /names registry gives each name to one device (profile.id).
 import { h } from "./ui.js";
-import { profile, update, acctGet, acctSet } from "./save.js";
+import { profile, update, acctGet, acctSet, onReplace } from "./save.js";
 import { RELAY_URL } from "./net.js";
 import { sfx } from "./sfx.js";
 import { hasAccount, accountGate, renameAccount, reclaimName, acct } from "./account.js";
@@ -110,6 +110,43 @@ const saveDm = () => {
   for (const i in CH.dm) CH.dm[i].m = CH.dm[i].m.slice(-60);
   store.set("rallyriot.chat.dm", CH.dm);
 };
+// DM history on every device (owner 2026-12-15). Two sources, both merged by message id, never replaced:
+//  - the relay keeps each chat identity's last DMs, sent and received, and hands them over on connect (`dh`)
+//  - the account's synced save (kv). This module used to read it once at load and then write its old copy back over a newer save
+//    from another device, which is how DMs went missing.
+function mergeDm(src) {
+  let ch = false;
+  for (const [i, t] of Object.entries(src || {})) {
+    if (CH.mute[i] || !Array.isArray(t?.m)) continue;
+    const th = thread(i, CH.dm[i] ? null : t.n), had = new Map(th.m.map((x) => [(x.me ? "m" : "o") + x.mid, x]));
+    for (const x of t.m) { const o = had.get((x.me ? "m" : "o") + x.mid); if (!o) { th.m.push(x); ch = true; } else if ((x.st || 0) > (o.st || 0)) { o.st = x.st; ch = true; } }
+    th.m.sort((a, b) => a.t - b.t);
+  }
+  return ch;
+}
+// the relay's list: [{ p: peer id, pn: peer name, me, x, t, mid, on }]
+function mergeHist(list) {
+  const by = {};
+  for (const d of list || []) { const t = (by[d.p] ||= { n: d.pn || "?", m: [] }); if (d.pn) t.n = d.pn; t.m.push({ me: d.me ? 1 : 0, x: d.x, t: d.t, mid: d.mid, ...(d.me ? { st: d.on ? 2 : 1 } : {}) }); }
+  return mergeDm(by);
+}
+// someone who is online proves which chat identity goes with their name: older threads under the same name (their ids were per
+// device before 2026-12-12) fold into this one, so the conversation isn't split in two
+function foldDm(p) {
+  const key = (n) => String(n || "").trim().toLowerCase(), k = key(p?.n); if (!k || k === "player" || p.i === CH.me) return;
+  const old = Object.keys(CH.dm).filter((i) => i !== p.i && !CH.on[i] && !CH.mute[i] && key(CH.dm[i].n) === k); if (!old.length) return;
+  for (const i of old) { const t = CH.dm[i]; delete CH.dm[i]; mergeDm({ [p.i]: t }); const th = thread(p.i, p.n); th.u = (th.u || 0) + (t.u || 0); if (CH.peer === i) CH.peer = p.i; }
+  saveDm();
+}
+onReplace((login) => {
+  // a login can be somebody else's account: its DMs and mutes replace what was here, they never mix
+  if (login) { for (const o of [CH.dm, CH.mute]) for (const k of Object.keys(o)) delete o[k]; Object.assign(CH.mute, store.get("rallyriot.chat.mute", {})); Object.assign(CH.dm, store.get("rallyriot.chat.dm", {})); return; }
+  Object.assign(CH.mute, store.get("rallyriot.chat.mute", {}));
+  const had = JSON.stringify(CH.dm);
+  mergeDm(store.get("rallyriot.chat.dm", {}));
+  if (JSON.stringify(CH.dm) !== JSON.stringify(store.get("rallyriot.chat.dm", {}))) setTimeout(saveDm, 0);   // this device had some the save didn't
+  if (had !== JSON.stringify(CH.dm)) { badge(); render(); }
+});
 const last = (th) => (th && th.m.length ? th.m[th.m.length - 1].t : 0);
 const dmUnread = () => Object.values(CH.dm).reduce((a, t) => a + (t.u || 0), 0);
 const onlineN = () => Object.keys(CH.on).length;
@@ -136,15 +173,20 @@ export function chatConnect() {
 }
 function chatClose() { clearTimeout(CH.retry); const ws = CH.ws; CH.ws = null; CH.on = {}; CH.state = "off"; if (ws) try { ws.close(1000); } catch (e) {} badge(); render(); }
 function sendRaw(o) { if (CH.ws && CH.ws.readyState === 1) { try { CH.ws.send(JSON.stringify(o)); return true; } catch (e) {} } return false; }
-function thread(id, n) { const th = (CH.dm[id] = CH.dm[id] || { n: n || "?", m: [], u: 0 }); if (n) th.n = String(n).slice(0, 16); return th; }
+function thread(id, n) {
+  const th = (CH.dm[id] = CH.dm[id] || { n: n || "?", m: [], u: 0 }); if (n) th.n = String(n).slice(0, 16);
+  return th;
+}
 function chatIn(m) {
   if (m.k === "hi") {
     CH.me = m.me; CH.state = "on"; CH.on = {}; (m.on || []).forEach((p) => (CH.on[p.i] = p)); CH.log = (m.h || []).slice(-80);
     (m.dm || []).forEach((d) => gotDm(d, true));
+    if (mergeHist(m.dh)) saveDm();
+    (m.on || []).forEach(foldDm);
     flushPulls();
     const n = (m.dm || []).length; if (n) notify(`${n} message${n > 1 ? "s" : ""} while you were away`, "", () => show("dms"));
   } else if (m.k === "bye") { CH.replaced = true; chatClose(); CH.state = "replaced"; }
-  else if (m.k === "on") { CH.on[m.i] = { i: m.i, n: m.n, d: m.d || "" }; if (CH.dm[m.i]) CH.dm[m.i].n = m.n; }
+  else if (m.k === "on") { CH.on[m.i] = { i: m.i, n: m.n, d: m.d || "" }; if (CH.dm[m.i]) CH.dm[m.i].n = m.n; foldDm(m); }
   else if (m.k === "off") delete CH.on[m.i];
   else if (m.k === "st") { const p = CH.on[m.i]; if (p) p.d = m.d || ""; }
   else if (m.k === "say") {
