@@ -135,6 +135,7 @@ h2 { font-family: 'RR Display'; margin: 0 0 12px; font-weight: 400; color: var(-
 .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--hair); border-radius: 12px; padding: 4px; gap: 4px; }
 .seg button { border: 0; background: transparent; color: var(--text2); font-family: 'RR Display'; font-size: 17px; padding: 8px 16px; border-radius: 8px; transition: background-color .15s var(--ease), color .15s var(--ease); }
 .seg button:hover { color: var(--text); }
+.seg button:has(> .newdot) { position: relative; }
 .seg button.on { background: var(--chalk); color: var(--ink); }
 .tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; padding: 4px; background: var(--bg); border: 1px solid var(--hair); border-radius: 12px; width: fit-content; }
 .tabs button { border: 0; background: transparent; color: var(--text2); font-family: 'RR Display'; font-size: 16px; padding: 8px 16px; border-radius: 8px; transition: background-color .15s var(--ease), color .15s var(--ease); }

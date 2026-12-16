@@ -3,7 +3,7 @@ import { h } from "./ui.js";
 import { BOSSES, bossLive } from "./bosses.js";
 import { SKILLS, AWAKEN, AWAKEN_INSTANT_CD, skillGlyph } from "./skills.js";
 import { RARITY, RACKET } from "./rackets.js";
-import { profile } from "./save.js";
+import { profile, acctGet, acctSet } from "./save.js";
 import { powerList } from "./screens.js";
 import { binds, keyName } from "./keybinds.js";
 import { sfx } from "./sfx.js";
@@ -28,13 +28,23 @@ const SHOWS = {
   cupidium: { v: 2, sub: "racket, a new power at every rank", ch: [["Rose Garden", 0], ["Full Bloom", 7], ["Red String of Fate", 13.2], ["Steal Your Heart", 17.6], ["Thorned Kiss", 21.8], ["Heart Containers", 28.2], ["Lovestruck", 37.4], ["5 in a row", 44.6], ["10 in a row", 49], ["20 in a row", 54.6]] },
   horizon: { v: 1, sub: "racket, new powers at every rank", ch: [["Black Hole", 0], ["Tidal Lock", 6.4], ["Photon Sphere", 14.4], ["Gravity Slingshot", 21.4], ["Time Dilation Field", 26.2], ["Mass", 33.2], ["Galactic Core", 38.8], ["Schwarzschild Throne", 45.2]] },
 };
+// Red dots (owner 2026-12-15): you own one of these rackets and haven't opened its page yet. Shown on Techniques (title screen), the Racket powers
+// tab and the racket's button; gone for good once its page was opened (follows the account)
+const SEEN = "rallyriot.powersSeen";
+const seen = () => String(acctGet(SEEN, "") || "").split(",").filter(Boolean);
+const unseen = (id) => (profile().inv?.[id] || 0) > 0 && !seen().includes(id);
+export const powersUnseen = () => Object.keys(SHOWS).some(unseen);
+const dot = () => h("span", { class: "newdot", title: "New racket powers" });
 let showId = "cupidium";
 function racketPowers(redraw) {
+  const isNew = unseen(showId);
+  if (isNew) { acctSet(SEEN, [...seen(), showId].join(",")); if (!powersUnseen()) document.querySelector(".ibtn.techs .newdot")?.remove(); }
   const R = RACKET[showId], S = SHOWS[showId], col = RARITY[R.rarity].color, base = import.meta.env.BASE_URL + "ui/showcase/" + showId;
   const v = h("video", { class: "tg-vid", src: `${base}.mp4?v=${S.v}`, poster: `${base}.jpg?v=${S.v}`, controls: true, playsinline: true, preload: "metadata" }); v.volume = 0.6;
   const chips = S.ch.map(([n, t]) => h("button", { onclick: () => { v.currentTime = t; v.play().catch(() => {}); } }, n));
   v.addEventListener("timeupdate", () => { const k = S.ch.findLastIndex(([, t]) => v.currentTime >= t - 0.05); chips.forEach((c, i) => c.classList.toggle("on", i === k && (v.currentTime > 0 || !v.paused))); });
-  const pick = h("div", { class: "seg tg-pick" }, ...Object.keys(SHOWS).map((id) => h("button", { class: id === showId ? "on" : "", onclick: () => { if (id === showId) return; v.pause(); showId = id; sfx.ui(); redraw(); } }, RACKET[id].name)));
+  const pick = h("div", { class: "seg tg-pick" }, ...Object.keys(SHOWS).map((id) => h("button", { class: id === showId ? "on" : "", onclick: () => { if (id === showId) return; v.pause(); showId = id; sfx.ui(); redraw(); } }, RACKET[id].name, id === showId ? (isNew ? dot() : null) : unseen(id) ? dot() : null)));
+  if (isNew) setTimeout(() => pick.querySelector(".on .newdot")?.remove(), 2500);   // the page that just opened: its dot stays long enough to be noticed
   return [pick, h("div", { class: "tg-show", style: `--sk:${col}` }, v, h("div", { class: "tg-chap" }, ...chips)),
     h("div", { class: "tg-card", style: `--sk:${col}` }, h("div", { class: "tg-head" }, h("div", { class: "tg-name" }, h("b", {}, R.name), h("small", {}, S.sub))), powerList(R))];
 }
@@ -42,6 +52,7 @@ function racketPowers(redraw) {
 export function techGuide(start) {
   const own = profile().skills || {}, eq = profile().skill, b = binds();
   let filter = start === "rackets" ? "rackets" : "all";
+  showId = start === "rackets" ? "cupidium" : Object.keys(SHOWS).find(unseen) || showId;   // ("rackets" = the Cupidium spotlight sent you here)
   const intro = h("div", { class: "muted tg-intro" },
       `Use your equipped technique with ${keyName(b.skill)}. Hits, PERFECTs, smashes, points and using your technique fill the Awakening bar; when it's full press ${keyName(b.awaken)}. `,
       `While awake your technique never runs out (timed ones stay on, next-shot ones re-arm after every shot, instant ones recharge every ${AWAKEN_INSTANT_CD} s), plus the boosts listed. The awakening clock only runs during rallies.`);
@@ -49,7 +60,7 @@ export function techGuide(start) {
   const draw = () => {
     list.innerHTML = "";
     intro.hidden = filter === "rackets";
-    if (filter === "rackets") { list.append(...racketPowers(draw)); return; }
+    if (filter === "rackets") { list.append(...racketPowers(() => { draw(); drawSeg(); })); return; }
     for (const r of ORDER) {
       const group = SKILLS.filter((s) => s.rarity === r && !(s.boss && (!BOSSES[s.boss] || !bossLive(s.boss)) && !own[s.id]) && (filter === "all" || (filter === "owned" ? own[s.id] : AWAKEN[s.id])));
       if (!group.length) continue;
@@ -67,8 +78,8 @@ export function techGuide(start) {
     }
   };
   const seg = h("div", { class: "seg tg-seg" });
-  const drawSeg = () => { seg.innerHTML = ""; for (const [n, v] of [["All", "all"], ["Owned", "owned"], ["Has awakening", "aw"], ["Racket powers", "rackets"]]) seg.append(h("button", { class: filter === v ? "on" : "", onclick: () => { filter = v; drawSeg(); draw(); } }, n)); };
-  drawSeg(); draw();
+  const drawSeg = () => { seg.innerHTML = ""; for (const [n, v] of [["All", "all"], ["Owned", "owned"], ["Has awakening", "aw"], ["Racket powers", "rackets"]]) seg.append(h("button", { class: filter === v ? "on" : "", onclick: () => { filter = v; draw(); drawSeg(); } }, n, v === "rackets" && powersUnseen() ? dot() : null)); };
+  draw(); drawSeg();
   return h("div", { class: "col tg", style: "gap:10px" },
     intro,
     seg, list);

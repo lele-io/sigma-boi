@@ -33,7 +33,7 @@ import { AWAKEN as AWAKEN_FORMS } from "./skills.js";
 import { preloadBossModel, CREDITS, setFormIds, needForMatch, bodyModelsFor, preloadBosses } from "./bossmodel.js";
 import { setPortraitRenderer } from "./portrait.js";
 import { bossClaimable, claimBoss, addShards, SHARDS_FOR, shardCard } from "./bossrewards.js";
-import { techGuide } from "./techguide.js";
+import { techGuide, powersUnseen } from "./techguide.js";
 import { item } from "./tickets.js";
 import { banGate } from "./ban.js";
 import { loadFlags } from "./flags.js";
@@ -312,6 +312,7 @@ class Game {
     this.topbar.append(h("div", { class: "quick" }, ib("custom", "t_brush", "Customize", "customize"), ib("book", "t_bolt", "Techniques", "techs"), ib("help", "t_help", "How to play", "howto"), ib("gear", "t_gear", "Settings", "controls")));
     // Patch notes (patchnotes.js): opens as a pop-up, red dot until the newest entry was seen
     const ul = h("button", { class: "ibtn", title: "Patch notes · Patch " + updVersion(), onclick: () => { sfx.ui(); openUpdateLog(() => ul.querySelector(".newdot")?.remove()); } }, ...icon2("log", "t_log"), h("span", {}, "Patch notes"));
+    if (powersUnseen()) this.topbar.querySelector(".ibtn.techs")?.append(h("span", { class: "newdot", title: "New racket powers" }));
     if (updUnseen()) ul.append(h("span", { class: "newdot", title: "New update" }));
     this.topbar.querySelector(".quick").prepend(ul);
     this.topbar.append(h("div", { class: "pcard" },
