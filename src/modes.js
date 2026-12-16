@@ -381,7 +381,7 @@ const moonCfg = (i) => ({ type: "casual", size: 1, level: MOON[i].level, points:
 export const SBR = [["San Diego Beach", "Sand, surf and the first 15 km"], ["Arizona Desert", "Mesas, cacti and twisters"], ["Rocky Mountains", "Switchbacks, cliffs and snow"], ["Great Plains", "Wheat, crests and flat-out straights"], ["Illinois Skyline", "Lakefront, farms and cobbled streets"], ["Michigan Lakeline", "Ice that cracks, forest trails"], ["Philadelphia Triangle", "Old town corners and covered bridges"], ["Both Sides Now", "Cliffs and breaking waves"], ["Manhattan Rhapsody", "Over the bridge to the last church"]].map(([name, text]) => ({ name, text }));
 // SBR_RW[i]: what it takes (SBR_GOAL) and what it pays, once a season. Order matters (saved in S.sbr.got): 0-2 stages 1-3, 3 / 4 = the Full Race
 // top 3 / win (they were the old three-stage Grand Prix), 5-10 stages 4-9. sbrIx = reward index of a stage.
-const SBR_RW = [{ yen: 800, tok: 30 }, { spins: 2, tok: 40 }, { scrolls: 2, tok: 50 }, { lucky: 2, tok: 60 }, { lucky: 3, scrolls: 2, tok: 150 }, { yen: 1000, tok: 40 }, { spins: 2, tok: 40 }, { scrolls: 1, tok: 50 }, { yen: 1200, tok: 50 }, { spins: 3, tok: 50 }, { lucky: 1, tok: 60 }];
+const SBR_RW = [{ yen: 2000, tok: 60 }, { spins: 5, tok: 80 }, { scrolls: 4, tok: 100 }, { lucky: 5, scrolls: 3, tok: 200 }, { lucky: 8, scrolls: 5, tok: 400 }, { yen: 2500, tok: 80 }, { spins: 5, tok: 80 }, { scrolls: 3, tok: 100 }, { yen: 3000, tok: 100 }, { spins: 6, tok: 100 }, { lucky: 3, tok: 150 }];
 const sbrIx = (stage) => (stage < 3 ? stage : stage + 2), SBR_STAGE = (i) => (i < 3 ? i : i > 4 ? i - 2 : -1);
 const SBR_GOAL = SBR_RW.map((_, i) => (i === 3 ? "Finish top 3 in the Full Race" : i === 4 ? "Win the Full Race" : `Finish top 3: ${SBR[SBR_STAGE(i)].name}`));
 // a finished offline race (sbr/play.js). Pass XP: place + win + fastest lap + clean race, scaled by length and difficulty. Returns { xp, from, give }
@@ -391,7 +391,7 @@ export function raceResult({ stage, full, place, of = 12, level = 1, format, lap
     state(); from = p.pass.xp; const R = sim(p).sbr, give = (g) => { giveAll(p, g); won.push(g); }, goal = (i, ok) => { if (ok && !R.got.includes(i)) { R.got.push(i); give(SBR_RW[i]); } };
     if (full) { R.gp = R.gp ? Math.min(R.gp, place) : place; goal(3, place <= 3); goal(4, place === 1); return; }
     const len = format === "rally" ? 0.9 : Math.min(5, laps) / 3, lv = [0.8, 1, 1.25, 1.5][level] || 1;
-    if (format === "tt") xp = 25 * len + (record ? 20 : 0); else { R.best[stage] = R.best[stage] ? Math.min(R.best[stage], place) : place; give({ yen: Math.round((150 + 35 * Math.max(0, of - place)) * len * lv / 10) * 10 }); goal(sbrIx(stage), place <= 3); xp = (50 + 9 * Math.max(0, of - place) + (place === 1 ? 50 : 0)) * len * lv + (fastest ? 25 : 0) + (clean ? 20 : 0) + (record ? 20 : 0); }
+    if (format === "tt") xp = 50 * len + (record ? 35 : 0); else { R.best[stage] = R.best[stage] ? Math.min(R.best[stage], place) : place; give({ yen: Math.round((300 + 75 * Math.max(0, of - place)) * len * lv / 10) * 10 }); goal(sbrIx(stage), place <= 3); xp = (85 + 15 * Math.max(0, of - place) + (place === 1 ? 85 : 0)) * len * lv + (fastest ? 40 : 0) + (clean ? 35 : 0) + (record ? 35 : 0); }
     addXp(p, Math.round(xp * PASS_XP_K));
   });
   return { xp: Math.max(0, profile().pass.xp - from), from, give: won.flatMap((g) => splitRw(g).map((x) => itemTile(x))) };
@@ -685,7 +685,7 @@ const ord_ = (n) => n + (["th", "st", "nd", "rd"][n % 10 > 3 || Math.floor(n / 1
 const tilesOf = (r, got) => h("div", { class: "wu-its" }, ...splitRw(r).map((x) => itemTile(x, got)));
 const PREVIEW = {
   tower: { lucky: 7, scrolls: 5, tok: 350 }, moon: { lucky: 6, scrolls: 4, tok: 330 },
-  sbr: { lucky: 5, scrolls: 4, spins: 2, yen: 800, tok: 330 }, dust: { lucky: 4, scrolls: 4, spins: 2, yen: 600, tok: 280 },
+  sbr: { lucky: 16, scrolls: 15, spins: 16, yen: 7500, tok: 1450 }, dust: { lucky: 4, scrolls: 4, spins: 2, yen: 600, tok: 280 },
   crisis: { yen: 500, xp: 90 }, holo: { lucky: 2, scrolls: 2, yen: 3000, weapon: 1 }, gate: { lucky: 2, scrolls: 2, yen: 2000 },
   end: { lucky: 3, scrolls: 3, yen: 1000, tok: 10 }, rush: { lucky: 1, scrolls: 2, spins: 2, yen: 800 }, simu: { lucky: 1, scrolls: 1, tok: 15, xp: 90 },
   camp: { lucky: 3, spins: 3, yen: 2000, scrolls: 1 },
