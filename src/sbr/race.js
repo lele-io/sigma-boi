@@ -51,6 +51,7 @@ export class SbrRace {
   mountHud() {
     this.game.clearUI?.(); this.hud = new Hud(this); const ui = this.hud.el; ui.prepend(this.J.el); ui.append(h("button", { class: "rx-pausebtn", "aria-label": "Pause", onclick: () => this.setPaused(!this.menu) }, h("i"), h("i")), this.menuEl = h("div", { class: "rx-menu", hidden: true }), this.intro = h("div", { class: "rx-intro" }, h("small", {}, this.o.title || this.T.S.no), h("b", {}, this.T.S.name), h("span", {}, `${this.T.S.from} to ${this.T.S.to}`)), this.hint = h("div", { class: "rx-hint", hidden: true }, this.C.touch ? "Touch the screen as GO appears for a rocket start" : `Press ${this.keyNames.gas} right as GO appears for a rocket start`));
     if (this.C.touch) ui.append(this.C.buildPad()); this.game.ui.append(ui); this.hb = () => { if (document.hidden && !this.o.net && !this.over && this.t > 0) this.setPaused(true); }; document.addEventListener("visibilitychange", this.hb);
+    if (!this.C.touch) { const I = this.game.input; I.setWantLock(true); I.onLockChange = (on) => { if (!on && I.wantLock && !I.altHeld && !this.over) { this.lockLost = performance.now(); this.setPaused(true); } }; }   // Esc frees the mouse = pause, like a match
     if (this.o.net) { this.off = this.o.net.on((m) => this.onNet(m)); this.o.net.send({ k: "rdy", id: this.o.me }); this.rdy = new Set([this.o.me]); this.holdT = 0; if (this.o.early) for (const m of this.o.early) this.onNet(m); }
   }
   // ---- small helpers other files use
@@ -186,10 +187,10 @@ export class SbrRace {
   // ---------------------------------------------------------------- keys, pause, leaving
   key(c) {
     const B = this.C.B; if (this.replay) return this.fin.key(c); if (c === "KeyC" && !this.fin) { this.cam.mode = (this.cam.mode + 1) % 3; setRaceSet({ cam: this.cam.mode }); this.J.word(CAMS[this.cam.mode], "top", 900); }
-    else if ((c === B.pause || c === "Escape") && !this.fin) this.setPaused(!this.menu); else if (c === B.menu && !this.fin) { if (performance.now() - (this.mAt || -9e9) < 1500) this.quit(); else { this.mAt = performance.now(); this.J.word(`Press ${this.keyNames.menu} again to leave`, "top", 1500); } }
+    else if (c === "Escape" && performance.now() - (this.lockLost || -9e9) < 400) return; else if ((c === B.pause || c === "Escape") && !this.fin) this.setPaused(!this.menu); else if (c === B.menu && !this.fin) { if (performance.now() - (this.mAt || -9e9) < 1500) this.quit(); else { this.mAt = performance.now(); this.J.word(`Press ${this.keyNames.menu} again to leave`, "top", 1500); } }
   }
   setPaused(on) {
-    if (this.over || this.t < GRID) return; this.menu = on; this.paused = on && !this.o.net; const M = this.menuEl; M.hidden = !on; M.replaceChildren(); this.A.c?.[this.paused ? "suspend" : "resume"]?.(); if (!on) return;
+    if (this.over || this.t < GRID) return; this.menu = on; if (!this.C.touch) this.game.input.setWantLock(!on); this.paused = on && !this.o.net; const M = this.menuEl; M.hidden = !on; M.replaceChildren(); this.A.c?.[this.paused ? "suspend" : "resume"]?.(); if (!on) return;
     M.append(h("div", { class: "rx-card" }, h("h2", {}, this.o.net ? "Menu" : "Paused"), this.o.net ? h("p", {}, "The race goes on.") : null, h("button", { class: "btn start", onclick: () => this.setPaused(false) }, "Resume"), this.o.onAgain && !this.o.net ? h("button", { class: "btn", onclick: () => this.o.onAgain() }, "Restart") : null, h("button", { class: "btn", onclick: () => this.quit() }, "Leave race")));
   }
   quit() { if (this.left) return; this.left = true; this.over = true; this.send({ k: "fin", id: this.o.me, t: 9999 }); this.o.onQuit(); }
@@ -217,7 +218,7 @@ export class SbrRace {
   }
   resize(w, hh) { this.camera.aspect = w / hh; this.camera.updateProjectionMatrix(); }
   dispose() {
-    if (this.dead) return; this.dead = true; document.removeEventListener("visibilitychange", this.hb); this.off?.(); this.C?.dispose(); this.A?.dispose(); this.fin?.dispose(); for (const r of this.riders || []) r.m?.dispose(); this.J?.dispose(); this.items?.dispose(); this.hud?.dispose(); this.world.dispose(); clearBakes();
+    if (this.dead) return; this.dead = true; this.game.input.onLockChange = null; this.game.input.setWantLock(false); document.removeEventListener("visibilitychange", this.hb); this.off?.(); this.C?.dispose(); this.A?.dispose(); this.fin?.dispose(); for (const r of this.riders || []) r.m?.dispose(); this.J?.dispose(); this.items?.dispose(); this.hud?.dispose(); this.world.dispose(); clearBakes();
   }
 }
 const A0 = (R, r, n, me) => R.A.play(n, { v: me ? 1 : 0.4 });

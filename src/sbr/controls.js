@@ -1,5 +1,5 @@
 // Race controls: WASD (or your own move keys) + arrows, Space drift / trick, Shift or E item, C camera; touch buttons on phones and tablets.
-// No mouse needed, so the race never locks it.
+// The mouse steers nothing; it is only locked (race.js) so the cursor stays out of the way.
 import { binds, keyName } from "../keybinds.js";
 import { typing } from "../input.js";
 import { h } from "../ui.js";

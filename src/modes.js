@@ -25,6 +25,7 @@ import { bossPic } from "./portrait.js";
 import { racketIcon } from "./screens.js";
 import { iconEl } from "./icons.js";
 import { showRewards } from "./bossrewards.js";
+import { usMap } from "./sbr/usmap.js";
 import "./modes.css";
 import "./simwu.css";
 
@@ -922,13 +923,14 @@ export function openSim(host, play, onChange, start) {
         h("div", { class: "wl-msg" }, S.moon.best >= MOON.length ? "You made it to the moon" : `Next stop: ${MOON[S.moon.best].name}`));
     }
     if (id === "sbr" || id === "dust") {   // the route: stops along the trail (races: your best place; crusade: the fights won)
-      const race = id === "sbr", pts = race ? [[8, 62], [19, 74], [30, 50], [42, 34], [54, 30], [64, 16], [76, 44], [85, 60], [92, 36]] : [[14, 24], [38, 44], [62, 52], [84, 74]];
+      const race = id === "sbr", pts = [[14, 24], [38, 44], [62, 52], [84, 74]];
       const stops = race ? SBR.map((s, i) => ({ n: s.name, e: S.sbr.best[i] ? `Best: ${ord_(S.sbr.best[i])}` : "", done: S.sbr.got.includes(sbrIx(i)), cur: !S.sbr.got.includes(sbrIx(i)) }))
         : DUST.map((d, i) => ({ n: d.name, e: `First to ${d.pts}`, done: i < S.dust.best, cur: i === S.dust.best, boss: d.boss }));
+      if (race) { const m = h("div", { class: "mn-map rt-sbr", onclick: open() }); m.innerHTML = usMap(stops); return box(id, m, h("div", { class: "wl-msg" }, S.sbr.gp === 1 ? "You won the Steel Ball Run" : "Pick a stage or ride the Full Race")); }
       return box(id, h("div", { class: "mn-map rt-" + id, onclick: open() },
         (() => { const e = h("div", { class: "mn-arc" }); e.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts.map((q) => q.join(",")).join(" ")}" fill="none" stroke="#ffe2a0" stroke-opacity=".7" stroke-width=".9" stroke-dasharray="2 1.6"/></svg>`; return e; })(),
         ...stops.map((s, i) => h("div", { class: "mn-stop" + (s.done ? " done" : "") + (s.cur ? " cur" : ""), style: `left:${pts[i][0]}%;top:${pts[i][1]}%` }, s.boss ? bossPic(s.boss, 44) : h("b", {}, String(i + 1)), h("small", {}, s.n), h("em", {}, s.e)))),
-        h("div", { class: "wl-msg" }, race ? (S.sbr.gp === 1 ? "You won the Steel Ball Run" : "Pick a stage or ride the Full Race") : S.dust.best >= DUST.length ? "DIO is defeated" : `Next: ${DUST[S.dust.best].name}`));
+        h("div", { class: "wl-msg" }, S.dust.best >= DUST.length ? "DIO is defeated" : `Next: ${DUST[S.dust.best].name}`));
     }
     if (id === "rush") {   // a stopwatch: reward marks around the dial, the needle at your season best
       const MAX = RUSH_RW[RUSH_RW.length - 1][0], ang = (v) => -135 + 270 * Math.min(1, v / MAX), best = S.rush.best;

@@ -481,7 +481,7 @@
 .mn-stop small { font: 800 12px 'RR Body'; white-space: nowrap; color: #fff; text-shadow: 0 1px 4px #000; } .mn-stop em { font: 700 12px 'RR Body'; font-style: normal; color: #bcd0ff; }
 .mn-stop.done b { background: #bcd0ff; color: #0c1020; border-color: #fff; } .mn-stop.cur b { border-color: #fff; color: #fff; box-shadow: 0 0 16px #bcd0ff; animation: mxPulse 1.2s ease-in-out infinite; }
 /* JoJo pass events: the same route map over a desert trail / Cairo at night */
-.mn-map.rt-sbr { background: linear-gradient(#f3b56a 0 34%, #d98a4a 34% 35%, #b8653a 35%); border-color: #ffd23d66; box-shadow: inset 0 0 60px rgba(60, 20, 0, .55); }
+.mn-map.rt-sbr { width: min(calc(78vh / var(--fit, 1)), 760px); border: 3px solid #fff6e0; border-radius: 4px; background: #4fa6d0; } .usmap { display: block; width: 100%; height: 100%; } .usmap text { text-anchor: middle; fill: #2a1c14; font-family: 'RR Display'; } .usmap .n { font-size: 11.800px; } .usmap .e { font: 700 10.500px 'RR Body'; } .usmap .k { font-size: 11.500px; }
 .mn-map.rt-dust { background: radial-gradient(circle at 80% 18%, #fff3cf 0 6%, transparent 6.5%), linear-gradient(#1d1140, #5a2c6e 60%, #c9793a 61%, #7a4424); border-color: #c58bff66; box-shadow: inset 0 0 60px rgba(0, 0, 0, .5); }
 .rt-sbr .mn-stop em, .rt-dust .mn-stop em { color: #ffe9b8; text-shadow: 0 1px 4px #000; }
 .rt-sbr .mn-stop.done b, .rt-dust .mn-stop.done b { background: #ffd23d; color: #2a1a0a; }

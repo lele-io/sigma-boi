@@ -26,9 +26,9 @@ let busy = false;
 async function open(o) {
   if (busy) return null; busy = true; const g = G(), L = loading(o);
   try {
-    g.lobby = null; g.menu = null; g.topbar = null; g.passBtn = null; g.eventsBtn = null; g.matchCfg = null; chatVisible(false); document.activeElement?.blur?.(); g.input?.setWantLock?.(false); g.clearUI(); g.setView(new Blank());
-    await Promise.race([Promise.all([loadSbrModels(), loadProps()]), new Promise((r) => setTimeout(r, 9000))]); const R = await SbrRace.load({ game: g, ...o }, L.step); if (o.dead?.()) { R.dispose(); return null; } g.setView(R); R.mountHud(); return R;
-  } catch (e) { console.error("race", e); g.toast("The race could not start. Try again."); home(); return null; } finally { busy = false; L.el.remove(); }
+    g.lobby = null; g.menu = null; g.topbar = null; g.passBtn = null; g.eventsBtn = null; g.matchCfg = null; chatVisible(false); document.activeElement?.blur?.(); g.clearUI(); g.setView(new Blank()); if (!matchMedia("(pointer: coarse)").matches) g.input.setWantLock(true);   // the mouse locks with the click on Start (owner 2026-12-16), race.js frees it for menus and results
+    await Promise.race([Promise.all([loadSbrModels(), loadProps()]), new Promise((r) => setTimeout(r, 9000))]); const R = await SbrRace.load({ game: g, ...o }, L.step); if (o.dead?.()) { R.dispose(); g.input.setWantLock(false); return null; } g.setView(R); R.mountHud(); return R;
+  } catch (e) { console.error("race", e); g.toast("The race could not start. Try again."); g.input.setWantLock(false); home(); return null; } finally { busy = false; L.el.remove(); }
 }
 function home() { const g = G(); g.goTitle(); g.openMenu("sim", "sbr"); }
 const over = (...kids) => { const el = h("div", { class: "sbr-over" }, h("div", { class: "sbr-card" }, ...kids)); document.body.append(el); return el; };
