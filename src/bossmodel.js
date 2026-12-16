@@ -38,7 +38,7 @@ const loadGlb = async (buf) => { const g = await new GLTFLoader().setMeshoptDeco
 // matches), but forms (aw_ / aww_ / awt_ / perona_ghost) only load when a match has a player with that technique (needForMatch).
 // `src` = every model that can be loaded (id -> url); `models` = the ones that are in.
 const src = new Map(), loading = new Map();
-const isForm = (id) => /^(aw[wt]?|ab)_/.test(id) || id === "perona_ghost" || id === "kumacy";
+const isForm = (id) => /^(aw[wt]?|ab|sbr)_/.test(id) || id === "perona_ghost" || id === "kumacy";
 const formIdsOf = (k) => [formId(k), ...(FORM_VARIANTS.includes(k) ? [2, 3, 4, 5].map((n) => formId(k) + "_" + n) : [])];
 // a model that lives at a known url (extra pages register theirs before a match asks for it)
 export const registerModel = (id, url) => { if (!src.has(id) && !models[id]) src.set(id, url); };
@@ -63,6 +63,9 @@ export function needForMatch(players, cfg = {}) {
   boss(cfg.boss); for (const b of cfg.bosses || []) boss(b);
   for (const id of ids) needModel(id);
 }
+// Steel Ball Run horses + riders (src/sbr/models.js parses them itself: no 1.62 m fit)
+export const SBR_MODEL_IDS = ["sbr_valkyrie", "sbr_slowdancer", "sbr_gyro", "sbr_johnny"];
+export const modelUrl = (id) => indexIn.then(() => src.get(id) || null);
 let indexDone, indexReady = false; const indexIn = new Promise((r) => (indexDone = r));   // the list of uploaded models is known
 export async function preloadBossModel() {
   try { await loadIndex(); } finally { indexReady = true; indexDone(); }
@@ -83,7 +86,7 @@ async function loadIndex() {
   }
   for (const [id, at] of Object.entries(idx || {})) if (!local.has(id) && at) src.set(id, RELAY_URL + "/bmodel" + (id === "ironclad" ? "" : "/" + id) + "?v=" + at);   // ?v: cached for good
   // JoJo Stands (jojo/stands.js loads them when a match has one): in npm run dev the local-bosses/stand_*.glb files win, unparsed until needed
-  if (import.meta.env.DEV) for (const id of STAND_MODEL_IDS) src.set(id, "/local-bosses/" + id + ".glb");
+  if (import.meta.env.DEV) for (const id of [...STAND_MODEL_IDS, ...SBR_MODEL_IDS]) src.set(id, "/local-bosses/" + id + ".glb");
   // (owner: "the menu page is laggy"): boss models are NOT downloaded / parsed while the title is up any more (a dozen multi-MB
   // models decoded on the menu). A match waits for the ones it needs (`bodyModelsFor`, main.startMatch), portraits load their
   // boss on demand (portrait.js), and Party preloads them all (`preloadBosses`) since an online match can't wait at its start.

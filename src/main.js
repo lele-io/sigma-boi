@@ -396,6 +396,7 @@ class Game {
     if (!cfg.players) applyCfgMods(players, cfg);   // Virtual Crisis modifiers + Simulation buffs / boss scaling (modes.js)
     // Endless (owner): the bot is Mahoraga, its uploaded model ("mahoraga", dev.html → Boss models) at 2.2x like the bosses
     if (cfg.endless && !cfg.players) { const k = players.findIndex((q) => q.team === 1); if (k >= 0) players[k] = { ...players[k], name: "Mahoraga", model: "mahoraga", size: 2.2, hands: "sword", skill: "wheel", noAwaken: true }; }   // his own sword (part of the model), no racket
+    if (cfg.foeName) { const f = players.find((q) => q.team === 1 && !q.boss); if (f) f.name = cfg.foeName; }   // Stardust Crusade fights (modes.js)
     needForMatch(players, cfg);   // uploaded transformation / weapon models this match may need start loading now (bossmodel.js)
     const names = cfg.names || (cfg.size === 1 ? [p.name, players[1].name] : ["Your team", "Rivals"]);
     const localTeam = players.find((q) => q.id === (cfg.localId || "me"))?.team || 0;
@@ -494,7 +495,7 @@ class Game {
         racketWon, clipBox,
         // owner (2026-12-12): Back · Next · Again, left to right, on every Simulation result (Next replaced Exit)
         h("div", { class: "we-btns" }, pill("Back", back, "To the Simulation page"),
-          simRes?.next ? pill("Next", () => this.startMatch(simRes.next), { holo: "Next hologram level", simu: "Next objective", moon: "Next leg" }[cfg.sim.mode] || "Next challenge")
+          simRes?.next ? pill("Next", () => this.startMatch(simRes.next), { holo: "Next hologram level", simu: "Next objective", moon: "Next leg", dust: "Next fight" }[cfg.sim.mode] || "Next challenge")
             : run && (cfg.sim.mode !== "tower" || towerLive()) && simLive(cfg.sim.mode) ? pill("Next", back, cfg.sim.mode === "tower" ? "Install chrome, then go up" : "Next stage of the run")
             // owner: Next only when there is a next level / objective / leg / floor in the same mode (never to another mode)
             : null,

@@ -787,3 +787,11 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
   - DMs: the relay keeps `dmh:<chat id>` (last 300, sent + received) and sends it as `hi.dh`; chat.js merges by `mid` and re-merges on `onReplace` (save.js). Test: `node tools/dm-test.mjs [ws url]`.
   - Esc in `reveal()` = Skip all, else Skip animation, else Continue / Done. Summon page root class is `.smpage` (`.sm` used to restyle every small token icon).
   - Browser tests: FIRST call = context init script that blocks `requestPointerLock` and mutes WebAudio (an `evaluate` stub dies on reload and traps the owner's mouse).
+- JoJo pass events on the Simulation page (2026-12-15, from the lab; modes.js `theme: "jojo"`, state `S.sbr` / `S.dust`, reset with the pass):
+  - Steel Ball Run (`sbr`): horse races in `src/sbr/` (race.js = a Game view, terrain.js, horse.js, models.js, sbr.css), loaded on demand by
+    `play.js` (`raceOffline(stages)`, `raceRoom(code)` = relay room `sbr-<CODE>`, no rewards). Places go to `sbrResult` (modes.js): `SBR_RW` once a
+    season (top 3 per stage, Grand Prix top 3, Grand Prix win) + 125-275 Yen per finished race; a DNF pays nothing. Remote riders need `net.age` 0.
+  - Stardust Crusade (`dust`): `DUST` four fights in order in the Cairo arena, `foeName` names the bot, DIO last (`bossLevel` 1).
+  - Horse / rider models (`SBR_MODEL_IDS` in bossmodel.js: sbr_valkyrie, sbr_slowdancer, sbr_gyro, sbr_johnny) are game rips: local-bosses only, the owner
+    uploads them on dev.html → Boss models. Until then every client draws the built-in low-poly horse and avatar riders.
+  - `grant` (pass.js) pays event tokens itself: never add `r.tok` again next to it (Simulation rewards paid double for a few hours).

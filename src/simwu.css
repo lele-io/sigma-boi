@@ -156,7 +156,7 @@
 .wl-steps i { width: 34px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .15); transform: skewX(-20deg); }
 .wl-steps i.done { background: #c9b27a; } .wl-steps i.on { background: var(--wg); box-shadow: 0 0 10px var(--wg); }
 .wu-tok { display: inline-grid; line-height: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
-.wu-tab-pass { position: relative; z-index: 1; font: 800 12px 'RR Body'; letter-spacing: .08em; text-transform: uppercase; color: var(--tc); }
+.wu-tab-pass { position: relative; z-index: 1; font: 800 12px 'RR Body'; letter-spacing: .02em; text-transform: uppercase; color: var(--tc); }
 .wu-tab.on .wu-tab-pass { color: #c4126f; }
 .wl-msg { font: 800 18px 'RR Body'; color: rgba(241, 237, 228, .8); text-shadow: 0 1px 6px #000; } .wl-msg.on { color: var(--wg); }
 .wu-tasks { width: 400px; display: grid; gap: 10px; margin-top: 10px; text-align: left; }
@@ -480,6 +480,16 @@
 .mn-stop b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 900 16px 'RR Display'; background: #0c1020; border: 2px solid rgba(188, 208, 255, .5); color: rgba(255, 255, 255, .7); }
 .mn-stop small { font: 800 12px 'RR Body'; white-space: nowrap; color: #fff; text-shadow: 0 1px 4px #000; } .mn-stop em { font: 700 12px 'RR Body'; font-style: normal; color: #bcd0ff; }
 .mn-stop.done b { background: #bcd0ff; color: #0c1020; border-color: #fff; } .mn-stop.cur b { border-color: #fff; color: #fff; box-shadow: 0 0 16px #bcd0ff; animation: mxPulse 1.2s ease-in-out infinite; }
+/* JoJo pass events: the same route map over a desert trail / Cairo at night */
+.mn-map.rt-sbr { background: linear-gradient(#f3b56a 0 34%, #d98a4a 34% 35%, #b8653a 35%); border-color: #ffd23d66; box-shadow: inset 0 0 60px rgba(60, 20, 0, .55); }
+.mn-map.rt-dust { background: radial-gradient(circle at 80% 18%, #fff3cf 0 6%, transparent 6.5%), linear-gradient(#1d1140, #5a2c6e 60%, #c9793a 61%, #7a4424); border-color: #c58bff66; box-shadow: inset 0 0 60px rgba(0, 0, 0, .5); }
+.rt-sbr .mn-stop em, .rt-dust .mn-stop em { color: #ffe9b8; text-shadow: 0 1px 4px #000; }
+.rt-sbr .mn-stop.done b, .rt-dust .mn-stop.done b { background: #ffd23d; color: #2a1a0a; }
+.rt-sbr .mn-stop.cur b, .rt-dust .mn-stop.cur b { box-shadow: 0 0 16px #ffd23d; }
+.wu-trow:has(.sbr-join) .wu-tact { width: auto; padding-left: 22px; }
+.sbr-join { display: flex; align-items: center; gap: 10px; } .sbr-join .wu-dpill { white-space: nowrap; min-width: 0; }
+.sbr-code { width: 92px; height: 44px; text-align: center; text-transform: uppercase; letter-spacing: .12em; font: 700 17px 'RR Body'; border-radius: 10px; border: 2px solid #0003; background: #fff; color: #17130f; }
+.sbr-two { display: flex; align-items: center; gap: 10px; } .sbr-two small { font: 700 13px 'RR Body'; white-space: nowrap; }
 /* ============ zoom into a centre piece (modes.js zoomInto): hub dives toward the click, the mode screen grows out of it */
 .wu.zoomout { pointer-events: none; }
 .wu.zoomout > * { transform-origin: var(--zx) var(--zy); animation: wuDive .42s cubic-bezier(.55, 0, .9, .4) forwards; }

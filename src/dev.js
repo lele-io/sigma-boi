@@ -368,6 +368,7 @@ function imageCard() {
 const BOSS_MODEL_IDS = [...BOSS_IDS, "dio_stand", "wall_titan", "founder", ...Object.keys(AWAKEN).map((k) => "aw_" + k), ...Object.keys(AWAKEN).map((k) => "aww_" + k),
   ...[].flatMap((k) => [2, 3, 4, 5].map((n) => "aw_" + k + "_" + n)), "awt_quickhack", "perona_ghost", "kumacy", "mahoraga", "aww_asura_l", "aww_asura_m",
   "ab_lion", "ab_mikasa", "ab_susanoo", "ab_yoyo",   // awakening ability helpers (keep in step with AB_MODELS in bossmodel.js)
+  "sbr_valkyrie", "sbr_slowdancer", "sbr_gyro", "sbr_johnny",   // Steel Ball Run horses + riders (SBR_MODEL_IDS in bossmodel.js)
   ...STAND_MODEL_IDS];   // JoJo pass Stands (jojo/data.js): upload them any time, the game uses them once the JoJo season starts
 function modelCard() {
   const status = h("div", { class: "sub", style: "line-height:1.6" }, S.bmNote || "Checking…");

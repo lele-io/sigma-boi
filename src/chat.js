@@ -446,7 +446,7 @@ function hudWake() {
   if (!hud) return;
   hud.classList.add("awake");
   clearTimeout(hudFade);
-  hudFade = setTimeout(() => { if (document.activeElement !== hudIn) hud.classList.remove("awake"); }, Math.max(9000, hudLong - Date.now()));
+  hudFade = setTimeout(() => { if (hud && document.activeElement !== hudIn) hud.classList.remove("awake"); }, Math.max(9000, hudLong - Date.now()));
 }
 function hudType(on) {
   if (!hud) return;

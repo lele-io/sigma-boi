@@ -122,6 +122,8 @@ const UPD = [
       "Techniques": ["Flow's icon is now a soccer ball", "Watch every Cupidium power in slow motion: Techniques → Racket powers"],
       "Stands": { when: jojoLive, l: ["Partners got a big upgrade: faster, longer reach, out for longer, back sooner, and they hit harder", "The World, King Crimson, Gold Experience Requiem and Whitesnake now replace your technique with their own, which recharges 25% faster. Every other Stand still sits next to your technique",
         "King Crimson: erasing time now also puts you where the shot comes down", "New awakenings: Epitaph (King Crimson) and Return to Zero (Requiem)", "Requiem and Whitesnake now work on the other team in online matches", "Stand pages list every move: the key, what it does and its cooldown"] },
+      "JoJo events (Simulation)": { when: jojoLive, l: ["Steel Ball Run: horse races across three stages, or all three as a Grand Prix. Gallop, jump logs, throw Steel Balls; top 3 pays", "Race friends: make a room on the Steel Ball Run page and share its code (for fun, no rewards)",
+        "Stardust Crusade: beat Hol Horse, N'Doul and Vanilla Ice, then DIO in Cairo"] },
       "Rally Pass": ["Switch between passes with one click at the top of the Pass page", "More Yen on every tier, and event tokens on some tiers. Tiers you already claimed pay the difference by themselves"],
       "Quality of life": ["DMs show up on every device you log in to", "Esc presses Skip all while you summon"] } },
 ].map((u, i) => ({ ...u, n: i + 1 })).reverse();   // shown newest first
