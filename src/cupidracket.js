@@ -1,9 +1,10 @@
 // The Cupidium racket's powers (owner's spec, 2026-12-14). Rank index = p.rank (0 = R1 .. 4 = R5); every power checks it.
-//   R1 Heart Containers   PERFECT hits fill hearts (max 3); a shot about to land in the holder's court that they can't reach breaks one and is
-//                         fired back at the most open spot as a heart arrow. The player it is aimed at is Lovestruck until their next hit.
+//   (owner 2026-12-15: R1 and R4 swapped places: the roses come first, the hearts at R4)
+//   R1 Rose Garden        every other smash plants a thorn rose at its landing spot.                       Full Bloom (active, `bloom`, F)
 //   R2 Red String of Fate a string from the hand to where the opponents' shot will land; 25% faster toward it for 1 s
 //   R3 Steal Your Heart   points won move ±0.5 of every stat (max 3 stacks); points lost give them back.   Thorned Kiss (active, `kiss`, E)
-//   R4 Rose Garden        every other smash plants a thorn rose at its landing spot.                       Full Bloom (active, `bloom`, F)
+//   R4 Heart Containers   PERFECT hits fill hearts (max 3); a shot about to land in the holder's court that they can't reach breaks one and is
+//                         fired back at the most open spot as a heart arrow. The player it is aimed at is Lovestruck until their next hit.
 //   R5 Cupid's Arrow      PERFECT streak in one rally: 5 = next shot pink + faster, 10 = wings + no reach help for them, 20 = racket head ×3
 // Who decides: the holder's client tags its own hits (hit `cu`), the host / offline decides the heart saves and where kiss roses grow, and
 // everything countable (hearts, streak, smashes, stolen hearts) is counted from the hits and points on every client, so nobody has to
@@ -62,7 +63,7 @@ export class CupidPowers {
     return l > 0.25 && n > 0.1 && (dx * mx + dz * mz) / (l * n) > CU.STRING_COS ? CU.STRING_K : 1;
   }
 
-  // ---------------------------------------------------------------- R1: a heart breaks and fires the shot back (host / offline)
+  // ---------------------------------------------------------------- R4: a heart breaks and fires the shot back (host / offline)
   save() {
     const m = this.m, sh = m.shuttle;
     if (m.state !== "rally" || !sh.flying || sh.netted || (m.net && !m.opts.isHost)) return false;
@@ -104,10 +105,10 @@ export class CupidPowers {
       } else if (h.kind !== "serve") {
         s.five = false; if (cu & T_KISS) { s.kiss = false; this.kiss = { team: p.team, by: p.id }; }
         if (h.pf) {
-          if (s.hearts < CU.HEARTS) { s.hearts++; if (p === m.local) sfx.cupFill?.(s.hearts); }
+          if (r >= 3 && s.hearts < CU.HEARTS) { s.hearts++; if (p === m.local) sfx.cupFill?.(s.hearts); }
           s.streak++; if (r >= 4) this.milestone(p, s, at);
         } else s.streak = 0;
-        if (r >= 3 && h.kind === "smash" && ++s.smash % 2 === 0 && L && L.id !== -1) this.due = { by: p.id, L };   // the rose comes up when the smash gets there
+        if (h.kind === "smash" && ++s.smash % 2 === 0 && L && L.id !== -1) this.due = { by: p.id, L };   // the rose comes up when the smash gets there
       }
     }
     // Red String: the opponents hit toward a holder's side
@@ -146,7 +147,7 @@ export class CupidPowers {
   growKiss(K, x, z) { this.plant(K.by, x, z, CU.ROSE_T); if (this.m.net) this.m.net.send({ k: "cu", a: "r", id: K.by, x: R2(x), z: R2(z) }); }
   // ---------------------------------------------------------------- actives
   canKiss(p) { return isCupid(p) && (p.rank | 0) >= 2; }
-  canBloom(p) { return isCupid(p) && (p.rank | 0) >= 3; }
+  canBloom(p) { return isCupid(p); }
   busy() { const m = this.m; return m.cine || m.clash || m.thrCine || m.replay; }
   useKiss(p) {
     const m = this.m, s = this.S(p); if (!this.canKiss(p) || m.time < s.kissAt || this.busy() || (m.state !== "rally" && m.state !== "serve")) return;
@@ -236,7 +237,7 @@ export class CupidPowers {
   info(p) {
     if (!isCupid(p)) return null; const s = this.S(p), r = p.rank | 0, t = this.m.time;
     const next = s.streak < CU.FIVE ? [CU.FIVE, "One in a Cupidium"] : s.streak < CU.GOD ? [CU.GOD, "God"] : s.streak < CU.ARROW ? [CU.ARROW, "Arrow"] : null;
-    return { hearts: s.hearts, kiss: r >= 2, kissOn: s.kiss, kissLeft: Math.max(0, s.kissAt - t), bloom: r >= 3, bloomOn: p.buffs.bloomrush > 0, bloomLeft: Math.max(0, s.bloomAt - t),
+    return { hearts: r >= 3 ? s.hearts : -1, kiss: r >= 2, kissOn: s.kiss, kissLeft: Math.max(0, s.kissAt - t), bloom: true, bloomOn: p.buffs.bloomrush > 0, bloomLeft: Math.max(0, s.bloomAt - t),
       streak: r >= 4 ? s.streak : -1, next, steal: r >= 2 ? s.steal.length : -1 };
   }
   // late spectators / the stuck-game watchdog get the counts with the host's snapshot
@@ -266,7 +267,7 @@ export class CupidPowers {
     for (const [p, s] of this.st) { s.bh?.dispose(); p.cuBig = 0; } this.st.clear(); this.fx?.clear(); for (const p of m.players) p.addStats(-(p.statOff || 0));
     for (const e of ev) {
       if (e[0] > f) break; const p = m.players.find((q) => q.id === e[2]);
-      if (e[1] === "h" && isCupid(p)) { const s = this.S(p), cu = e[7] || 0; if (cu & T_SAVE) s.hearts = Math.max(0, s.hearts - 1); else if (e[3] !== "serve") { if (e[5]) { s.hearts = Math.min(CU.HEARTS, s.hearts + 1); s.streak++; } else s.streak = 0; if (!e[5]) continue; s.wings = (p.rank | 0) >= 4 && (s.wings || s.streak >= CU.GOD); if ((p.rank | 0) >= 4 && s.streak >= CU.ARROW) { s.big = 1; s.grow = -9; } } }
+      if (e[1] === "h" && isCupid(p)) { const s = this.S(p), cu = e[7] || 0; if (cu & T_SAVE) s.hearts = Math.max(0, s.hearts - 1); else if (e[3] !== "serve") { if (e[5]) { if ((p.rank | 0) >= 3) s.hearts = Math.min(CU.HEARTS, s.hearts + 1); s.streak++; } else s.streak = 0; if (!e[5]) continue; s.wings = (p.rank | 0) >= 4 && (s.wings || s.streak >= CU.GOD); if ((p.rank | 0) >= 4 && s.streak >= CU.ARROW) { s.big = 1; s.grow = -9; } } }
       else if (e[1] === "p") { for (const q of this.holders) { const s = this.S(q); s.streak = 0; s.wings = false; s.big = 0; if ((q.rank | 0) < 2) continue; const v = m.players.find((o) => o.id === e[4]); if (q.team === e[2] && v && s.steal.length < CU.STEAL_MAX) s.steal.push(v.id); else if (q.team !== e[2]) s.steal.pop(); } }
       else if (e[1] === "cu" && e[2] === "r" && (f - e[0]) / hz < e[6]) this.replay(e, (f - e[0]) / hz + 1e-3);
     }

@@ -6,6 +6,7 @@ import { RARITY, RACKET } from "./rackets.js";
 import { profile } from "./save.js";
 import { powerList } from "./screens.js";
 import { binds, keyName } from "./keybinds.js";
+import { sfx } from "./sfx.js";
 
 const STAT = { move: "speed", jump: "jump", reach: "reach", shot: "shot power", chargeTime: "charge time", dashCd: "dash cooldown" };
 // the awakening box for a technique (guide cards + Loadout → Techniques detail)
@@ -21,15 +22,21 @@ export function awakenBlock(id) {
 const pct = (k, v) => `${STAT[k] || k} ${v >= 1 ? "+" : "−"}${Math.round(Math.abs(v - 1) * 100)}%`;
 const ORDER = ["mythical", "legendary", "epic", "rare", "uncommon"];
 
-// Racket powers: Cupidium's, with the showcase video (recorded in the game, slow motion); a power's button jumps to its part of the video
-const CHAPTERS = [["Heart Containers", 0], ["Lovestruck", 9.2], ["Red String of Fate", 16.4], ["Steal Your Heart", 20.8], ["Thorned Kiss", 25], ["Rose Garden", 31.4], ["Full Bloom", 38.4], ["5 in a row", 44.6], ["10 in a row", 49], ["20 in a row", 54.6]];
-function racketPowers() {
-  const R = RACKET.cupidium, base = import.meta.env.BASE_URL + "ui/showcase/cupidium";
-  const v = h("video", { class: "tg-vid", src: base + ".mp4", poster: base + ".jpg", controls: true, playsinline: true, preload: "metadata" }); v.volume = 0.6;
-  const chips = CHAPTERS.map(([n, t]) => h("button", { onclick: () => { v.currentTime = t; v.play().catch(() => {}); } }, n));
-  v.addEventListener("timeupdate", () => { const k = CHAPTERS.findLastIndex(([, t]) => v.currentTime >= t - 0.05); chips.forEach((c, i) => c.classList.toggle("on", i === k && (v.currentTime > 0 || !v.paused))); });
-  return [h("div", { class: "tg-show" }, v, h("div", { class: "tg-chap" }, ...chips)),
-    h("div", { class: "tg-card", style: `--sk:${RARITY.cupidium.color}` }, h("div", { class: "tg-head" }, h("div", { class: "tg-name" }, h("b", {}, R.name), h("small", {}, "racket, a new power at every rank"))), powerList(R))];
+// Racket powers: one page per racket with powers, each with its showcase video (recorded in the game, slow motion). A power's button jumps to
+// its part of the video: `ch` = [name, start second], keep it in step with the cut. `v` = bump when a video is re-cut (browser caches).
+const SHOWS = {
+  cupidium: { v: 2, sub: "racket, a new power at every rank", ch: [["Rose Garden", 0], ["Full Bloom", 7], ["Red String of Fate", 13.2], ["Steal Your Heart", 17.6], ["Thorned Kiss", 21.8], ["Heart Containers", 28.2], ["Lovestruck", 37.4], ["5 in a row", 44.6], ["10 in a row", 49], ["20 in a row", 54.6]] },
+  horizon: { v: 1, sub: "racket, new powers at every rank", ch: [["Black Hole", 0], ["Tidal Lock", 6.4], ["Photon Sphere", 14.4], ["Gravity Slingshot", 21.4], ["Time Dilation Field", 26.2], ["Mass", 33.2], ["Galactic Core", 38.8], ["Schwarzschild Throne", 45.2]] },
+};
+let showId = "cupidium";
+function racketPowers(redraw) {
+  const R = RACKET[showId], S = SHOWS[showId], col = RARITY[R.rarity].color, base = import.meta.env.BASE_URL + "ui/showcase/" + showId;
+  const v = h("video", { class: "tg-vid", src: `${base}.mp4?v=${S.v}`, poster: `${base}.jpg?v=${S.v}`, controls: true, playsinline: true, preload: "metadata" }); v.volume = 0.6;
+  const chips = S.ch.map(([n, t]) => h("button", { onclick: () => { v.currentTime = t; v.play().catch(() => {}); } }, n));
+  v.addEventListener("timeupdate", () => { const k = S.ch.findLastIndex(([, t]) => v.currentTime >= t - 0.05); chips.forEach((c, i) => c.classList.toggle("on", i === k && (v.currentTime > 0 || !v.paused))); });
+  const pick = h("div", { class: "seg tg-pick" }, ...Object.keys(SHOWS).map((id) => h("button", { class: id === showId ? "on" : "", onclick: () => { if (id === showId) return; v.pause(); showId = id; sfx.ui(); redraw(); } }, RACKET[id].name)));
+  return [pick, h("div", { class: "tg-show", style: `--sk:${col}` }, v, h("div", { class: "tg-chap" }, ...chips)),
+    h("div", { class: "tg-card", style: `--sk:${col}` }, h("div", { class: "tg-head" }, h("div", { class: "tg-name" }, h("b", {}, R.name), h("small", {}, S.sub))), powerList(R))];
 }
 
 export function techGuide(start) {
@@ -42,7 +49,7 @@ export function techGuide(start) {
   const draw = () => {
     list.innerHTML = "";
     intro.hidden = filter === "rackets";
-    if (filter === "rackets") { list.append(...racketPowers()); return; }
+    if (filter === "rackets") { list.append(...racketPowers(draw)); return; }
     for (const r of ORDER) {
       const group = SKILLS.filter((s) => s.rarity === r && !(s.boss && (!BOSSES[s.boss] || !bossLive(s.boss)) && !own[s.id]) && (filter === "all" || (filter === "owned" ? own[s.id] : AWAKEN[s.id])));
       if (!group.length) continue;

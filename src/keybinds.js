@@ -5,7 +5,7 @@ import { profile, update } from "./save.js";
 export const ACTIONS = [
   ["forward", "Move forward"], ["back", "Move back"], ["left", "Move left"], ["right", "Move right"],
   ["swing", "Swing (hold = power)"], ["jump", "Jump"], ["dash", "Dash"], ["skill", "Use skill"], ["awaken", "Awakening (when the bar is full)"], ["sling", "Gravity Slingshot (Event Horizon R3+)"], ["dilate", "Time Dilation Field (Event Horizon R4+)"], ["throne", "Schwarzschild Throne (Event Horizon R5, when full)"], ["cursor", "Hold to free the cursor"], ["menu", "Back to menu (press twice)"], ["restart", "Restart the match (press twice, vs bots)"], ["pause", "Pause (vs bots)"], ["chat", "Chat (type a message)"],
-  ["kiss", "Thorned Kiss (Cupidium R3+)"], ["bloom", "Full Bloom (Cupidium R4+)"],
+  ["kiss", "Thorned Kiss (Cupidium R3+)"], ["bloom", "Full Bloom (Cupidium)"],
   ["ghostUp", "Ghost camera: up (spectate / replay)"], ["ghostDown", "Ghost camera: down"], ["ghostFast", "Ghost camera: fast"],
 ];
 export const DEFAULT_BINDS = { forward: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", swing: "Mouse0", jump: "Space", dash: "ShiftLeft", skill: "KeyQ", awaken: "KeyG", throne: "KeyH", sling: "KeyE", dilate: "KeyF", kiss: "KeyE", bloom: "KeyF", standRush: "KeyZ", standDuo: "KeyX", cursor: "AltLeft", restart: "KeyR", menu: "KeyM", pause: "KeyP", chat: "Slash", ghostUp: "Space", ghostDown: "ShiftLeft", ghostFast: "KeyF" };

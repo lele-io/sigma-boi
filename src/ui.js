@@ -229,7 +229,7 @@ export class MatchHUD {
     const I = mt?.cupid?.info(p), R = this.root, dock = this.cuDock || (this.cuDock = $(".cudock", R)), q = (c) => (this.cuq ||= {})[c] || (this.cuq[c] = $(".hzt." + c, R));
     dock.hidden = !I; if (!I) return;
     const he = q("hearts"), ki = q("kiss"), bl = q("bloom"), st = q("streak"), sl = q("steal"), secs = (n) => `${Math.ceil(n)}s`;
-    setF(he, I.hearts / 3); he.classList.toggle("ready", I.hearts >= 3); setT(he, "em", `${I.hearts}/3`);
+    he.hidden = I.hearts < 0; setF(he, Math.max(0, I.hearts) / 3); he.classList.toggle("ready", I.hearts >= 3); setT(he, "em", `${I.hearts}/3`);
     const act = (el, show, on, left, cd, word) => { el.hidden = !show; if (!show) return; setF(el, on ? 1 : 1 - left / cd); el.classList.toggle("ready", !on && left <= 0); el.classList.toggle("on", on); setT(el, "em", on ? word : left > 0 ? secs(left) : "READY"); };
     act(ki, I.kiss, I.kissOn, I.kissLeft, 15, "next shot"); act(bl, I.bloom, I.bloomOn, I.bloomLeft, 20, secs(I.bloomLeft));
     st.hidden = I.streak < 0; if (I.streak >= 0) { setT(st, "b", `Streak ${I.streak}`); setT(st, "em", I.next ? `${I.next[0] - I.streak} to ${I.next[1]}` : "CUPID'S ARROW"); setF(st, I.next ? I.streak / I.next[0] : 1); st.classList.toggle("on", !I.next); }

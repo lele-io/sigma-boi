@@ -1461,6 +1461,7 @@ body:has(.clash[data-mode="slice"]:not(.ready)) #c { filter: blur(7px) brightnes
 .tg-show { display: grid; gap: 10px; }
 .tg-vid { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; }
 .tg-chap { display: flex; flex-wrap: wrap; gap: 6px; }
-.tg-chap button { padding: 7px 12px; border: 1px solid rgba(255, 124, 181, .45); border-radius: 8px; background: none; color: inherit; font: 700 13px 'RR Body'; cursor: pointer; }
-.tg-chap button:hover { background: rgba(255, 124, 181, .14); }
-.tg-chap button.on { background: #ff7cb5; border-color: #ff7cb5; color: #3b0f26; }
+.tg-chap button { padding: 7px 12px; border: 1px solid color-mix(in srgb, var(--sk) 45%, transparent); border-radius: 8px; background: none; color: inherit; font: 700 13px 'RR Body'; cursor: pointer; }
+.tg-chap button:hover { background: color-mix(in srgb, var(--sk) 14%, transparent); }
+.tg-chap button.on { background: var(--sk); border-color: var(--sk); color: #1c0a1e; }
+.tg-pick { justify-self: start; width: max-content; }

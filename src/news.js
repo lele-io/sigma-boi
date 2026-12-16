@@ -16,7 +16,7 @@ const NEWS = [{
   lines: [
     `1 in ${CUPIDIUM_ODDS.toLocaleString("en-US")} on any racket spin. No pity, no Lucky Spin boost.`,
     "17 in every stat, past the old limit of 14.",
-    "A new power at every rank, from Heart Containers (R1) to Cupid's Arrow (R5).",
+    "A new power at every rank, from Rose Garden (R1) to Cupid's Arrow (R5).",
   ],
 }];
 const seen = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
