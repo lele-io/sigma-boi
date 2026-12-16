@@ -798,3 +798,4 @@ for a `BotBrain` (see git history / CLAUDE notes) and log `applyHit`/`onPoint`. 
     uploads them on dev.html → Boss models. Until then every client draws the built-in low-poly horse and avatar riders.
   - `grant` (pass.js) pays event tokens itself: never add `r.tok` again next to it (Simulation rewards paid double for a few hours).
 - A new technique needs BOTH icons: `ART` (techart.js, illustrated) and `G` (skills.js, line glyph: Classic setting + liberation emblem); the nine JoJo ones were added 2026-12-15.
+- Steel Ball Run bots: only Gyro throws Steel Balls (owner, like the anime); players keep theirs. A Game view must call `input.endTick()` every update, or one key press repeats forever.

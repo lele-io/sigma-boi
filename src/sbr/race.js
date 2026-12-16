@@ -176,10 +176,11 @@ export class SbrRace {
     const logAhead = T.near(r.x, r.z).some((o) => o.kind === "log" && Math.hypot(o.x - r.x, o.z - r.z) < 4 + r.sp * 0.18);
     const keep = 0.25 + (1 - lv) * 0.3;
     r.galloping = r.galloping ? r.st > keep * 0.5 : r.st > keep + 0.25;
-    // Steel Balls: throw at someone ahead now and then; jump an incoming ball if they see it (skill)
+    // Steel Balls: Gyro throws at someone ahead now and then; everyone may jump an incoming ball if they see it (skill)
     const inc = this.shots.find((s) => s.to === r && s.eta < 0.35 && !s.seen?.has(r));
     let dodge = false; if (inc) { (inc.seen ||= new Set()).add(r); dodge = Math.random() < 0.15 + lv * 0.35; }
-    const ball = r.balls > 0 && this.t > 3 && Math.random() < dt * (0.15 + lv * 0.2) && !!this.ballTarget(r);
+    // owner 2026-12-15: like in the anime, the other racers don't throw; the Steel Balls are Gyro's (players keep theirs)
+    const ball = /gyro/i.test(r.name) && r.balls > 0 && this.t > 3 && Math.random() < dt * (0.15 + lv * 0.2) && !!this.ballTarget(r);
     return { fwd: true, back: false, left: d > 0.06, right: d < -0.06, gallop: r.galloping && Math.abs(d) < 0.5, jump: dodge || (logAhead && Math.random() < 0.3 + lv * 0.6), ball };
   }
   ride(r, inp, dt) {
