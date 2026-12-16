@@ -130,7 +130,7 @@ export class SbrRace {
     // the camera is locked to the mouse from the start (like a match): it orbits the horse, the horse turns toward where you look
     const L = this.game.input.takeLook();
     if (!this.paused) { this.camYaw -= L.dx * 0.0032; this.camPitch = THREE.MathUtils.clamp(this.camPitch + L.dy * 0.0025, -0.35, 0.9); }
-    if (this.paused) { this.updateCam(0); return; }
+    if (this.paused) { I.endTick(); this.updateCam(0); return; }
     this.t += dt;
     const go = this.t >= 0, cnt = this.hud.querySelector(".sbr-count");
     const c = this.t < 0 ? String(Math.ceil(-this.t)) : this.t < 1 ? "GO!" : "";
@@ -141,6 +141,7 @@ export class SbrRace {
       else this.follow(r, dt);
       this.place(r, dt);
     }
+    I.endTick();   // key presses last one frame: without this a single Q kept throwing for the whole race (and its messages hid every other one)
     this.collideRiders();
     this.tickBalls(dt);
     if (this.o.net && go) { this.sendT -= dt; if (this.sendT <= 0) { this.sendT = 1 / 15; this.sendStates(); } }
@@ -225,7 +226,7 @@ export class SbrRace {
     for (const o of T.near(nx, nz)) {
       if (o.kind === "log") {
         const dx = nx - o.x, dz = nz - o.z, along = dx * Math.sin(o.ang) + dz * Math.cos(o.ang), across = Math.abs(dx * Math.cos(o.ang) - dz * Math.sin(o.ang));
-        if (Math.abs(along) < 0.8 && across < o.len / 2 && (!r.air || r.y - T.height(nx, nz) < o.hgt) && !r.logHit?.has(o)) { (r.logHit ||= new Set()).add(o); r.stumble = 0.9; r.sp *= 0.45; if (r.mine) this.flash("Stumbled!"); }
+        if (Math.abs(along) < 0.8 && across < o.len / 2 && (!r.air || r.y - T.height(nx, nz) < o.hgt) && !r.logHit?.has(o)) { (r.logHit ||= new Set()).add(o); r.stumble = 0.9; r.sp *= 0.45; if (r.mine) this.flash("Tripped on a log! Jump them with Space"); }
         continue;
       }
       const dx = nx - o.x, dz = nz - o.z, d = Math.hypot(dx, dz), min = o.r + 0.9;
@@ -299,7 +300,7 @@ export class SbrRace {
     g.position.set(r.x, r.y + 2.2, r.z); this.scene.add(g);
     const d = Math.hypot(q.x - r.x, q.z - r.z), T = BALL_T0 + d * BALL_TK;
     this.shots.push({ from: r, to: q, g, t: 0, T, eta: T, p: g.position, v: new THREE.Vector3(), base: g.position.clone(), side: Math.random() < 0.5 ? -1 : 1 });
-    if (r.mine || q.mine) this.flash(r.mine ? "Steel Ball!" : "Steel Ball incoming: JUMP!");
+    if (r.mine || q.mine) this.flash(r.mine ? "Steel Ball!" : `${r.name} threw a Steel Ball: JUMP!`);
   }
   tickBalls(dt) {
     for (let i = this.shots.length - 1; i >= 0; i--) {
@@ -341,7 +342,7 @@ export class SbrRace {
   }
   ballResult(q, dodged, from) {
     if (!dodged) { q.stumble = Math.max(q.stumble, BALL_STUN); q.sp *= 0.4; q.immune = IMMUNE; }
-    if (q.mine) this.flash(dodged ? "Dodged!" : "Hit by a Steel Ball!");
+    if (q.mine) this.flash(dodged ? "Dodged!" : `Hit by ${from?.name ? from.name + "'s" : "a"} Steel Ball!`);
     else if (from?.mine) this.flash(dodged ? `${q.name} dodged it` : `Hit ${q.name}!`);
   }
 
