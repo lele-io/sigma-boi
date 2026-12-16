@@ -29,16 +29,24 @@ const SHOWS = {
   horizon: { v: 1, sub: "racket, new powers at every rank", ch: [["Black Hole", 0], ["Tidal Lock", 6.4], ["Photon Sphere", 14.4], ["Gravity Slingshot", 21.4], ["Time Dilation Field", 26.2], ["Mass", 33.2], ["Galactic Core", 38.8], ["Schwarzschild Throne", 45.2]] },
 };
 // Red dots (owner 2026-12-15): you own one of these rackets and haven't opened its page yet. Shown on Techniques (title screen), the Racket powers
-// tab and the racket's button; gone for good once its page was opened (follows the account)
+// tab and the racket's button; gone once its page was opened, back with every new copy. Saved on the account as "id:copies owned when checked";
+// the number follows the copies down (fused / sold / traded away), so the next copy counts as new again
 const SEEN = "rallyriot.powersSeen";
-const seen = () => String(acctGet(SEEN, "") || "").split(",").filter(Boolean);
-const unseen = (id) => (profile().inv?.[id] || 0) > 0 && !seen().includes(id);
-export const powersUnseen = () => Object.keys(SHOWS).some(unseen);
+const copies = (id) => profile().inv?.[id] || 0;
+function seen() {   // ("id" without a number = saved by the first version: checked at today's count)
+  const raw = String(acctGet(SEEN, "") || ""), m = {};
+  for (const e of raw.split(",").filter(Boolean)) { const [id, n] = e.split(":"); m[id] = Math.min(n == null ? Infinity : +n || 0, copies(id)); }
+  if (keep(m) !== raw) acctSet(SEEN, keep(m));
+  return m;
+}
+const keep = (m) => Object.entries(m).map(([id, n]) => id + ":" + n).join(",");
+const unseen = (id) => copies(id) > (seen()[id] || 0);
+export const powersUnseen = () => Object.keys(SHOWS).filter(unseen).length > 0;
 const dot = () => h("span", { class: "newdot", title: "New racket powers" });
 let showId = "cupidium";
 function racketPowers(redraw) {
   const isNew = unseen(showId);
-  if (isNew) { acctSet(SEEN, [...seen(), showId].join(",")); if (!powersUnseen()) document.querySelector(".ibtn.techs .newdot")?.remove(); }
+  if (isNew) { acctSet(SEEN, keep({ ...seen(), [showId]: copies(showId) })); if (!powersUnseen()) document.querySelector(".ibtn.techs .newdot")?.remove(); }
   const R = RACKET[showId], S = SHOWS[showId], col = RARITY[R.rarity].color, base = import.meta.env.BASE_URL + "ui/showcase/" + showId;
   const v = h("video", { class: "tg-vid", src: `${base}.mp4?v=${S.v}`, poster: `${base}.jpg?v=${S.v}`, controls: true, playsinline: true, preload: "metadata" }); v.volume = 0.6;
   const chips = S.ch.map(([n, t]) => h("button", { onclick: () => { v.currentTime = t; v.play().catch(() => {}); } }, n));

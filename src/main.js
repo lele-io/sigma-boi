@@ -34,6 +34,7 @@ import { preloadBossModel, CREDITS, setFormIds, needForMatch, bodyModelsFor, pre
 import { setPortraitRenderer } from "./portrait.js";
 import { bossClaimable, claimBoss, addShards, SHARDS_FOR, shardCard } from "./bossrewards.js";
 import { techGuide, powersUnseen } from "./techguide.js";
+import { preloadLazy, takeReopen } from "./lazy.js";
 import { item } from "./tickets.js";
 import { banGate } from "./ban.js";
 import { loadFlags } from "./flags.js";
@@ -739,6 +740,7 @@ gateBoot().then(banGate).then(() => Promise.race([pull(), new Promise((r) => set
   // boss models (shipped + uploaded); boss portraits (portrait.js) are drawn only once they are in
   setFormIds(Object.keys(AWAKEN_FORMS));   // awakening transformations (aw_<technique>.glb in local-bosses/ while developing)
   // (started once the title is up so they don't compete with the core models; forms / weapons load per match: needForMatch)
+  g.ready.then(() => { const o = takeReopen(); if (o && g.lobby) g.openMenu(...o); setTimeout(preloadLazy, 3000); });   // (lazy.js: deploys must not break open tabs)
   g.ready.then(() => preloadBossModel()).catch(() => {}).finally(() => setPortraitRenderer(g.renderer));
   // a save from another device replaced this one mid-session: show it (in a match: after it ends)
   onRemoteProfile(() => { applyBarLabels(); g.toast("Loaded newer progress saved on another device."); if (g.lobby) g.goTitle(); });

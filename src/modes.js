@@ -12,6 +12,7 @@
 //                     chips spin Lollo-style wheels (WHEELS). Internally still "camp" / stamps.
 // Hooks into the match: applyCfgMods (main.startMatch) turns a cfg into player multipliers (Player.mul), start score, pace,
 // markers; simResult (main.endScreen) records the result and returns the end-screen box.
+import { lazy, reloadIfNew } from "./lazy.js";
 import { FLAGS } from "./flags.js";
 import { h } from "./ui.js";
 import { profile, update } from "./save.js";
@@ -1152,7 +1153,11 @@ export function openSim(host, play, onChange, start) {
           h("div", { class: "wu-tact" }, open ? (done ? darkPill("Replay", () => go(moonCfg(i))) : h("button", { class: "wu-ypill", onclick: () => go(moonCfg(i)) }, i === next ? "Launch" : "Play")) : h("span", { class: "wu-on" }, "Locked"))); })) };
   };
   const sbrStage = (S) => {
-    const race = (fn) => { sfx.ui(); import("./sbr/play.js").then(fn).catch(() => window.__game?.toast?.("The race could not load. Check your connection.")); };
+    const race = async (fn) => {
+      sfx.ui(); const say = (t) => window.__game?.toast?.(t); let mod;
+      try { mod = await lazy("sbr"); } catch (e) { return say(await reloadIfNew(["sim", "sbr"]) ? "The game was updated. Reloading..." : "The race could not load. Check your connection."); }
+      try { await fn(mod); } catch (e) { console.error("race", e); say("The race could not start. Try again."); }
+    };
     const R = S.sbr, code = h("input", { class: "sbr-code", placeholder: "CODE", maxlength: 4, "aria-label": "Room code", autocomplete: "off", spellcheck: "false" });
     const join = () => { const c = code.value.trim().toUpperCase(); if (c.length === 4) race((m) => m.raceRoom(c)); else code.focus(); };
     code.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") join(); });
